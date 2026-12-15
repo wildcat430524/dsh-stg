@@ -5,8 +5,8 @@
  * shell, the teacher panel, dialogs, popovers and the session page. Four
  * palettes share the same names, so components never branch on theme:
  *
- *   warm light (default)  paper surfaces, teal-ink accent, highlighter marker
- *   warm dark             warm charcoal surfaces, lifted teal
+ *   warm light (default)  ivory sheets, terracotta controls, apricot selection
+ *   warm dark             warm charcoal surfaces, apricot links
  *   classic light         neutral graphite, ink-blue links
  *   classic dark          blue-black slate
  *
@@ -49,31 +49,31 @@ const aliases = `
 export const tokensCSS = `
 ${scope}{
   /* Surfaces: canvas, sheet, recessed, pressed, raised */
-  --stg-s0:#f3f2ee;--stg-s1:#fcfcfa;--stg-s2:#f6f5f1;--stg-s3:#edece7;--stg-s-elev:#ffffff;
-  --stg-track:#ebeae5;--stg-tab-active:#ffffff;
+  --stg-s0:#f0eee6;--stg-s1:#faf9f5;--stg-s2:#f5f4ef;--stg-s3:#ebe9e1;--stg-s-elev:#fffefa;
+  --stg-track:#eceae2;--stg-tab-active:#ffffff;
   /* Ink */
-  --stg-ink-heading:#1a1916;--stg-ink:#33322e;--stg-ink-muted:#5d5b53;--stg-ink-faint:#6e6b63;
+  --stg-ink-heading:#1f1e1d;--stg-ink:#353531;--stg-ink-muted:#66655f;--stg-ink-faint:#716f68;
   /* Hairlines */
-  --stg-hair:#e5e3dd;--stg-hair-strong:#d3d0c8;--stg-hair-subtle:rgba(26,25,22,.065);
-  /* Accent: teal ink */
-  --stg-accent:#136f63;--stg-accent-hover:#0f5f55;--stg-accent-press:#0c5249;
-  --stg-accent-soft:rgba(19,111,99,.085);--stg-accent-softer:rgba(19,111,99,.05);--stg-accent-border:rgba(19,111,99,.28);
-  --stg-accent-text:#0f6356;--stg-accent-on:#ffffff;--stg-focus:#136f63;
+  --stg-hair:#e3e1d8;--stg-hair-strong:#d3d1c8;--stg-hair-subtle:rgba(26,25,22,.065);
+  /* Accent: terracotta controls, deeper text on pale tints */
+  --stg-accent:#d97757;--stg-accent-hover:#c66547;--stg-accent-press:#b6573b;
+  --stg-accent-soft:rgba(217,119,87,.11);--stg-accent-softer:rgba(217,119,87,.05);--stg-accent-border:rgba(217,119,87,.28);
+  --stg-accent-text:#984b33;--stg-accent-on:#ffffff;--stg-focus:#bd5f42;--stg-action-shadow:0 1px 2px rgba(92,34,15,.36);
   /* Status */
   --stg-ok:#3a7a42;--stg-ok-soft:rgba(58,122,66,.1);
   --stg-warn:#9a5b13;--stg-warn-bg:#faf3e7;--stg-warn-soft:rgba(154,91,19,.1);
   --stg-danger:#b53a33;--stg-danger-soft:rgba(181,58,51,.08);
   /* Highlighter: text selection and marks */
-  --stg-marker:#f5e4a8;--stg-marker-ink:#2a2410;
+  --stg-marker:#f4dbcf;--stg-marker-ink:#512d21;
   /* Reading furniture */
-  --stg-quote-bg:#f6f5f1;--stg-quote-border:#cfcbc1;
-  --stg-code-bg:#f6f5f1;--stg-code-bar:#efeee9;--stg-code-line:#e4e2db;--stg-code-ink:#2f2d29;
-  --stg-inline-code-bg:#f0eee8;--stg-inline-code-ink:#3a352e;
+  --stg-quote-bg:#f2f1ea;--stg-quote-border:#d6d2c5;
+  --stg-code-bg:#f3f2ec;--stg-code-bar:#eeece4;--stg-code-line:#e1dfd6;--stg-code-ink:#2f2d29;
+  --stg-inline-code-bg:#efede5;--stg-inline-code-ink:#48463f;
   --stg-syn-keyword:#8b3f79;--stg-syn-string:#2f6f4e;--stg-syn-number:#9a5a14;--stg-syn-title:#2f5c8f;
   --stg-syn-name:#a8443a;--stg-syn-comment:#736f66;
   /* Inverted chrome (selection toolbar, tooltips) */
-  --stg-invert-bg:#1f1e1b;--stg-invert-ink:#f3f2ee;--stg-invert-muted:#b9b6ad;--stg-invert-hover:rgba(255,255,255,.09);
-  --stg-invert-accent:#7fd3c3;
+  --stg-invert-bg:#1f1e1b;--stg-invert-ink:#f0eee6;--stg-invert-muted:#b9b6ad;--stg-invert-hover:rgba(255,255,255,.09);
+  --stg-invert-accent:#f2aa91;
   /* Scrim */
   --stg-scrim:rgba(26,25,22,.32);
   /* Elevation */
@@ -85,7 +85,7 @@ ${scope}{
   --stg-dialog-shadow:0 0 0 1px rgba(26,25,22,.06),0 10px 24px -6px rgba(26,25,22,.12),0 40px 80px -20px rgba(26,25,22,.28);
   --stg-composer-ring:0 0 0 1px rgba(26,25,22,.1),0 1px 2px rgba(26,25,22,.04);
   --stg-composer-ring-hover:0 0 0 1px rgba(26,25,22,.17),0 2px 6px rgba(26,25,22,.05);
-  --stg-composer-ring-focus:0 0 0 1px var(--stg-accent),0 0 0 4px rgba(19,111,99,.13),0 2px 10px rgba(26,25,22,.05);
+  --stg-composer-ring-focus:0 0 0 1px var(--stg-focus),0 0 0 4px rgba(217,119,87,.13),0 2px 10px rgba(26,25,22,.05);
   /* Shape */
   --stg-r-xs:6px;--stg-r-ctl:8px;--stg-r-inner:10px;--stg-r-card:12px;--stg-r-panel:14px;--stg-r-xl:18px;
   /* Type */
@@ -105,24 +105,24 @@ ${aliases}
 
 ${DARK_HOST} ${scope},
 ${scope}${DARK_SELF}{
-  --stg-s0:#121210;--stg-s1:#181816;--stg-s2:#1e1e1b;--stg-s3:#282724;--stg-s-elev:#21201d;
-  --stg-track:#151513;--stg-tab-active:#2b2a26;
-  --stg-ink-heading:#eeebe4;--stg-ink:#d2cec5;--stg-ink-muted:#a19d93;--stg-ink-faint:#8b877d;
-  --stg-hair:#2a2926;--stg-hair-strong:#3b3a35;--stg-hair-subtle:rgba(255,250,240,.06);
-  --stg-accent:#45b19f;--stg-accent-hover:#58c1af;--stg-accent-press:#3a9c8b;
-  --stg-accent-soft:rgba(69,177,159,.14);--stg-accent-softer:rgba(69,177,159,.08);--stg-accent-border:rgba(69,177,159,.36);
-  --stg-accent-text:#72cdbc;--stg-accent-on:#08201c;--stg-focus:#58c1af;
+  --stg-s0:#242422;--stg-s1:#2b2b29;--stg-s2:#272725;--stg-s3:#393936;--stg-s-elev:#323230;
+  --stg-track:#21211f;--stg-tab-active:#41413e;
+  --stg-ink-heading:#faf9f5;--stg-ink:#e7e6df;--stg-ink-muted:#b6b5ac;--stg-ink-faint:#a3a299;
+  --stg-hair:#41413d;--stg-hair-strong:#585852;--stg-hair-subtle:rgba(255,250,240,.06);
+  --stg-accent:#d97757;--stg-accent-hover:#c66547;--stg-accent-press:#b6573b;
+  --stg-accent-soft:rgba(217,119,87,.16);--stg-accent-softer:rgba(217,119,87,.08);--stg-accent-border:rgba(217,119,87,.36);
+  --stg-accent-text:#eea48b;--stg-accent-on:#ffffff;--stg-focus:#e58c6e;
   --stg-ok:#86c08b;--stg-ok-soft:rgba(134,192,139,.14);
   --stg-warn:#ddb06e;--stg-warn-bg:#2a2216;--stg-warn-soft:rgba(221,176,110,.13);
   --stg-danger:#ee8a80;--stg-danger-soft:rgba(238,138,128,.12);
-  --stg-marker:rgba(214,176,72,.34);--stg-marker-ink:#fff7e2;
-  --stg-quote-bg:#1d1d1a;--stg-quote-border:#45433d;
-  --stg-code-bg:#1d1d1a;--stg-code-bar:#232320;--stg-code-line:#2e2d29;--stg-code-ink:#e6e2d9;
-  --stg-inline-code-bg:#252522;--stg-inline-code-ink:#e6e1d7;
+  --stg-marker:rgba(217,119,87,.28);--stg-marker-ink:#fff4ee;
+  --stg-quote-bg:#242422;--stg-quote-border:#585852;
+  --stg-code-bg:#242422;--stg-code-bar:#30302d;--stg-code-line:#41413d;--stg-code-ink:#e7e6df;
+  --stg-inline-code-bg:#393936;--stg-inline-code-ink:#f2eee7;
   --stg-syn-keyword:#d7a6cf;--stg-syn-string:#9ccfa8;--stg-syn-number:#e6be86;--stg-syn-title:#92bfe8;
-  --stg-syn-name:#ee9f95;--stg-syn-comment:#8f8b81;
-  --stg-invert-bg:#2e2d29;--stg-invert-ink:#f1eee7;--stg-invert-muted:#b4b0a6;--stg-invert-hover:rgba(255,255,255,.08);
-  --stg-invert-accent:#7fd3c3;
+  --stg-syn-name:#ee9f95;--stg-syn-comment:#aaa79d;
+  --stg-invert-bg:#3e3d3a;--stg-invert-ink:#f1eee7;--stg-invert-muted:#b4b0a6;--stg-invert-hover:rgba(255,255,255,.08);
+  --stg-invert-accent:#f2aa91;
   --stg-scrim:rgba(6,6,5,.56);
   --stg-card-shadow:inset 0 0 0 1px rgba(255,250,240,.05);
   --stg-sheet-shadow:inset 0 0 0 1px rgba(255,250,240,.045),0 1px 0 rgba(255,250,240,.02),0 12px 32px -16px rgba(0,0,0,.5);
@@ -132,7 +132,7 @@ ${scope}${DARK_SELF}{
   --stg-dialog-shadow:inset 0 0 0 1px rgba(255,250,240,.08),0 40px 80px -20px rgba(0,0,0,.7);
   --stg-composer-ring:inset 0 0 0 1px rgba(255,250,240,.09),0 1px 2px rgba(0,0,0,.25);
   --stg-composer-ring-hover:inset 0 0 0 1px rgba(255,250,240,.15),0 2px 8px rgba(0,0,0,.3);
-  --stg-composer-ring-focus:inset 0 0 0 1px var(--stg-accent),0 0 0 3px rgba(69,177,159,.2),0 4px 14px rgba(0,0,0,.3);
+  --stg-composer-ring-focus:inset 0 0 0 1px var(--stg-focus),0 0 0 3px rgba(217,119,87,.2),0 4px 14px rgba(0,0,0,.3);
   /* Legacy dark blocks (experience-style) redeclare --stgw-* at this same
      specificity; restate the aliases so the system palette still wins. */
 ${aliases}
@@ -147,7 +147,7 @@ ${CLASSIC} ${scope}{
   --stg-hair:#e3e6ea;--stg-hair-strong:#ccd1d8;--stg-hair-subtle:rgba(25,28,33,.065);
   --stg-accent:#2a3039;--stg-accent-hover:#1b2027;--stg-accent-press:#12161b;
   --stg-accent-soft:rgba(42,48,57,.075);--stg-accent-softer:rgba(42,48,57,.045);--stg-accent-border:rgba(42,48,57,.24);
-  --stg-accent-text:#2c5a97;--stg-accent-on:#ffffff;--stg-focus:#3d6db5;
+  --stg-accent-text:#2c5a97;--stg-accent-on:#ffffff;--stg-focus:#3d6db5;--stg-action-shadow:none;
   --stg-marker:#d6e3f5;--stg-marker-ink:#15233a;
   --stg-quote-bg:#f6f7f8;--stg-quote-border:#c9d0d9;
   --stg-code-bg:#f6f7f8;--stg-code-bar:#eef0f3;--stg-code-line:#e1e5ea;--stg-code-ink:#262b32;

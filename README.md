@@ -15,7 +15,7 @@
 </p>
 
 <p>
-  <strong><a href="https://github.com/wildcat430524/dsh-stg/releases/latest">下载插件包 (v0.5.24)</a></strong> ·
+  <strong><a href="https://github.com/wildcat430524/dsh-stg/releases/latest">下载插件包 (v0.5.25)</a></strong> ·
   <a href="#原生学习闭环">学习闭环</a> ·
   <a href="#界面功能全景">界面全景</a> ·
   <a href="#安装并开始学习">快速安装</a> ·
@@ -31,7 +31,7 @@
 
 **在 DeepSeek Harness（DSH）里原生学习 StepsToGreat 课程。** 从你真正想解决的问题起步，左侧进入学习空间、中间沉浸式阅读与逐题作答、右侧连接完整 DSH 导师会话；课程、原答、评估证据与思维模型全部保存在你自己的本地学习目录中。
 
-> 当前版本 **[v0.5.24](https://github.com/wildcat430524/dsh-stg/releases/tag/v0.5.24)** 内置 **Steps2Great Skill 1.3.1**（融合心智模型优先教学与图解规范），支持本地安全 `.svg` 图片渲染与宽容 `<!--stg-visual-->` 图解解析，通过 **273 项单元测试**、**40 项隔离浏览器验收**与 **40 项 DSH 隔离宿主原生检查**（兼容 DSH 0.2.1-rc.1–rc.5 及 0.2.2-rc.1–rc.5）。详见 [v0.5.24 发布说明](docs/releases/v0.5.24.md) 与 [验收记录](VERIFICATION.md)。
+> 当前版本 **[v0.5.25](https://github.com/wildcat430524/dsh-stg/releases/tag/v0.5.25)** 同步了学习工作台、导师区和图解的暖纸配色，日间和夜间主按钮都采用陶橙底色与白字。适配 DSH 0.3.0-rc.2 的导师对话显示。[发布说明](docs/releases/v0.5.25.md) · [验收记录](VERIFICATION.md)
 
 ---
 

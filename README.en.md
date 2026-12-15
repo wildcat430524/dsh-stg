@@ -15,7 +15,7 @@
 </p>
 
 <p>
-  <strong><a href="https://github.com/wildcat430524/dsh-stg/releases/latest">Download Plugin (.tgz, v0.5.24)</a></strong> ·
+  <strong><a href="https://github.com/wildcat430524/dsh-stg/releases/latest">Download Plugin (.tgz, v0.5.25)</a></strong> ·
   <a href="#native-study-flow">Study Flow</a> ·
   <a href="#feature-gallery">Screenshots</a> ·
   <a href="#install-and-start-learning">Install</a> ·
@@ -31,7 +31,7 @@
 
 **Study StepsToGreat courses natively inside DeepSeek Harness (DSH).** Pick your learning space in the sidebar, read and answer round-by-round in the center workbench, and talk to your tutor in DSH's native session pane—all lessons, original answers, assessments, and bookmarked mental models stay inside your local study folder.
 
-> **[v0.5.24](https://github.com/wildcat430524/dsh-stg/releases/tag/v0.5.24)** bundles **Steps2Great Skill 1.3.1** (mental-model-first tutoring & visual diagram guidelines), adds safe local `.svg` asset rendering and forgiving `<!--stg-visual-->` diagram parsing, and passes **273 unit tests**, **40 isolated browser checks**, and **40 native host checks** (compatible with DSH `0.2.1-rc.1–rc.5` and `0.2.2-rc.1–rc.5`). See [v0.5.24 release notes](docs/releases/v0.5.24.md) and [VERIFICATION.md](VERIFICATION.md).
+> **[v0.5.25](https://github.com/wildcat430524/dsh-stg/releases/tag/v0.5.25)** brings the Warm Paper palette to the workbench, tutor and diagrams. Primary buttons use terracotta orange with white labels in both day and night modes. Includes support for the DSH 0.3.0-rc.2 conversation view. [Release notes](docs/releases/v0.5.25.md) · [Verification](VERIFICATION.md)
 
 ---
 

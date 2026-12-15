@@ -73,7 +73,7 @@ export function PaletteSwitch({ compact = false }) {
  * learning surfaces get their final look. Principles:
  * - Chrome sits on the canvas (s0); content lives on paper (s1). Toolbars align
  *   to the paper column, so the eye travels one vertical axis.
- * - One accent (teal ink) marks the current place and the next action; status
+ * - One accent (terracotta) marks the current place and the next action; status
  *   colours appear only where a state really changes.
  * - Hairlines are inset shadows, so states never shift layout.
  * - Motion explains change: entrances rise 4-8px, popovers drop in, the panel
@@ -105,6 +105,7 @@ ${motionCSS}
 .stgw-root button:not(.stgw-mentor-native-content *,.stgt-diagram *,.stgv-lightbox *):disabled{opacity:.5}
 :is(.stgw-root button.stgw-primary,.stgw-root button.stgw-outline-button,.stgj-kickoff button,.stgw-onboarding-primary,.stgw-onboarding-secondary,.stgr-primary,.stgr-secondary):active:not(:disabled){scale:.98}
 
+:is(.stgw-root button.stgw-primary,.stgj-kickoff .stgj-primary,.stgw-onboarding .stgw-onboarding-primary,.stgt-send-preview):not(:disabled),.stgt-teacher-mark{text-shadow:var(--stg-action-shadow)}
 .stgw-root button.stgw-primary{min-height:32px;padding:0 14px;border:0!important;border-radius:var(--stg-r-ctl);background:var(--stg-accent)!important;color:var(--stg-accent-on)!important;font-weight:600;letter-spacing:.01em;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 1px 2px rgba(0,0,0,.14)}
 .stgw-root button.stgw-primary:hover:not(:disabled){background:var(--stg-accent-hover)!important;filter:none!important}
 .stgw-root button.stgw-primary:active:not(:disabled){background:var(--stg-accent-press)!important}
@@ -339,7 +340,7 @@ button.stgs-palette-toggle[data-palette=classic] .stgs-palette-dot{rotate:180deg
 .stgt-header button:focus-visible,.stgt-header:focus-visible{outline:2px solid var(--stg-focus);outline-offset:-2px}
 .stgt-window-actions{gap:2px}
 .stgt-caption{font-size:11px;color:var(--stg-ink-faint)}
-.stgt-teacher-mark{display:inline-grid;place-items:center;flex-shrink:0;width:24px;height:24px;border-radius:7px;background:var(--stg-accent);color:var(--stg-accent-on);font:700 10px/1 var(--stg-font-ui);letter-spacing:.03em;box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+.stgt-teacher-mark{display:inline-grid;place-items:center;flex-shrink:0;width:24px;height:24px;border-radius:7px;background:var(--stg-accent);color:var(--stg-accent-on);font:600 10px/1 var(--stg-font-ui);letter-spacing:.03em;box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
 .stgt-header button.stgt-session-trigger{gap:8px;min-height:32px;padding:4px 8px 4px 4px;border-radius:var(--stg-r-ctl);color:var(--stg-ink-heading)}
 .stgt-header button.stgt-session-trigger:hover,.stgt-header button.stgt-session-trigger[aria-expanded=true]{background:var(--stg-s3);color:var(--stg-ink-heading)}
 .stgt-session-trigger strong{font-size:13.5px;font-weight:600;letter-spacing:-.005em}
@@ -368,6 +369,7 @@ button.stgs-palette-toggle[data-palette=classic] .stgs-palette-dot{rotate:180deg
 .stgt-composer:focus-within{box-shadow:var(--stg-composer-ring-focus)!important}
 .stgt-composer-tools{color:var(--stg-ink-faint);font-size:11px}
 .stgt-send-preview{background:var(--stg-accent)!important;color:var(--stg-accent-on)!important;opacity:1!important}
+.stgt-send-preview:hover:not(:disabled){background:var(--stg-accent-hover)!important}
 .stgt-send-preview:disabled{background:var(--stg-s3)!important;color:var(--stg-ink-faint)!important}
 .stgt-sample-toggle{color:var(--stg-accent-text);font-weight:500}
 .stgt-example-label{color:var(--stg-ink-faint)}
@@ -406,7 +408,7 @@ button.stgs-palette-toggle[data-palette=classic] .stgs-palette-dot{rotate:180deg
 .stgt-session-heading small{font-size:11px;color:var(--stg-ink-faint)}
 .stgt-session-menu button:hover:not(:disabled),.stgt-session-menu button:focus-visible{background:var(--stg-s2)!important;box-shadow:none!important}
 .stgt-session-menu button:focus-visible{outline:2px solid var(--stg-focus)!important;outline-offset:-2px}
-.stgt-session-menu button[aria-checked=true]{background:var(--stg-accent-soft)!important;color:var(--stg-ink-heading)}
+.stgt-session-menu button[aria-checked=true]{background:var(--stg-accent-soft)!important;color:var(--stg-accent-text)}
 .stgt-session-check{color:var(--stg-accent-text)}
 .stgt-session-kind{background:var(--stg-accent-soft);color:var(--stg-accent-text)}
 .stgt-session-kind[data-kind=retell]{background:var(--stg-warn-soft);color:var(--stg-warn)}
@@ -545,6 +547,7 @@ button.stgs-palette-toggle[data-palette=classic] .stgs-palette-dot{rotate:180deg
 .stgw-onboarding-required{border:0;background:var(--stg-s2);color:var(--stg-ink-muted)}
 .stgw-onboarding .stgw-onboarding-primary{border:0!important;background:var(--stg-accent)!important;color:var(--stg-accent-on)!important;font-weight:600;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 1px 2px rgba(0,0,0,.14)}
 .stgw-onboarding .stgw-onboarding-primary:hover:not(:disabled){background:var(--stg-accent-hover)!important;filter:none!important}
+.stgw-onboarding .stgw-onboarding-primary:disabled{background:var(--stg-s3)!important;color:var(--stg-ink-faint)!important;box-shadow:none;opacity:1}
 .stgw-onboarding-status,.stgw-onboarding-aside-note{border:0;background:var(--stg-s2)}
 .stgw-onboarding-alert{border:0;background:var(--stg-danger-soft);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--stg-danger) 24%,transparent)}
 .stgw-onboarding-step-number{font-family:var(--stg-font-mono);color:var(--stg-accent-text)}

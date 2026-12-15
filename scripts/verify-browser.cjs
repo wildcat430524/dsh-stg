@@ -222,7 +222,31 @@ app.whenReady().then(async()=>{
     await click('新学习');await wait("!!document.querySelector('.stgw-onboarding')");assert.equal(await js("document.querySelectorAll('.stgw-onboarding input').length"),1);assert.equal(await js("!!document.querySelector('.stgw-library')"),false);checks.push('new learning opens a dedicated calm page with just one required name field');
     await click('选择位置并创建学习空间');await wait("document.querySelector('#stgw-learning-name-error')?.textContent.includes('请填写')");assert.equal(fixture.entries.length,2);
     await input('#stgw-learning-name','CON');await click('选择位置并创建学习空间');await wait("document.querySelector('#stgw-learning-name-error')?.textContent.includes('保留名称')");checks.push('new-learning page explains empty or reserved names without reaching the host picker');
-    await input('#stgw-learning-name','浏览器新学习');await shot('new-learning-light');await js("document.documentElement.dataset.theme='dark'");await shot('new-learning-dark');w.setSize(420,860);await new Promise(r=>setTimeout(r,200));assert.equal(await js("document.documentElement.scrollWidth>document.documentElement.clientWidth"),false);await shot('new-learning-narrow');w.setSize(1320,920);await js("document.documentElement.dataset.theme='light'");checks.push('dedicated new-learning page supports light/dark theme and 420px layout');
+    const paletteProof={};
+    const checkWarmAction=async mode=>{
+      const sample=await js(`(()=>{
+        const c=getComputedStyle(document.querySelector('.stgw-onboarding .stgw-onboarding-primary'));
+        const token=name=>c.getPropertyValue('--stg-'+name).trim().toLowerCase();
+        return {background:c.backgroundColor,color:c.color,weight:c.fontWeight,shadow:c.textShadow,
+          hover:token('accent-hover'),paper:token('s1'),canvas:token('s0'),selection:token('accent-text')};
+      })()`);
+      const dark=mode==='dark';
+      assert.equal(sample.background,'rgb(217, 119, 87)');
+      assert.equal(sample.color,'rgb(255, 255, 255)');
+      assert.equal(sample.weight,'600');
+      assert.match(sample.shadow,/rgba\(92, 34, 15, 0\.36\) 0px 1px 2px/);
+      assert.equal(sample.hover,'#c66547');
+      assert.equal(sample.paper,dark?'#2b2b29':'#faf9f5');
+      assert.equal(sample.canvas,dark?'#242422':'#f0eee6');
+      assert.equal(sample.selection,dark?'#eea48b':'#984b33');
+      paletteProof[mode]=sample;
+    };
+    await input('#stgw-learning-name','浏览器新学习');
+    await shot('new-learning-light');await checkWarmAction('light');
+    await js("document.documentElement.dataset.theme='dark'");await shot('new-learning-dark');await checkWarmAction('dark');
+    await fs.writeFile(path.join(output,'palette-verification.json'),JSON.stringify(paletteProof,null,2));
+    checks.push('warm paper has white primary text, a subtle shadow and distinct warm surfaces in light and dark themes');
+    w.setSize(420,860);await new Promise(r=>setTimeout(r,200));assert.equal(await js("document.documentElement.scrollWidth>document.documentElement.clientWidth"),false);await shot('new-learning-narrow');w.setSize(1320,920);await js("document.documentElement.dataset.theme='light'");checks.push('dedicated new-learning page supports light/dark theme and 420px layout');
     fixture.choices.push(null);await click('选择位置并创建学习空间');await wait("document.body.textContent.includes('已取消')");assert.equal(await js("document.querySelector('#stgw-learning-name').value"),'浏览器新学习');
     await assert.rejects(fs.stat(path.join(fixture.temp,'浏览器新学习')),{code:'ENOENT'});assert.equal(fixture.entries.length,2);checks.push('cancelled new-learning chooser makes no user folder or workspace');
     fixture.choices.push(fixture.temp);await click('选择位置并创建学习空间');await wait("!!document.querySelector('#stgj-start-brief')");assert.equal(await js("!!document.querySelector('.stgw-lesson-title')"),false);

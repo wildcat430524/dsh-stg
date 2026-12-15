@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import semver from 'semver';
-import { DSH_ENGINE_RANGE, VERIFIED_DSH_VERSIONS, draftUnavailable, inspectInputCapabilities, persistStagedDraft } from '../src/compat.js';
+import { DSH_ENGINE_RANGE, TEACHER_RETAIN_OPTIONS, VERIFIED_DSH_VERSIONS, draftUnavailable, inspectInputCapabilities, persistStagedDraft } from '../src/compat.js';
 import { insertMentorDraft } from '../src/native-protocol.js';
 
 const manifest = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
@@ -15,7 +15,7 @@ test('engines.dsh exactly matches the verified host list and admits prereleases'
   // The host evaluates ranges with includePrerelease, so an unlisted
   // prerelease must stay outside the claim instead of being swept in by a
   // caret/`>=` range.
-  for (const version of ['0.2.0-alpha.1', '0.2.0-rc.1', '0.2.0-rc.2', '0.2.1-alpha.5', '0.2.1-rc.6', '0.2.1', '0.2.2-alpha.3', '0.2.2-rc.6', '0.1.7-rc.2', '0.3.0']) {
+  for (const version of ['0.2.0-alpha.1', '0.2.0-rc.1', '0.2.0-rc.2', '0.2.1-alpha.5', '0.2.1-rc.6', '0.2.1', '0.2.2-alpha.3', '0.2.2-rc.6', '0.1.7-rc.2', '0.2.3-alpha.4', '0.3.0-alpha.1', '0.3.0-rc.1', '0.3.0-rc.3', '0.3.0']) {
     assert.equal(semver.satisfies(version, manifest.engines.dsh, { includePrerelease: true }), false, `${version} must not be claimed`);
   }
 });
@@ -25,6 +25,14 @@ test('verified versions are unique, sorted, and each has its own exact token', (
   assert.deepEqual([...VERIFIED_DSH_VERSIONS], [...VERIFIED_DSH_VERSIONS].sort(semver.compare));
   // Adjacent claims must not collapse into a range token such as `^0.2.1`.
   assert.doesNotMatch(DSH_ENGINE_RANGE, /\^|>=|<=|~|[^-]\*/, 'range must list exact versions');
+});
+
+test('the docked teacher retains the conversation facet that 0.3 hosts require', async () => {
+  // Without the facet a 0.3 host renders the composer but no transcript.
+  assert.deepEqual(TEACHER_RETAIN_OPTIONS, { source: 'stgLearning', facets: { conversation: true } });
+  const native = await readFile(new URL('../src/native.js', import.meta.url), 'utf8');
+  const calls = native.match(/ctx\.sessions\.retain\([^)]*\)/g);
+  assert.deepEqual(calls, ['ctx.sessions.retain(id, TEACHER_RETAIN_OPTIONS)']);
 });
 
 test('composer capabilities separate 0.2.0 host-managed drafts from missing insertion', () => {

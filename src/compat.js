@@ -1,8 +1,8 @@
 /**
  * DSH host compatibility facts for this plugin build.
  *
- * The npm `dsh` channel only publishes prereleases for the 0.2 line, and the
- * host evaluates `engines.dsh` with `includePrerelease: true`. A caret or
+ * The npm `dsh` channel only publishes prereleases for the 0.2 and 0.3 lines,
+ * and the host evaluates `engines.dsh` with `includePrerelease: true`. A caret or
  * `>=`/`<` range would therefore also admit untested prereleases (for example
  * `0.2.1-alpha.5`). Every supported version is listed
  * exactly, so a host the plugin has not been accepted on is reported as
@@ -14,6 +14,10 @@
  * the whole learning workbench (側栏「学习」入口 included) from the sidebar.
  * Bumping the claim must be paired with real acceptance on that host; do not
  * add a version here before it has been checked.
+ *
+ * 0.3.0-rc.2 was added on 2026-12-15 together with TEACHER_RETAIN_OPTIONS: that
+ * host needs the conversation facet, so widening the range alone would have
+ * loaded a workbench whose docked teacher shows no messages.
  */
 export const VERIFIED_DSH_VERSIONS = Object.freeze([
   '0.2.1-rc.1',
@@ -26,10 +30,24 @@ export const VERIFIED_DSH_VERSIONS = Object.freeze([
   '0.2.2-rc.3',
   '0.2.2-rc.4',
   '0.2.2-rc.5',
+  '0.3.0-rc.2',
 ]);
 
 /** Exact disjunction kept in sync with `engines.dsh` in package.json. */
 export const DSH_ENGINE_RANGE = VERIFIED_DSH_VERSIONS.join(' || ');
+
+/**
+ * How the docked teacher retains its Session.
+ *
+ * Since 0.3.0 the host assembles a Conversation only while some reference
+ * retains the `conversation` facet. Without it the composer still works but
+ * the transcript stays empty, with no error. 0.2 hosts read only `source` and
+ * always assemble, so the extra key is harmless there.
+ */
+export const TEACHER_RETAIN_OPTIONS = Object.freeze({
+  source: 'stgLearning',
+  facets: Object.freeze({ conversation: true }),
+});
 
 /**
  * Inspect the native composer action surface.

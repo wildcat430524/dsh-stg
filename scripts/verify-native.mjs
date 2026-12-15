@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { cp, mkdir, mkdtemp, readFile, realpath, rename, symlink, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { hostLoginUrl } from './host-login-url.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const packageDir = process.env.STG_NATIVE_PACKAGE_DIR ? path.resolve(process.env.STG_NATIVE_PACKAGE_DIR) : root;
@@ -103,7 +104,7 @@ try {
   assert.equal((await fetch(endpoint)).status, 401);
   assert.equal((await fetch(endpoint, { headers: { Origin: 'https://invalid.example' } })).status, 403);
   checks.push('real HTTP carrier rejects missing authentication and foreign Origin');
-  const exchange = await fetch(ctx.connection.authenticatedUrl(origin + '/'), { redirect: 'manual' });
+  const exchange = await fetch(hostLoginUrl(ctx, origin + '/'), { redirect: 'manual' });
   assert.ok([302, 303].includes(exchange.status), 'Token exchange must redirect to a clean URL');
   const cookie = exchange.headers.getSetCookie().map(value => value.split(';')[0]).join('; ');
   assert.ok(cookie);
@@ -121,7 +122,7 @@ try {
   assert.equal(legacy.ok, true); assert.equal(legacy.data.profile.path, '00_学习档案.md');
   assert.equal(legacy.data.courses.length, 3); assert.equal(legacy.data.current.courseId, '01-列表与切片');
   checks.push('authenticated official Host recognizes a legacy linked profile and discovers canonical junction-backed course');
-  const browserEnvironment = { ...process.env, STG_NATIVE_URL: ctx.connection.authenticatedUrl(origin + '/'), STG_NATIVE_OUTPUT: output, STG_NATIVE_RUN: run, STG_NATIVE_WORKSPACE: workspace.id };
+  const browserEnvironment = { ...process.env, STG_NATIVE_URL: hostLoginUrl(ctx, origin + '/'), STG_NATIVE_OUTPUT: output, STG_NATIVE_RUN: run, STG_NATIVE_WORKSPACE: workspace.id };
   delete browserEnvironment.ELECTRON_RUN_AS_NODE;
   const require = createRequire(import.meta.url);
   const electron = process.env.STG_ELECTRON_PATH || (() => { try { return require('electron'); } catch { return undefined; } })();

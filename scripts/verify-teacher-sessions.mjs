@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { cp, mkdir, mkdtemp, readFile, symlink, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { hostLoginUrl } from './host-login-url.mjs';
 
 // Isolated acceptance for the teacher conversation switcher. It reuses the
 // official runtime cache and a fresh credential-free profile, never the user's
@@ -72,7 +73,7 @@ try {
   const origin = typeof ctx.webServer.getOrigin === 'function'
     ? ctx.webServer.getOrigin()
     : `http://${ctx.webServer.host === '0.0.0.0' ? '127.0.0.1' : ctx.webServer.host}:${ctx.webServer.port}`;
-  const exchange = await fetch(ctx.connection.authenticatedUrl(origin + '/'), { redirect: 'manual' });
+  const exchange = await fetch(hostLoginUrl(ctx, origin + '/'), { redirect: 'manual' });
   assert.ok([302, 303].includes(exchange.status), 'Token exchange must redirect to a clean URL');
   const cookie = exchange.headers.getSetCookie().map(value => value.split(';')[0]).join('; ');
   assert.ok(cookie);
@@ -103,7 +104,7 @@ try {
 
   const browserEnvironment = {
     ...process.env,
-    STG_NATIVE_URL: ctx.connection.authenticatedUrl(origin + '/'),
+    STG_NATIVE_URL: hostLoginUrl(ctx, origin + '/'),
     STG_NATIVE_OUTPUT: output,
     STG_NATIVE_RUN: run,
     STG_NATIVE_WORKSPACE: workspace.id,

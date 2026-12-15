@@ -646,10 +646,10 @@ export const teachingVisualsCSS = `
   --paper:var(--stg-s2,var(--stgw-soft,var(--stgw-canvas,#f4f2ec)));
   --code-bg:var(--stg-code-bg,var(--stgw-sample-bg,#f2efe7));
 
-  --accent:var(--stg-accent,var(--stgw-accent,#c45d3b));
-  --accent-text:var(--stg-accent-text,#9e4122);
+  --accent:var(--stg-accent,var(--stgw-accent,#d97757));
+  --accent-text:var(--stg-accent-text,#984b33);
   --accent-soft:color-mix(in srgb,var(--accent) 10%,var(--sheet));
-  --accent-ink:var(--stg-accent-on,#fffcf9);
+  --accent-ink:var(--stg-accent-on,#fff);
 
   --marker:#d9a432;
   --marker-soft:color-mix(in srgb,var(--marker) 16%,var(--sheet));
@@ -710,8 +710,8 @@ html[data-stg-palette=classic] .stgv-lightbox{
   --rule:var(--stg-hair,#2a2925);--rule-strong:var(--stg-hair-strong,#3d3b34);
   --sheet:var(--stg-s1,#151513);--paper:var(--stg-s2,#1c1b18);--code-bg:var(--stg-code-bg,#1e1d1a);
 
-  --accent:var(--stg-accent,#cf6c4a);--accent-text:#f0a287;
-  --accent-soft:color-mix(in srgb,var(--accent) 16%,var(--sheet));--accent-ink:var(--stg-accent-on,#fffaf7);
+  --accent:var(--stg-accent,#d97757);--accent-text:var(--stg-accent-text,#eea48b);
+  --accent-soft:color-mix(in srgb,var(--accent) 16%,var(--sheet));--accent-ink:var(--stg-accent-on,#fff);
 
   --marker:#d6a452;--marker-soft:color-mix(in srgb,var(--marker) 18%,var(--sheet));--marker-ink:#1c1606;
 
@@ -828,7 +828,7 @@ html[data-stg-palette=classic] body[data-ds-dark-theme] .stgv-lightbox{
   transition:background-color .14s ease,color .14s ease,transform .1s ease-out
 }
 .stgv-step-btn:hover:not(:disabled){background:var(--stg-s3,rgba(25,24,22,.06));color:var(--ink-heading)}
-.stgv-step-next:not(:disabled){background:var(--accent);color:var(--accent-ink)}
+.stgv-step-next:not(:disabled){background:var(--accent);color:var(--accent-ink);font-weight:600;text-shadow:var(--stg-action-shadow,none)}
 .stgv-step-next:hover:not(:disabled){background:var(--stg-accent-hover,var(--accent));color:var(--accent-ink)}
 .stgv-step-replay{background:var(--accent-soft);color:var(--accent-text)}
 .stgv-step-replay:hover{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent-text)}
