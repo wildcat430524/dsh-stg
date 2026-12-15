@@ -1,3 +1,4 @@
+import { tr, isEnglish } from '../i18n.js';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Icon } from './Navigation.jsx';
 
@@ -8,7 +9,7 @@ export function CoursePicker({ courses, course, currentCourseId, onSelect }) {
   const term = query.trim().toLocaleLowerCase();
   const visible = courses.filter(item => !term || `${item.title} ${item.subject || ''}`.toLocaleLowerCase().includes(term));
   const groups = new Map();
-  for (const item of visible) { const key = item.subject || '课程'; if (!groups.has(key)) groups.set(key, []); groups.get(key).push(item); }
+  for (const item of visible) { const key = item.subject || tr('课程', "Course"); if (!groups.has(key)) groups.set(key, []); groups.get(key).push(item); }
   const close = (restoreFocus = false) => { popup.current?.hidePopover(); setOpen(false); if (restoreFocus) trigger.current?.focus({ preventScroll: true }); };
   const place = () => {
     const menu = popup.current, anchor = trigger.current?.getBoundingClientRect();
@@ -35,11 +36,11 @@ export function CoursePicker({ courses, course, currentCourseId, onSelect }) {
     return () => { observer.disconnect(); menu.removeEventListener('toggle', toggle); document.removeEventListener('scroll', scroll, true); window.removeEventListener('resize', resize); };
   }, [id]);
   return <>
-    <button ref={trigger} className="stgw-course-picker" type="button" aria-label="切换课程" aria-describedby={`${id}-value`} aria-haspopup="dialog" aria-controls={id} aria-expanded={open}
+    <button ref={trigger} className="stgw-course-picker" type="button" aria-label={tr("切换课程", "Switch course")} aria-describedby={`${id}-value`} aria-haspopup="dialog" aria-controls={id} aria-expanded={open}
       title={course?.title} onKeyDown={event => { if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); if (!popup.current?.matches(':popover-open')) trigger.current.click(); else search.current?.focus(); } }}>
-      <Icon name="book" size={13}/><span id={`${id}-value`}>{course?.title || '选择课程'}</span><svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/></svg>
+      <Icon name="book" size={13}/><span id={`${id}-value`}>{course?.title || tr('选择课程', "Choose course")}</span><svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/></svg>
     </button>
-    <div ref={popup} id={id} className="stgw-course-menu" popover="auto" role="dialog" aria-label="切换学习课程" onKeyDown={event => {
+    <div ref={popup} id={id} className="stgw-course-menu" popover="auto" role="dialog" aria-label={tr("切换学习课程", "Switch course")} onKeyDown={event => {
       if (event.isComposing) return;
       if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(true); return; }
       if (event.key === 'Tab') { close(true); return; }
@@ -48,16 +49,16 @@ export function CoursePicker({ courses, course, currentCourseId, onSelect }) {
       const next = event.key === 'ArrowDown' ? (index + 1) % options.length : event.key === 'ArrowUp' ? (inSearch ? options.length - 1 : (index - 1 + options.length) % options.length) : !inSearch && event.key === 'Home' ? 0 : !inSearch && event.key === 'End' ? options.length - 1 : null;
       if (next !== null && options.length) { event.preventDefault(); options[next]?.focus({ preventScroll: true }); options[next]?.scrollIntoView({ block: 'nearest' }); }
     }}>
-      <div className="stgw-course-menu-heading"><strong>课程</strong><span>{courses.length} 门</span></div>
-      <label className="stgw-course-search"><Icon name="search" size={14}/><input ref={search} type="search" aria-label="搜索学习课程" placeholder="搜索课程或学科" value={query} onChange={event => setQuery(event.target.value)}/></label>
-      <div className="stgw-course-results" role="listbox" aria-label="可选学习课程">{[...groups].map(([subject, items]) => <div key={subject} role="group" aria-label={subject}>
+      <div className="stgw-course-menu-heading"><strong>{tr("课程", "Course")}</strong><span>{courses.length} {tr("门", courses.length === 1 ? "course" : "courses")}</span></div>
+      <label className="stgw-course-search"><Icon name="search" size={14}/><input ref={search} type="search" aria-label={tr("搜索学习课程", "Search courses")} placeholder={tr("搜索课程或学科", "Search course or subject")} value={query} onChange={event => setQuery(event.target.value)}/></label>
+      <div className="stgw-course-results" role="listbox" aria-label={tr("可选学习课程", "Available courses")}>{[...groups].map(([subject, items]) => <div key={subject} role="group" aria-label={subject}>
         <div className="stgw-course-group-label" aria-hidden="true">{subject}</div>
         {items.map(item => <button type="button" role="option" aria-selected={item.id === course?.id} tabIndex={-1} key={item.id} onClick={() => { close(true); onSelect(item); }}>
-          <span className="stgw-course-option-title">{item.title}</span>{item.id === currentCourseId && <small>正在学</small>}<span className="stgw-course-option-check" aria-hidden="true">{item.id === course?.id && <Icon name="check" size={14}/>}</span>
+          <span className="stgw-course-option-title">{item.title}</span>{item.id === currentCourseId && <small>{tr("正在学", "In progress")}</small>}<span className="stgw-course-option-check" aria-hidden="true">{item.id === course?.id && <Icon name="check" size={14}/>}</span>
         </button>)}
       </div>)}</div>
-      {!visible.length && <div className="stgw-course-no-results" role="status">没有找到课程<button onClick={() => { setQuery(''); search.current?.focus(); }}>清空搜索</button></div>}
-      <div className="stgw-course-menu-footnote">{term ? `找到 ${visible.length} 门课程 · ` : ''}↑ ↓ 选择 · Enter 打开</div>
+      {!visible.length && <div className="stgw-course-no-results" role="status">{tr("没有找到课程", "No courses found")}<button onClick={() => { setQuery(''); search.current?.focus(); }}>{tr("清空搜索", "Clear search")}</button></div>}
+      <div className="stgw-course-menu-footnote">{term ? (isEnglish() ? `${visible.length} ${visible.length === 1 ? 'course' : 'courses'} · ` : `找到 ${visible.length} 门课程 · `) : ''}{tr("↑ ↓ 选择 · Enter 打开", "↑ ↓ Select · Enter Open")}</div>
     </div>
   </>;
 }

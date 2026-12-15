@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { motionCSS, tokensCSS } from './design-tokens.js';
+import { languagePreference, setLanguage, tr } from '../i18n.js';
+import { useLanguage } from '../use-language.js';
 
 export const PALETTE_KEY = 'stg-learning.palette.v1';
 const listeners = new Set();
@@ -49,21 +51,36 @@ export function useStudioPalette() {
  * Quiet, single-button palette toggle: borderless at rest, single-tone dot +
  * current palette name, switching cleanly between Warm Paper and Classic.
  */
+function LanguageSelect() {
+  const lang = useLanguage();
+  const h = React.createElement;
+  const label = tr('工作台语言', 'Workbench language');
+  return h('label', { className: 'stgs-language', title: label },
+    h('svg', { width: 15, height: 15, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, 'aria-hidden': true },
+      h('circle', { cx: 12, cy: 12, r: 9 }), h('ellipse', { cx: 12, cy: 12, rx: 4, ry: 9 }), h('path', { d: 'M3 12h18' })),
+    h('span', { 'aria-hidden': true }, lang === 'en' ? 'EN' : '中'),
+    h('select', { value: languagePreference(), 'aria-label': label, onChange: e => setLanguage(e.target.value) },
+      h('option', { value: 'auto' }, tr('跟随 DSH', 'Match DSH')),
+      h('option', { value: 'en', lang: 'en' }, 'English'),
+      h('option', { value: 'zh', lang: 'zh-CN' }, '简体中文')));
+}
+
 export function PaletteSwitch({ compact = false }) {
   const [palette, setPalette] = useStudioPalette();
+  useLanguage();
   const h = React.createElement;
   const next = palette === 'warm' ? 'classic' : 'warm';
-  return h('button', {
+  return h(React.Fragment, null, h(LanguageSelect), h('button', {
     type: 'button',
     className: `stgs-palette-toggle${compact ? ' stgs-palette-compact' : ''}`,
     'data-palette': palette,
-    'aria-label': `切换界面配色，当前为${palette === 'warm' ? '暖纸' : '经典'}`,
-    title: palette === 'warm' ? '当前：暖纸配色（点击切回经典石板）' : '当前：经典石板配色（点击切回暖纸）',
+    'aria-label': tr(`切换界面配色，当前为${palette === 'warm' ? '暖纸' : '经典'}`, `Change palette, currently ${palette === 'warm' ? 'Warm Paper' : 'Classic'}`),
+    title: palette === 'warm' ? tr('当前：暖纸配色（点击切回经典石板）', 'Switch to Classic') : tr('当前：经典石板配色（点击切回暖纸）', 'Switch to Warm Paper'),
     onClick: () => setPalette(next),
   },
     h('span', { className: 'stgs-palette-dot', 'aria-hidden': true }),
-    h('span', null, palette === 'warm' ? '暖纸' : '经典'),
-  );
+    h('span', null, palette === 'warm' ? tr('暖纸', 'Warm') : tr('经典', 'Classic')),
+  ));
 }
 
 /**
@@ -117,6 +134,10 @@ ${motionCSS}
 
 /* ── 2. Palette switch ──────────────────────────────────────────────────── */
 button.stgs-palette-toggle{display:inline-flex!important;align-items:center;gap:7px;height:30px;min-height:30px!important;padding:0 10px 0 8px!important;border:0!important;border-radius:999px!important;background:transparent!important;color:var(--stg-ink-muted)!important;font:500 12px/1 var(--stg-font-ui)!important;cursor:pointer;box-shadow:none!important;transition:background-color var(--stg-dur-2) var(--stg-ease-standard),color var(--stg-dur-2) var(--stg-ease-standard)}
+.stgs-language{position:relative;display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 7px;border-radius:var(--stg-r-ctl);color:var(--stg-ink-muted);font:500 12px/1 var(--stg-font-ui);flex:none}
+.stgs-language:hover,.stgs-language:focus-within{background:var(--stg-s3);color:var(--stg-ink-heading)}
+.stgs-language:focus-within{outline:2px solid var(--stg-accent);outline-offset:1px}
+.stgs-language select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 button.stgs-palette-toggle:hover{background:var(--stg-s3)!important;color:var(--stg-ink-heading)!important}
 .stgs-palette-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0;background:conic-gradient(from 45deg,var(--stg-accent) 0 50%,var(--stg-s-elev) 0 100%);box-shadow:0 0 0 1px var(--stg-hair-strong);transition:rotate var(--stg-dur-4) var(--stg-ease-spring)}
 button.stgs-palette-toggle[data-palette=classic] .stgs-palette-dot{rotate:180deg}
@@ -143,6 +164,20 @@ button.stgs-palette-toggle[data-palette=classic] .stgs-palette-dot{rotate:180deg
 .stgw-root .stgw-page-tabs{position:relative;align-self:stretch;align-items:center;gap:2px!important;padding:0}
 .stgw-root .stgw-page-tabs>button:not(.stgw-round-trigger){position:relative;z-index:1;align-self:stretch;min-height:40px;padding:0 10px;border:0;border-radius:0;background:transparent!important;color:var(--stg-ink-muted);font-size:13px;font-weight:500;letter-spacing:.005em}
 .stgw-root .stgw-page-tabs>button:not(.stgw-round-trigger):hover{color:var(--stg-ink-heading)}
+.stgj-root[lang=en] .stgw-document-access{container-type:inline-size;container-name:stg-pages}
+@container stg-pages (max-width:860px){
+  .stgw-root .stgw-page-tabs>button:not(.stgw-round-trigger){padding-inline:5px;font-size:12.5px;letter-spacing:0}
+  .stgw-root button.stgw-course-picker{max-width:clamp(108px,19cqw,162px)}
+  .stgw-root .stgw-page-tabs .stgw-indicator-line::before{inset-inline:5px}
+}
+@container stg-pages (max-width:765px){
+  .stgw-tab-detail{display:none}
+}
+@container stg-pages (max-width:640px){
+  .stgw-root .stgw-page-tabs{scrollbar-width:thin!important}
+  .stgw-root .stgw-page-tabs::-webkit-scrollbar{display:block;height:4px}
+  .stgw-root .stgw-page-tabs::-webkit-scrollbar-thumb{background:var(--stg-hair-strong);border-radius:4px}
+}
 .stgw-root .stgw-page-tabs>button[aria-pressed=true]{color:var(--stg-ink-heading)!important;font-weight:500;background:transparent!important}
 .stgw-root .stgw-page-tabs button:focus-visible{outline-offset:-4px!important;border-radius:var(--stg-r-ctl)}
 .stgw-root .stgw-page-tabs .stgw-indicator-line{top:auto;bottom:0;height:2px;border-radius:0;background:transparent;box-shadow:none}

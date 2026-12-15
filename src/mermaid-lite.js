@@ -1,3 +1,4 @@
+import { tr } from './i18n.js';
 /**
  * Mermaid → declarative STG diagram spec, for the common subset that tutor
  * models reach for out of habit: `graph`/`flowchart` and `sequenceDiagram`.
@@ -155,7 +156,7 @@ function flowchartToSpec(lines, header) {
     version: 1,
     type: 'diagram',
     layout: 'flow',
-    title: '流程图',
+    title: tr('流程图', "Flowchart"),
     summary: '',
     direction: dir === 'LR' || dir === 'RL' ? 'horizontal' : 'vertical',
     nodes: [...nodes.values()],
@@ -212,7 +213,7 @@ function sequenceToSpec(lines) {
     version: 1,
     type: 'diagram',
     layout: 'sequence',
-    title: '交互时序',
+    title: tr('交互时序', "Sequence diagram"),
     summary: '',
     actors: [...actors.values()],
     messages,

@@ -1,3 +1,4 @@
+import { tr } from './i18n.js';
 import { validateSafeSvg } from './svg-sanitize.js';
 import { compileDiagramSvg, normalizeDiagramSpec, normalizeDiagramSteps, resolveDiagramLayout } from './diagram-compiler.js';
 import { clipText, pickText, parseLooseJson, findJsonEnd, hasUnsafeSvgContent, repairSvgMarkup, fallbackVisual } from './visual-repair.js';
@@ -22,7 +23,7 @@ const TYPE_ALIASES = {
   animation: 'walkthrough', stepper: 'walkthrough', 'step-by-step': 'walkthrough', walk: 'walkthrough', 'walk-through': 'walkthrough',
   recap: 'retell', retelling: 'retell', 'retell-compare': 'retell', reflection: 'retell',
 };
-const DEFAULT_TITLES = { diagram: '图解', compare: '对比', steps: '步骤', bars: '数据对比', draw: '示意图', walkthrough: '分步图解', retell: '复述对照' };
+const DEFAULT_TITLES = { get diagram() { return tr('图解', "Diagram"); }, get compare() { return tr('对比', "Comparison"); }, get steps() { return tr('步骤', "Steps"); }, get bars() { return tr('数据对比', "Data comparison"); }, get draw() { return tr('示意图', "Illustration"); }, get walkthrough() { return tr('分步图解', "Walkthrough"); }, get retell() { return tr('复述对照', "Recall check"); } };
 const TITLE_KEYS = ['title', 'name', 'heading', 'caption', 'topic'];
 const SUMMARY_KEYS = ['summary', 'description', 'desc', 'subtitle', 'explanation', 'explain', 'intro'];
 const TAKEAWAY_KEYS = ['takeaway', 'conclusion', 'insight', 'keyPoint', 'key_point', 'remember', 'tip'];
@@ -57,7 +58,7 @@ function baseFields(value, type) {
   const alt = clipText(pickText(value, ['alt', 'aria', 'ariaLabel']), 300);
   const takeaway = clipText(pickText(value, TAKEAWAY_KEYS), 320);
   return {
-    head: { version: 1, title: title || clipText(summary, 24) || DEFAULT_TITLES[type] || '图解', summary },
+    head: { version: 1, title: title || clipText(summary, 24) || DEFAULT_TITLES[type] || tr('图解', "Diagram"), summary },
     alt,
     takeaway,
   };
@@ -139,7 +140,7 @@ function cellText(value) {
   if (value === null || value === undefined) return '';
   if (typeof value === 'string') return clipText(value, 240);
   if (typeof value === 'number' && Number.isFinite(value)) return String(value);
-  if (typeof value === 'boolean') return value ? '是' : '否';
+  if (typeof value === 'boolean') return value ? tr('是', "Yes") : tr('否', "No");
   if (Array.isArray(value)) return clipText(value.map(cellText).filter(Boolean).join('、'), 240);
   if (isObject(value)) return clipText(pickText(value, ['text', 'label', 'value', 'content', 'detail', 'desc']), 240);
   return '';
@@ -315,10 +316,10 @@ function validatePanel(panel, fallbackTitle) {
 
 function validateRetell(value, fields) {
   const pick = keys => keys.map(key => value[key]).find(panel => panel !== undefined && panel !== null);
-  const yours = validatePanel(pick(['yours', 'your', 'mine', 'learner', 'student', 'user', 'before', 'original']), '你讲的模型');
+  const yours = validatePanel(pick(['yours', 'your', 'mine', 'learner', 'student', 'user', 'before', 'original']), tr('你讲的模型', "Your model"));
   if (!yours) return null;
   const correctedRaw = pick(['corrected', 'correct', 'fixed', 'after', 'expert', 'answer', 'reference', 'model']);
-  const corrected = correctedRaw ? validatePanel(correctedRaw, '修正后的模型') : null;
+  const corrected = correctedRaw ? validatePanel(correctedRaw, tr('修正后的模型', "Corrected model")) : null;
   const verdictKey = String(value.verdict ?? value.result ?? '').trim().toLowerCase().replace(/[\s_]+/g, '-');
   const verdict = VERDICTS[verdictKey] || (corrected ? 'right-with-gap' : 'exact');
   const highlightsRaw = firstArray(value, ['highlights', 'points', 'notes', 'feedback']) || [];
@@ -608,14 +609,14 @@ export function maskTeachingVisualText(text, { final = false } = {}) {
       if (m.index < cursor) continue;
       const marker = readMarker(text, m.index + m[0].length, { final });
       if (!marker.closed && final) break;
-      if (!marker.closed) return output + text.slice(cursor, m.index) + VISUAL_PENDING_TEXT;
+      if (!marker.closed) return output + text.slice(cursor, m.index) + tr(VISUAL_PENDING_TEXT, "Preparing diagram…");
       output += text.slice(cursor, m.index);
       if (!resolveBody(marker.body)) output += text.slice(m.index, marker.end);
       cursor = marker.end;
     }
   }
   let rest = text.slice(cursor);
-  if (!final && PARTIAL_OPEN_TAIL.test(rest)) rest = rest.replace(PARTIAL_OPEN_TAIL, VISUAL_PENDING_TEXT);
+  if (!final && PARTIAL_OPEN_TAIL.test(rest)) rest = rest.replace(PARTIAL_OPEN_TAIL, tr(VISUAL_PENDING_TEXT, "Preparing diagram…"));
   return output + rest;
 }
 

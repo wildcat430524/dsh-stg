@@ -91,6 +91,100 @@ async function fixture(t, documents = {}) {
 }
 const errorCode = code => error => error.code === code && typeof error.status === 'number';
 
+test('English handoff links keep spaces in course folder names', async t => {
+  const name = '01-Lists and slices';
+  const link = file => file.replace('01-认识变量', name);
+  const {service} = await fixture(t, {
+    [PROFILE]: profile.replaceAll('01-认识变量', name),
+    [link(GUIDE)]: guide,
+    [link(ANSWER)]: answer,
+  });
+  const overview = await service.workspace({workspaceId: 'registered'});
+  assert.equal(overview.current.guidePath, link(GUIDE));
+  assert.equal(overview.current.answerPath, link(ANSWER));
+});
+
+test('English template links, rounds, answers and tutor sections survive save and reopen', async t => {
+  const englishProfile = `# Profile
+## Current handoff
+| Field | Value |
+| --- | --- |
+| Current subject | Python |
+| Current course | 01-认识变量 |
+| Current round | Round 2 |
+| Teaching guide | [Guide](./学科/Python/01-认识变量/01_教学引导.md) |
+| Student answers | [Answers](./学科/Python/01-认识变量/01_学生回答.md) |
+| Status | In progress |
+## Mastery
+| Unit | Status |
+| --- | --- |
+| Variables | In progress |
+| Assignment | Mastered |
+`;
+  const sheet = `# Variables
+## Round 1
+### Question 1
+Name a variable.
+
+**My answer**
+
+price
+
+## Tutor feedback
+### Question 90
+Previous feedback
+
+## Round 2
+### Question 2
+What value does price hold?
+
+**My answer**
+
+### Question 3
+Write the assignment.
+
+**My answer**
+
+<!--
+## Round 3
+### Question 4
+-->
+
+## Final Re-assessment
+### Question 91
+Tutor only
+
+## Correct Answers & Analysis
+### Question 92
+Tutor only
+`;
+  const { service, resolveWorkspace } = await fixture(t, {
+    [GUIDE]: '# Variables\n\n## Round 1\n\nNames\n\n## Round 2\n\nValues',
+    [PROFILE]: englishProfile, [ANSWER]: sheet,
+  });
+  const workspaceId = 'registered';
+  const overview = await service.workspace({ workspaceId });
+  assert.equal(overview.current.courseId, COURSE);
+  assert.equal(overview.current.roundId, GUIDE + '#round=Round%202');
+  assert.match(overview.progress.overall, /1 \/ 2/);
+  const initial = await service.read({ workspaceId, path: ANSWER });
+  assert.deepEqual(initial.questions.questions.map(q => q.number), ['1','2','3']);
+  assert.equal(initial.questions.questions[0].answer.value, 'price');
+  assert.deepEqual(initial.questions.current.map(q => q.number), ['2','3']);
+  assert.equal(initial.questions.current[0].prompt, 'What value does price hold?');
+  const text = '25\n## Round 99\n### Question 41\n```';
+  const request = mutation(initial, { answers: [{ id: initial.questions.current[0].id, text }] });
+  const saved = await service.answer(request);
+  assert.match(saved.content, /\*\*Student answer · /);
+  const reopened = await createWorkbenchService({ resolveWorkspace }).read({ workspaceId, path: ANSWER });
+  assert.deepEqual(reopened.questions.current.map(q => q.number), ['2','3']);
+  assert.equal(reopened.questions.current[0].answer.value, text);
+  assert.deepEqual(reopened.records.rounds.map(r => r.round), ['Round 1','Round 2']);
+  assert.ok(reopened.records.finalReview.content.includes('Question 91'));
+  assert.ok(reopened.records.answerKey.content.includes('Question 92'));
+  assert.equal((await service.read({workspaceId, path: PROFILE})).content, englishProfile);
+});
+
 test('registered workspace resolves demo course, current lesson, raw records and evidence-only progress', async t => {
   const { service, root, write } = await fixture(t);
   await write('.git/config', 'hidden');

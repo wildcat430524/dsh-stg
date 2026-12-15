@@ -1,3 +1,4 @@
+import { tr } from '../i18n.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { SlidingIndicator } from './Motion.jsx';
 import { basename, flattenFiles, learningDocumentLabel } from './model.js';
@@ -43,23 +44,23 @@ export function Outline({ courses, tree, courseId, path, roundId, current, works
   }, [courses, courseId, focused, query]);
   const knownFiles = new Set(courses.flatMap(c => [c.guidePath, c.answerPath, ...c.rounds.map(r => r.path)]));
   const files = focused ? [] : flattenFiles(tree).filter(f => query ? `${f.path} ${f.name}`.toLowerCase().includes(query.toLowerCase()) : !knownFiles.has(f.path));
-  return <aside className="stgw-outline" data-open={open} aria-label="课程与资料目录">
-    <div className="stgw-outline-head">{focused ? '当前课程' : '学习目录'}<span className="stgw-spacer"/><span>{visibleCourses.length || ''}</span><button className="stgw-icon stgw-outline-close" aria-label="关闭目录" onClick={onClose}><Icon name="close"/></button></div>
-    {!!courseId && <div style={{ padding: '0 14px 8px' }}><button className="stgw-outline-button" onClick={() => { setBrowseAll(!browseAll); onQuery(''); }}>{browseAll ? '返回当前课程' : '全部课程'}</button></div>}
-    <label className="stgw-outline-search"><Icon name="search" size={14}/><input aria-label="搜索课程与资料" placeholder="搜索课程与资料" value={query} onChange={e => onQuery(e.target.value)}/>{query && <button className="stgw-icon" aria-label="清空搜索" onClick={() => onQuery('')}><Icon name="close" size={12}/></button>}</label>
+  return <aside className="stgw-outline" data-open={open} aria-label={tr("课程与资料目录", "Courses and resources")}>
+    <div className="stgw-outline-head">{focused ? tr('当前课程', "Current course") : tr('学习目录', "Learning folder")}<span className="stgw-spacer"/><span>{visibleCourses.length || ''}</span><button className="stgw-icon stgw-outline-close" aria-label={tr("关闭目录", "Close folder")} onClick={onClose}><Icon name="close"/></button></div>
+    {!!courseId && <div style={{ padding: '0 14px 8px' }}><button className="stgw-outline-button" onClick={() => { setBrowseAll(!browseAll); onQuery(''); }}>{browseAll ? tr('返回当前课程', "Back to current course") : tr('全部课程', "All courses")}</button></div>}
+    <label className="stgw-outline-search"><Icon name="search" size={14}/><input aria-label={tr("搜索课程与资料", "Search courses and resources")} placeholder={tr("搜索课程与资料", "Search courses and resources")} value={query} onChange={e => onQuery(e.target.value)}/>{query && <button className="stgw-icon" aria-label={tr("清空搜索", "Clear search")} onClick={() => onQuery('')}><Icon name="close" size={12}/></button>}</label>
     <div className="stgw-outline-scroll">
       {groups.map(([subject, rows]) => <section className="stgw-tree-group" key={subject}><div className="stgw-tree-label">{subject}</div>{rows.map(course => {
         const isExpanded = expanded.has(course.id) || !!query;
-        const links = [{ path: course.guidePath, title: '教学文档', type: 'guide', key: 'guide' }, { path: course.answerPath, title: '学生回答', type: 'answer', key: 'answer' }, ...course.rounds.map(r => ({ path: r.path, title: r.title, type: 'round', roundId: r.id, key: r.id }))].filter(f => f.path);
-        return <div key={course.id}><div className="stgw-course-row" data-active={courseId === course.id}><button className="stgw-course-toggle" aria-label={`${isExpanded ? '收起' : '展开'}${course.title}`} aria-expanded={isExpanded} onClick={() => setExpanded(previous => { const next = new Set(previous); next.has(course.id) ? next.delete(course.id) : next.add(course.id); return next; })}><Icon name="arrow" size={11} style={{ transform: isExpanded ? 'rotate(90deg)' : undefined }}/></button><button className="stgw-course-name" onClick={() => { onCourse(course); setBrowseAll(false); onQuery(''); }}><span>{course.title}</span>{current?.courseId === course.id && <i className="stgw-current-dot" title="文档记录的当前课程"/>}</button></div>{isExpanded && <div className="stgw-course-files">{links.map(file => {
+        const links = [{ path: course.guidePath, title: tr('教学文档', "Study document"), type: 'guide', key: 'guide' }, { path: course.answerPath, title: tr('学生回答', "Answers"), type: 'answer', key: 'answer' }, ...course.rounds.map(r => ({ path: r.path, title: r.title, type: 'round', roundId: r.id, key: r.id }))].filter(f => f.path);
+        return <div key={course.id}><div className="stgw-course-row" data-active={courseId === course.id}><button className="stgw-course-toggle" aria-label={`${isExpanded ? tr('收起', "Collapse") : tr('展开', "Expand")}${course.title}`} aria-expanded={isExpanded} onClick={() => setExpanded(previous => { const next = new Set(previous); next.has(course.id) ? next.delete(course.id) : next.add(course.id); return next; })}><Icon name="arrow" size={11} style={{ transform: isExpanded ? 'rotate(90deg)' : undefined }}/></button><button className="stgw-course-name" onClick={() => { onCourse(course); setBrowseAll(false); onQuery(''); }}><span>{course.title}</span>{current?.courseId === course.id && <i className="stgw-current-dot" title={tr("文档记录的当前课程", "Current course on file")}/>}</button></div>{isExpanded && <div className="stgw-course-files">{links.map(file => {
           const isActive = path === file.path && (file.type === 'round' ? roundId === file.roundId : !roundId);
-          return <button className="stgw-tree-file" data-active={isActive} aria-current={isActive ? 'page' : undefined} key={`${file.type}:${file.key}`} onClick={() => onNavigate(file.path, course.id, file.type === 'answer' ? 'answer' : 'read', file.roundId)}><Icon name={file.type === 'answer' ? 'edit' : 'file'} size={12}/><span>{file.title}</span>{file.roundId && file.roundId === (course.currentRoundId || current?.roundId) && <small>当前</small>}</button>;
+          return <button className="stgw-tree-file" data-active={isActive} aria-current={isActive ? 'page' : undefined} key={`${file.type}:${file.key}`} onClick={() => onNavigate(file.path, course.id, file.type === 'answer' ? 'answer' : 'read', file.roundId)}><Icon name={file.type === 'answer' ? 'edit' : 'file'} size={12}/><span>{file.title}</span>{file.roundId && file.roundId === (course.currentRoundId || current?.roundId) && <small>{tr("当前", "Current")}</small>}</button>;
         })}</div>}</div>;
       })}</section>)}
-      {!!files.length && <section className="stgw-tree-group"><div className="stgw-tree-label">{query ? '匹配的文档' : '学习档案与资料'}</div>{files.map(file => <button key={file.path} className="stgw-tree-file" data-active={file.path === path} title={file.path} onClick={() => onNavigate(file.path)}><Icon name="file" size={12}/><span>{learningDocumentLabel(file.path)}{query && file.path !== file.name && <small style={{ display: 'block', margin: 0 }}>{file.path}</small>}</span></button>)}</section>}
-      {!groups.length && !files.length && <div className="stgw-muted" style={{ padding: '12px 9px', fontSize: 11 }}>{query ? '没有匹配的课程或资料' : '尚未发现学习文档'}</div>}
+      {!!files.length && <section className="stgw-tree-group"><div className="stgw-tree-label">{query ? tr('匹配的文档', "Matching documents") : tr('学习档案与资料', "Profile and resources")}</div>{files.map(file => <button key={file.path} className="stgw-tree-file" data-active={file.path === path} title={file.path} onClick={() => onNavigate(file.path)}><Icon name="file" size={12}/><span>{learningDocumentLabel(file.path)}{query && file.path !== file.name && <small style={{ display: 'block', margin: 0 }}>{file.path}</small>}</span></button>)}</section>}
+      {!groups.length && !files.length && <div className="stgw-muted" style={{ padding: '12px 9px', fontSize: 11 }}>{query ? tr('没有匹配的课程或资料', "No matching courses or resources") : tr('尚未发现学习文档', "No study documents found")}</div>}
     </div>
-    <div className="stgw-outline-footer" title={workspace?.path}>{workspace?.title || basename(workspace?.path) || '当前工作区'}<br/>学习事实保存在工作区文档中</div>
+    <div className="stgw-outline-footer" title={workspace?.path}>{workspace?.title || basename(workspace?.path) || tr('当前工作区', "Current space")}<br/>{tr("学习事实保存在工作区文档中", "Your learning records are stored in workspace files")}</div>
   </aside>;
 }
 
@@ -86,8 +87,8 @@ export function Resizer({ label, value, min, max, direction = 1, onChange }) {
 export function Empty({ title, children, actions, icon = 'book' }) { return <div className="stgw-empty"><div className="stgw-empty-icon"><Icon name={icon} size={23}/></div><h2>{title}</h2><p>{children}</p>{actions && <div className="stgw-empty-actions">{actions}</div>}</div>; }
 
 export function ViewTabs({ view, onChange }) {
-  const tabs = [['read', '阅读'], ['answer', '作答'], ['review', '复习']];
-  return <div className="stgw-tabs" role="tablist" aria-label="学习视图">{tabs.map(([id, title], index) => <button key={id} role="tab" aria-selected={view === id} aria-controls="stgw-view-panel" id={`stgw-view-${id}`} tabIndex={view === id ? 0 : -1} onClick={() => onChange(id)} onKeyDown={event => {
+  const tabs = [['read', tr('阅读', "Read")], ['answer', tr('作答', "Answers")], ['review', tr('复习', "Review")]];
+  return <div className="stgw-tabs" role="tablist" aria-label={tr("学习视图", "Study views")}>{tabs.map(([id, title], index) => <button key={id} role="tab" aria-selected={view === id} aria-controls="stgw-view-panel" id={`stgw-view-${id}`} tabIndex={view === id ? 0 : -1} onClick={() => onChange(id)} onKeyDown={event => {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
     event.preventDefault(); const next = event.key === 'Home' ? 0 : event.key === 'End' ? 2 : (index + (event.key === 'ArrowRight' ? 1 : -1) + 3) % 3;
     onChange(tabs[next][0]); event.currentTarget.parentNode.children[next]?.focus();

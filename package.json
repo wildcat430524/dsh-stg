@@ -1,7 +1,7 @@
 {
   "name": "dsh-stg",
-  "version": "0.5.25",
-  "description": "DSH 原生 STG 学习工作台：课程、文档、作答、复习与导师会话",
+  "version": "0.5.26",
+  "description": "STG Learning Workbench for DSH · 中英文学习工作台",
   "type": "module",
   "license": "MIT",
   "main": "src/index.js",
@@ -17,6 +17,7 @@
     "docs",
     "cordis.patch.yml",
     "README.md",
+    "README.en.md",
     "VERIFICATION.md",
     "LICENSE",
     "THIRD-PARTY-NOTICES.md",

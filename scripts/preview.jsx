@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { useLanguage } from '../src/use-language.js';
 import { LearningJourney } from '../src/workbench/LearningJourney.jsx';
 import { RichEditor } from '../src/editor/RichEditor.jsx';
 import { createWorkbenchApi } from '../src/api.js';
@@ -210,6 +211,7 @@ const INITIAL_TREE = {
 };
 
 function Preview() {
+  useLanguage();
   const params = new URLSearchParams(location.search);
   const showcase = params.get('showcase') === '1';
   const [workspaceId, setWorkspace] = useState('demo');

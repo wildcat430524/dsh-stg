@@ -10,12 +10,12 @@
   <a href="https://github.com/wildcat430524/dsh-stg/releases/latest"><img src="https://img.shields.io/github/v/release/wildcat430524/dsh-stg?style=flat-square&label=release&color=148A80" alt="GitHub Release"></a>
   <a href="https://github.com/wildcat430524/dsh-stg/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/wildcat430524/dsh-stg/ci.yml?branch=main&style=flat-square&label=CI%20verify" alt="构建与测试"></a>
   <a href="https://github.com/wildcat430524/dsh-stg/releases"><img src="https://img.shields.io/github/downloads/wildcat430524/dsh-stg/total?style=flat-square&color=2563EB" alt="累计下载"></a>
-  <img src="https://img.shields.io/badge/DSH-0.2.1%20%7C%200.2.2--rc.5-0F766E?style=flat-square" alt="兼容 DSH 版本">
+  <img src="https://img.shields.io/badge/DSH-0.2.1%20%7C%200.2.2%20%7C%200.3.0--rc.2-0F766E?style=flat-square" alt="兼容 DSH 版本">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-4B5563?style=flat-square" alt="MIT 许可证"></a>
 </p>
 
 <p>
-  <strong><a href="https://github.com/wildcat430524/dsh-stg/releases/latest">下载插件包 (v0.5.25)</a></strong> ·
+  <strong><a href="https://github.com/wildcat430524/dsh-stg/releases/latest">下载最新公开版</a></strong> ·
   <a href="#原生学习闭环">学习闭环</a> ·
   <a href="#界面功能全景">界面全景</a> ·
   <a href="#安装并开始学习">快速安装</a> ·
@@ -31,7 +31,7 @@
 
 **在 DeepSeek Harness（DSH）里原生学习 StepsToGreat 课程。** 从你真正想解决的问题起步，左侧进入学习空间、中间沉浸式阅读与逐题作答、右侧连接完整 DSH 导师会话；课程、原答、评估证据与思维模型全部保存在你自己的本地学习目录中。
 
-> 当前版本 **[v0.5.25](https://github.com/wildcat430524/dsh-stg/releases/tag/v0.5.25)** 同步了学习工作台、导师区和图解的暖纸配色，日间和夜间主按钮都采用陶橙底色与白字。适配 DSH 0.3.0-rc.2 的导师对话显示。[发布说明](docs/releases/v0.5.25.md) · [验收记录](VERIFICATION.md)
+> **0.5.26 中英文工作台** 默认跟随 DSH。点学习空间或课程页面右上角的地球图标，可选择「简体中文」「English」或「跟随 DSH」。切换时保留当前草稿，不更改宿主设置、课程正文和文件名。英文课件支持 `Round 1`、`Question 1`、`My answer` 等英文模板标记。评估请求仍需本人确认发送。
 
 ---
 

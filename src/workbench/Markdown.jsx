@@ -1,3 +1,4 @@
+import { tr } from '../i18n.js';
 import React, { useEffect, useId, useMemo } from 'react';
 import MarkdownIt from 'markdown-it';
 import DOMPurify from 'dompurify';
@@ -53,7 +54,7 @@ md.renderer.rules.image = (tokens, index, options, env, self) => {
   const token = tokens[index], destination = token.attrGet('src') || '';
   const local = localDocumentPath(env.path, destination);
   if (local) token.attrSet('src', `./api/stg-learning/asset?workspaceId=${encodeURIComponent(env.workspaceId)}&path=${encodeURIComponent(local)}`);
-  else if (!/^https?:\/\//i.test(destination)) return `<span class="stgw-missing-image">[${md.utils.escapeHtml(token.content || '图片地址不可用')}]</span>`;
+  else if (!/^https?:\/\//i.test(destination)) return `<span class="stgw-missing-image">[${md.utils.escapeHtml(token.content || tr('图片地址不可用', "Image unavailable"))}]</span>`;
   token.attrSet('loading', 'lazy'); token.attrSet('referrerpolicy', 'no-referrer');
   return defaultImage(tokens, index, options, env, self);
 };
@@ -93,7 +94,7 @@ export function Markdown({ content = '', path = '', workspaceId = '', onOpenDocu
   useEffect(() => {
     if (result.hasVisuals) ensureTeachingVisualsStyle();
   }, [result.hasVisuals]);
-  if (result.error) return <div className="stgw-render-fallback"><p role="status">此段内容无法排版，以下保留完整原文。</p><pre>{content}</pre></div>;
+  if (result.error) return <div className="stgw-render-fallback"><p role="status">{tr("此段内容无法排版，以下保留完整原文。", "Couldn’t format this section. The full source is shown below.")}</p><pre>{content}</pre></div>;
   const handleLinkClick = event => {
     const anchor = event.target.closest?.('a');
     if (!anchor || !event.currentTarget.contains(anchor)) return;
@@ -119,5 +120,5 @@ export class SectionBoundary extends React.Component {
   constructor(props) { super(props); this.state = { error: false }; }
   static getDerivedStateFromError() { return { error: true }; }
   componentDidUpdate(previous) { if (previous.resetKey !== this.props.resetKey && this.state.error) this.setState({ error: false }); }
-  render() { return this.state.error ? <div className="stgw-inline-error" role="alert">{this.props.label || '此区域暂时无法显示。'}<button onClick={() => this.setState({ error: false })}>重新显示</button>{this.props.fallback}</div> : this.props.children; }
+  render() { return this.state.error ? <div className="stgw-inline-error" role="alert">{this.props.label || tr('此区域暂时无法显示。', "This section is unavailable.")}<button onClick={() => this.setState({ error: false })}>{tr("重新显示", "Try again")}</button>{this.props.fallback}</div> : this.props.children; }
 }

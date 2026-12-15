@@ -1,9 +1,10 @@
+import { tr } from '../i18n.js';
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Icon } from './Navigation.jsx';
 import { layoutInquiryMap, TREE_COLORS } from '../session-tree.js';
 import { studioThemeCSS } from './studio-theme.js';
 
-const KIND_LABEL = { root: '主线', branch: '支线', retell: '复述' };
+const KIND_LABEL = { get root() { return tr('主线', "Main"); }, get branch() { return tr('支线', "Branch"); }, get retell() { return tr('复述', "Recall"); } };
 
 /**
  * Horizontal tree map of all native teacher sessions in the current workspace.
@@ -85,12 +86,16 @@ export function InquiryMap({ open, sessions = [], sessionTree = {}, currentId = 
     <div className="stgm-shell">
       <header className="stgm-head">
         <div>
-          <span className="stgm-eyebrow">树状理解 · 随时回到主干</span>
-          <h1 id={titleId}>理解地图</h1>
+          <span className="stgm-eyebrow">{tr("树状理解 · 随时回到主干", "Explore a branch and return anytime")}</span>
+          <h1 id={titleId}>{tr("理解地图", "Conversation map")}</h1>
         </div>
         <div className="stgm-meta">
-          <span>{layout.cards.length} 段对话{branchCount ? ` · ${branchCount} 条支线` : ''}{retellCount ? ` · ${retellCount} 次复述` : ''}</span>
-          <button type="button" className="stgm-close" aria-label="关闭理解地图" onClick={() => dialogRef.current?.close()}>
+          <span>
+            {layout.cards.length} {tr("段对话", layout.cards.length === 1 ? "session" : "sessions")}
+            {branchCount ? ` · ${branchCount} ${tr('条支线', branchCount === 1 ? 'branch' : 'branches')}` : ''}
+            {retellCount ? ` · ${retellCount} ${tr('次复述', retellCount === 1 ? 'recall check' : 'recall checks')}` : ''}
+          </span>
+          <button type="button" className="stgm-close" aria-label={tr("关闭理解地图", "Close map")} onClick={() => dialogRef.current?.close()}>
             <Icon name="close" size={16}/>
           </button>
         </div>
@@ -110,7 +115,7 @@ export function InquiryMap({ open, sessions = [], sessionTree = {}, currentId = 
           </svg>
           {layout.cards.map(card => {
             const active = card.id === currentId;
-            const title = card.meta?.anchorText ? `「${card.meta.anchorText}」` : (card.row.label || card.row.title || '老师对话');
+            const title = card.meta?.anchorText ? `「${card.meta.anchorText}」` : (card.row.label || card.row.title || tr('老师对话', "Tutor session"));
             const sub = card.meta?.anchorText ? (card.row.label || card.row.hint || '') : (card.row.hint || '');
             return <article
               key={card.id}
@@ -122,8 +127,8 @@ export function InquiryMap({ open, sessions = [], sessionTree = {}, currentId = 
             >
               <button type="button" className="stgm-card-main" onClick={() => { dialogRef.current?.close(); onSelect?.(card.id); }}>
                 <span className="stgm-card-top">
-                  <span className="stgm-badge" data-kind={card.kind}>{KIND_LABEL[card.kind] || '对话'}</span>
-                  {active && <span className="stgm-now-dot">当前</span>}
+                  <span className="stgm-badge" data-kind={card.kind}>{KIND_LABEL[card.kind] || tr('对话', "Session")}</span>
+                  {active && <span className="stgm-now-dot">{tr("当前", "Current")}</span>}
                 </span>
                 <strong title={title}>{title}</strong>
                 {sub && <small title={sub}>{sub}</small>}
@@ -133,12 +138,12 @@ export function InquiryMap({ open, sessions = [], sessionTree = {}, currentId = 
                   type="button"
                   className="stgm-dot-btn"
                   data-color={card.color || undefined}
-                  aria-label="标记重点颜色"
+                  aria-label={tr("标记重点颜色", "Highlight color")}
                   aria-expanded={colorFor === card.id}
-                  title="标记重点颜色"
+                  title={tr("标记重点颜色", "Highlight color")}
                   onClick={() => setColorFor(prev => prev === card.id ? '' : card.id)}
                 />
-                {colorFor === card.id && <div className="stgm-swatches" role="group" aria-label="选择标记颜色">
+                {colorFor === card.id && <div className="stgm-swatches" role="group" aria-label={tr("选择标记颜色", "Choose a color")}>
                   {TREE_COLORS.map(swatch => <button
                     key={swatch.id}
                     type="button"
@@ -153,11 +158,11 @@ export function InquiryMap({ open, sessions = [], sessionTree = {}, currentId = 
               </div>}
             </article>;
           })}
-        </div> : <p className="stgm-empty">当前学习空间还没有对话节点。</p>}
+        </div> : <p className="stgm-empty">{tr("当前学习空间还没有对话节点。", "No sessions in this learning space yet.")}</p>}
       </div>
       <footer className="stgm-foot">
-        <span>选中老师回答或正文中的任意概念，点击「分支深挖」，支线就会从当前节点长出来。</span>
-        <span>点击任意节点直接切换对应原生会话</span>
+        <span>{tr("选中老师回答或正文中的任意概念，点击「分支深挖」，支线就会从当前节点长出来。", "Select a concept in a lesson or tutor reply and choose Explore branch to add a new thread here.")}</span>
+        <span>{tr("点击任意节点直接切换对应原生会话", "Select a node to open its DSH session")}</span>
       </footer>
     </div>
   </dialog>;

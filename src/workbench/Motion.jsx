@@ -1,3 +1,4 @@
+import { tr } from '../i18n.js';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 function useReducedMotion() {
@@ -67,11 +68,11 @@ export function useReadingTransition(surface, location, ready) {
 export function SaveState({ saving, dirty }) {
   return <span className="stgw-save-state" data-dirty={dirty} data-state={saving ? 'saving' : dirty ? 'dirty' : 'saved'} role="status">
     {saving ? <span className="stgw-spinner" aria-hidden="true"/> : dirty ? <i className="stgw-draft-dot" aria-hidden="true"/> : <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path className="stgw-save-check" d="m3 8 3 3 7-7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/></svg>}
-    {saving ? '正在保存…' : dirty ? '草稿未保存' : '已保存'}
+    {saving ? tr('正在保存…', "Saving…") : dirty ? tr('草稿未保存', "Unsaved draft") : tr('已保存', "Saved")}
   </span>;
 }
 
-export function ReadingSkeleton({ label = '正在读取文档…' }) {
+export function ReadingSkeleton({ label = tr('正在读取文档…', "Loading document…") }) {
   return <div className="stgw-reading-skeleton" role="status" aria-label={label}>
     <div className="stgw-skeleton-eyebrow"/><div className="stgw-skeleton-title"/><div className="stgw-skeleton-file"/>
     <div className="stgw-skeleton-heading"/><div className="stgw-skeleton-line"/><div className="stgw-skeleton-line"/><div className="stgw-skeleton-line stgw-skeleton-short"/>

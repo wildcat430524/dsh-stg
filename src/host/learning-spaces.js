@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateLearningName } from '../learning-name.js';
-import { isDshProjectFile, LEARNING_README } from './learning-scaffold.js';
+import { isDshProjectFile, LEARNING_README, ENGLISH_LEARNING_README } from './learning-scaffold.js';
 import { bytesAt, ensureDirectory, fail, filesystemError, hash, relativePath, textAt } from './files.js';
 
 const SKILL = fileURLToPath(new URL('../../skills/stg-mentor/', import.meta.url));
@@ -34,7 +34,8 @@ export async function inspectLearningSpace(directory) {
 
 function validateInput(input, creating) {
   if (!input || typeof input !== 'object' || Array.isArray(input)
-    || Object.keys(input).some(key => !['operationId', ...(creating ? ['name'] : [])].includes(key))) {
+    || (input.language !== undefined && input.language !== 'en' && input.language !== 'zh')
+    || Object.keys(input).some(key => !['operationId', ...(creating ? ['name', 'language'] : [])].includes(key))) {
     fail('INVALID_LEARNING_REQUEST', 400, '请使用学习入口选择文件夹，不能直接提交任意工作区路径。');
   }
   if (typeof input.operationId !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,159}$/.test(input.operationId)) fail('INVALID_OPERATION', 400, '请为本次操作提供唯一标识。');
@@ -46,7 +47,7 @@ function validateInput(input, creating) {
   }
 }
 
-async function resourcesAt(skill) {
+async function resourcesAt(skill, language) {
   const root = await fs.realpath(path.join(skill, 'assets/project'));
   const manifest = JSON.parse((await textAt(root, 'manifest.json')).content);
   if (manifest.version !== 1 || !manifest.files || typeof manifest.files !== 'object') fail('INVALID_SCAFFOLD', 500, '内置学习框架清单无效，请重新安装插件。');
@@ -61,7 +62,8 @@ async function resourcesAt(skill) {
   if (manifest.files[PROFILE] || manifest.files['.steps2great.json'] || manifest.files['.stg-initializing']) fail('INVALID_SCAFFOLD', 500, '内置框架不能包含真实学生档案或初始化记录。');
   const profile = resources.find(item => item.file === '模板/学习档案模板.md').bytes;
   const version = JSON.parse(await fs.readFile(path.join(skill, 'package.json'), 'utf8')).version;
-  const selected = resources.filter(item => isDshProjectFile(item.file)).map(item => item.file === 'README.md' ? { ...item, bytes: Buffer.from(LEARNING_README) } : item);
+  const readme = language === 'en' ? ENGLISH_LEARNING_README : LEARNING_README;
+  const selected = resources.filter(item => isDshProjectFile(item.file)).map(item => item.file === 'README.md' ? { ...item, bytes: Buffer.from(readme) } : item);
   const projectFiles = Object.fromEntries(selected.map(item => [item.file, hash(item.bytes)]));
   return { resources: selected, profile, projectFiles, version };
 }
@@ -117,7 +119,7 @@ export function createLearningSpacesService({ registry, pickDirectory, skill = S
   }
   function operate(kind, input, options, action) {
     validateInput(input, kind === 'create');
-    const fingerprint = hash(JSON.stringify({ kind, name: input.name }));
+    const fingerprint = hash(JSON.stringify({ kind, name: input.name, language: input.language || 'zh' }));
     const previous = operations.get(input.operationId);
     if (previous) {
       if (previous.fingerprint !== fingerprint) fail('OPERATION_CONFLICT', 409, '该操作标识已用于另一项学习操作。');
@@ -142,7 +144,7 @@ export function createLearningSpacesService({ registry, pickDirectory, skill = S
     },
     createLearning(input, options) {
       return operate('create', input, options, async signal => {
-        const resources = await resourcesAt(skill); // Verify everything before creating any user file.
+        const resources = await resourcesAt(skill, input.language); // Verify everything before creating any user file.
         const directory = await choose(signal);
         if (!directory) return { cancelled: true };
         const parent = await fs.realpath(directory);

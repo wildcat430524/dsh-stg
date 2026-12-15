@@ -1,3 +1,4 @@
+import { tr } from './i18n.js';
 /**
  * Forgiving input layer for tutor-authored teaching visuals.
  *
@@ -622,7 +623,7 @@ export function fallbackVisual(body) {
   return {
     version: 1,
     type: 'fallback',
-    title: title || '图解（按文字显示）',
+    title: title || tr('图解（按文字显示）', "Diagram (text view)"),
     summary,
     points: usable,
     ...(takeaway ? { takeaway } : {}),

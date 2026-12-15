@@ -1,3 +1,9 @@
+# 0.5.26 中英文工作台候选版验收
+
+2026-12-15，以公开版 0.5.25 为基础的双语候选包通过 281 项单元测试、41 项隔离浏览器检查、43 项 DSH 0.3.0-rc.2 隔离宿主检查及 6 项英文宿主专项检查。切换语言时，原编辑器、待保存正文和作答草稿均保留。英文启动、导师输入框、课程阅读、英文作答落盘和会话管理使用独立测试资料验证。未发送真实模型请求，未操作真实学习数据。
+
+The English DSH profile opened the workbench in English. Tests covered a live language change with unsaved edits, a tutor draft ready for review, and an English answer saved to a temporary Markdown file. The tutor draft stayed unsent.
+
 # 0.5.25 验收
 
 2026-12-15 的发布候选通过 274 项单元测试、41 项隔离浏览器检查和 40 项 DSH 0.3.0-rc.2 隔离宿主检查。日间和夜间均断言主操作为 #D97757 底色、白字、600 字重。新建学习空间、切换课程和窗口尺寸、保存与草稿、导师面板均使用隔离目录验证，未向真实模型发送对话。内置学习框架的 231 个文件通过清单指纹核验。

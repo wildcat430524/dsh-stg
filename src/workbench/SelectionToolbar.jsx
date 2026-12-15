@@ -1,3 +1,4 @@
+import { tr } from '../i18n.js';
 import React, { useCallback, useEffect, useRef } from 'react';
 import { autoUpdate, computePosition, flip, hide, inline, offset, shift } from '@floating-ui/dom';
 import { rangeConnected, rangeClientRects, rangeVisibleIn, virtualAnchor } from './selection-anchor.js';
@@ -37,7 +38,7 @@ export function SelectionToolbar({ anchor, viewport, busy, asking, onAsk, onDism
         floating.dataset.hidden = hidden ? 'true' : 'false';
         floating.dataset.placed = 'true';
         floating.style.visibility = hidden ? 'hidden' : 'visible';
-      }).catch(() => { if (!disposed && token === sequence) onError?.('选段工具条暂时无法定位，请重新选择原文。'); });
+      }).catch(() => { if (!disposed && token === sequence) onError?.(tr('选段工具条暂时无法定位，请重新选择原文。', "Couldn’t position the toolbar. Select the passage again.")); });
     };
     const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(place); };
     const stop = autoUpdate(reference, floating, schedule, { ancestorScroll: true, ancestorResize: true, elementResize: true, layoutShift: true });
@@ -45,11 +46,11 @@ export function SelectionToolbar({ anchor, viewport, busy, asking, onAsk, onDism
     return () => { disposed = true; sequence++; cancelAnimationFrame(frame); stop(); };
   }, [anchor, viewport, onError]);
   useEffect(update, [update]);
-  return <div ref={node} className="stgw-selection stgt-selection" role="toolbar" aria-label="选段提问" aria-busy={asking || busy} data-asking={asking ? 'true' : 'false'} data-placed="false" data-hidden="false" onMouseDown={event => event.preventDefault()}>
-    <button type="button" title="把选中的原文加到导师输入框" disabled={asking || busy} onClick={() => onAsk?.('quote')}>添加到提问</button>
-    <button type="button" title="使用完整 DSH 会话问老师这句话" disabled={asking || busy} onClick={() => onAsk?.('quick')}><Icon name="chat" size={13}/>在旁边问老师</button>
-    <button type="button" className="stgt-selection-branch" title="新开一条原生支线会话专门弄懂这个概念，主线对话不被打乱" disabled={asking || busy} onClick={() => onAsk?.('branch')}><Icon name="branch" size={13}/>分支深挖</button>
-    {asking ? <span className="stgw-selection-status" role="status">正在准备…</span> : null}
-    <button type="button" className="stgw-icon" aria-label="取消选段" title="取消选段（Esc）" onClick={() => onDismiss?.()}><Icon name="close" size={12}/></button>
+  return <div ref={node} className="stgw-selection stgt-selection" role="toolbar" aria-label={tr("选段提问", "Selection tools")} aria-busy={asking || busy} data-asking={asking ? 'true' : 'false'} data-placed="false" data-hidden="false" onMouseDown={event => event.preventDefault()}>
+    <button type="button" title={tr("把选中的原文加到导师输入框", "Add the passage to the tutor composer")} disabled={asking || busy} onClick={() => onAsk?.('quote')}>{tr("添加到提问", "Add to question")}</button>
+    <button type="button" title={tr("使用完整 DSH 会话问老师这句话", "Ask your tutor about this in a full DSH session")} disabled={asking || busy} onClick={() => onAsk?.('quick')}><Icon name="chat" size={13}/>{tr("在旁边问老师", "Ask tutor")}</button>
+    <button type="button" className="stgt-selection-branch" title={tr("新开一条原生支线会话专门弄懂这个概念，主线对话不被打乱", "Explore this concept in a new session while keeping the main thread intact")} disabled={asking || busy} onClick={() => onAsk?.('branch')}><Icon name="branch" size={13}/>{tr("分支深挖", "Explore branch")}</button>
+    {asking ? <span className="stgw-selection-status" role="status">{tr("正在准备…", "Preparing…")}</span> : null}
+    <button type="button" className="stgw-icon" aria-label={tr("取消选段", "Clear selection")} title={tr("取消选段（Esc）", "Clear selection (Esc)")} onClick={() => onDismiss?.()}><Icon name="close" size={12}/></button>
   </div>;
 }

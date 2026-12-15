@@ -1,3 +1,4 @@
+import { tr } from '../i18n.js';
 import React, { useMemo } from 'react';
 import { VISUAL_PENDING_TEXT, fenceLooksLikeVisual, isVisualFenceLanguage, resolveFenceVisual } from '../teaching-visual.js';
 
@@ -18,7 +19,7 @@ export function VisualFence({ lang, code, streaming, children, isTutorSession = 
   );
   if (!candidate) return children;
   if (streaming) {
-    return fenceLooksLikeVisual(lang, code, { tutor }) ? <p className="stgv-fence-pending" role="status" style={PENDING_STYLE}>{VISUAL_PENDING_TEXT}</p> : children;
+    return fenceLooksLikeVisual(lang, code, { tutor }) ? <p className="stgv-fence-pending" role="status" style={PENDING_STYLE}>{tr(VISUAL_PENDING_TEXT, "Preparing diagram…")}</p> : children;
   }
   return resolves ? null : children;
 }

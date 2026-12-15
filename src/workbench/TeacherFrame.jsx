@@ -1,3 +1,4 @@
+import { tr, isEnglish } from '../i18n.js';
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Icon } from './Navigation.jsx';
 import { clampPanelOffset, floatReserve, layoutOffset, panelGeometry, readTeacherLayout, readTeacherSize, resizePanel, LAYOUT_KEY, SIZE_KEY } from './teacher-geometry.js';
@@ -5,7 +6,7 @@ import { createPanelMorph, watchReducedMotion } from './teacher-morph.js';
 import { studioThemeCSS } from './studio-theme.js';
 
 export function TeacherWelcome() {
-  return <div className="stgt-welcome"><span className="stgt-welcome-mark" aria-hidden="true"><Icon name="chat" size={24}/></span><h2>哪里还没想明白？</h2><p>选中一句话问我，<br/>或者直接说说你的想法。</p></div>;
+  return <div className="stgt-welcome"><span className="stgt-welcome-mark" aria-hidden="true"><Icon name="chat" size={24}/></span><h2>{tr("哪里还没想明白？", "What’s still unclear?")}</h2><p>{tr("选中一句话问我，", "Select a passage to ask about it, ")}<br/>{tr("或者直接说说你的想法。", "or share what you’re thinking.")}</p></div>;
 }
 function WindowActionIcon({ floating = false }) {
   return <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">{floating ? <><rect x="8" y="8" width="13" height="12" rx="2"/><path d="M16 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1"/></> : <><path d="M14 3h7v7M21 3l-9 9"/><path d="M10 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></>}</svg>;
@@ -188,30 +189,30 @@ export function TeacherFrame({ children, open, teacher, onClose, onExpand, error
   }
   return <div ref={frame} className="stgt-frame" data-teacher-open={open || undefined} data-teacher-layout={layout}>
     <style>{teacherFrameCSS}{studioThemeCSS}</style><div className="stgt-reading" ref={reading}>{children}</div>
-    {open && <aside ref={card} className="stgt-teacher" aria-label="身边的老师" data-wide="true" data-morph="instant" style={{ transform: `translate(${position.x}px,${position.y}px)` }}>
-      <header className="stgt-header" tabIndex={layout === 'float' ? 0 : undefined} aria-label={layout === 'float' ? '拖动老师窗口，方向键微调，Home复位' : undefined} onPointerDown={startDrag} onPointerMove={dragMove} onPointerUp={stopDrag} onPointerCancel={stopDrag} onLostPointerCapture={stopDrag} onKeyDown={keyboardMove}>
-        <div className="stgt-identity">{sessionControl || <><Icon name="chat" size={18}/><strong>老师</strong></>}{demo && <span className="stgt-caption">预览</span>}</div>
+    {open && <aside ref={card} className="stgt-teacher" aria-label={tr("身边的老师", "Your tutor")} data-wide="true" data-morph="instant" style={{ transform: `translate(${position.x}px,${position.y}px)` }}>
+      <header className="stgt-header" tabIndex={layout === 'float' ? 0 : undefined} aria-label={layout === 'float' ? tr('拖动老师窗口，方向键微调，Home复位', "Drag to move, use arrow keys to adjust, or press Home to reset") : undefined} onPointerDown={startDrag} onPointerMove={dragMove} onPointerUp={stopDrag} onPointerCancel={stopDrag} onLostPointerCapture={stopDrag} onKeyDown={keyboardMove}>
+        <div className="stgt-identity">{sessionControl || <><Icon name="chat" size={18}/><strong>{tr("老师", "Tutor")}</strong></>}{demo && <span className="stgt-caption">{tr("预览", "Preview")}</span>}</div>
         <div className="stgt-window-actions">
-          {onOpenRetell && <button type="button" aria-label="发起闭卷复述" title="合上原文，闭卷复述检验理解" onClick={onOpenRetell}><Icon name="retell" size={16}/></button>}
-          {onOpenMap && <button type="button" aria-label="打开理解地图" title="查看对话树状理解地图" onClick={onOpenMap}><Icon name="map" size={16}/></button>}
-          <button aria-label={layout === 'float' ? '固定到侧边' : '切换为浮窗'} title={layout === 'float' ? '固定到侧边' : '切换为浮窗'} aria-pressed={layout === 'split'} onClick={changeLayout}>{layout === 'float' ? <Icon name="panel" size={17}/> : <WindowActionIcon floating/>}</button>
-          {onExpand && <button aria-label="回到 DSH 主对话" title="回到 DSH 主对话" onClick={onExpand}><WindowActionIcon/></button>}
-          <button aria-label="收起老师" title="收起老师，保留草稿" onClick={onClose}><Icon name="close" size={17}/></button>
+          {onOpenRetell && <button type="button" aria-label={tr("发起闭卷复述", "Practice recall")} title={tr("合上原文，闭卷复述检验理解", "Explain from memory with the text hidden")} onClick={onOpenRetell}><Icon name="retell" size={16}/></button>}
+          {onOpenMap && <button type="button" aria-label={tr("打开理解地图", "Open conversation map")} title={tr("查看对话树状理解地图", "View the session tree")} onClick={onOpenMap}><Icon name="map" size={16}/></button>}
+          <button aria-label={layout === 'float' ? tr('固定到侧边', "Dock to side") : tr('切换为浮窗', "Float panel")} title={layout === 'float' ? tr('固定到侧边', "Dock to side") : tr('切换为浮窗', "Float panel")} aria-pressed={layout === 'split'} onClick={changeLayout}>{layout === 'float' ? <Icon name="panel" size={17}/> : <WindowActionIcon floating/>}</button>
+          {onExpand && <button aria-label={tr("回到 DSH 主对话", "Back to DSH chat")} title={tr("回到 DSH 主对话", "Back to DSH chat")} onClick={onExpand}><WindowActionIcon/></button>}
+          <button aria-label={tr("收起老师", "Hide tutor")} title={tr("收起老师，保留草稿", "Hide tutor and keep draft")} onClick={onClose}><Icon name="close" size={17}/></button>
         </div>
       </header>
       {branchBanner && <div className="stgt-branch-bar" data-kind={branchBanner.kind || 'branch'}>
-        {branchBanner.onBack && <button type="button" className="stgt-branch-back" onClick={branchBanner.onBack} title={branchBanner.parentLabel ? `回到「${branchBanner.parentLabel}」` : '回到主干'}>
-          <Icon name="back" size={13}/><span>{branchBanner.backLabel || '回到主干'}</span>
+        {branchBanner.onBack && <button type="button" className="stgt-branch-back" onClick={branchBanner.onBack} title={branchBanner.parentLabel ? (isEnglish() ? `Back to “${branchBanner.parentLabel}”` : `回到「${branchBanner.parentLabel}」`) : tr('回到主干', "Back to main thread")}>
+          <Icon name="back" size={13}/><span>{branchBanner.backLabel || tr('回到主干', "Back to main thread")}</span>
         </button>}
         <span className="stgt-branch-sep" aria-hidden="true">/</span>
-        <span className="stgt-branch-pill">{branchBanner.kind === 'retell' ? '复述' : '支线'}</span>
+        <span className="stgt-branch-pill">{branchBanner.kind === 'retell' ? tr('复述', "Recall") : tr('支线', "Branch")}</span>
         {branchBanner.anchorText && <span className="stgt-branch-anchor" title={branchBanner.anchorText}>{branchBanner.anchorText}</span>}
-        {branchBanner.onCycleColor && <button type="button" className="stgt-branch-color" aria-label="切换支线颜色标记" title="切换支线颜色标记" onClick={branchBanner.onCycleColor}>
+        {branchBanner.onCycleColor && <button type="button" className="stgt-branch-color" aria-label={tr("切换支线颜色标记", "Change branch color")} title={tr("切换支线颜色标记", "Change branch color")} onClick={branchBanner.onCycleColor}>
           <span className="stgt-branch-dot" style={branchBanner.dotColor ? { background: branchBanner.dotColor } : undefined}/>
         </button>}
       </div>}
-      {error && <p className="stgt-error" role="alert">{error}</p>}{notice && <p className="stgt-notice" role="status">{notice}</p>}<div className="stgt-chat">{teacher}</div>{demo && <div className="stgt-footnote">未连接模型 · 仅预览交互</div>}
-      {layout === 'float' && ['n','e','s','w','ne','nw','se','sw'].map(direction => <div key={direction} className={`stgt-resize stgt-resize-${direction}`} role={direction === 'se' ? 'button' : undefined} tabIndex={direction === 'se' ? 0 : undefined} aria-label={direction === 'se' ? '调整老师窗口大小，方向键调整宽高' : undefined} aria-hidden={direction !== 'se' ? true : undefined} title={direction === 'se' ? '拖动调整大小，方向键调整宽高' : undefined} onPointerDown={event => startResize(event, direction)} onPointerMove={resizeMove} onPointerUp={stopResize} onPointerCancel={stopResize} onLostPointerCapture={stopResize} onKeyDown={keyboardResize}/>)}
+      {error && <p className="stgt-error" role="alert">{error}</p>}{notice && <p className="stgt-notice" role="status">{notice}</p>}<div className="stgt-chat">{teacher}</div>{demo && <div className="stgt-footnote">{tr("未连接模型 · 仅预览交互", "Preview only · No model connected")}</div>}
+      {layout === 'float' && ['n','e','s','w','ne','nw','se','sw'].map(direction => <div key={direction} className={`stgt-resize stgt-resize-${direction}`} role={direction === 'se' ? 'button' : undefined} tabIndex={direction === 'se' ? 0 : undefined} aria-label={direction === 'se' ? tr('调整老师窗口大小，方向键调整宽高', "Resize tutor panel with arrow keys") : undefined} aria-hidden={direction !== 'se' ? true : undefined} title={direction === 'se' ? tr('拖动调整大小，方向键调整宽高', "Drag or use arrow keys to resize") : undefined} onPointerDown={event => startResize(event, direction)} onPointerMove={resizeMove} onPointerUp={stopResize} onPointerCancel={stopResize} onLostPointerCapture={stopResize} onKeyDown={keyboardResize}/>)}
     </aside>}
   </div>;
 }

@@ -10,12 +10,12 @@
   <a href="https://github.com/wildcat430524/dsh-stg/releases/latest"><img src="https://img.shields.io/github/v/release/wildcat430524/dsh-stg?style=flat-square&label=release&color=148A80" alt="GitHub Release"></a>
   <a href="https://github.com/wildcat430524/dsh-stg/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/wildcat430524/dsh-stg/ci.yml?branch=main&style=flat-square&label=CI%20verify" alt="CI verify"></a>
   <a href="https://github.com/wildcat430524/dsh-stg/releases"><img src="https://img.shields.io/github/downloads/wildcat430524/dsh-stg/total?style=flat-square&color=2563EB" alt="Downloads"></a>
-  <img src="https://img.shields.io/badge/DSH-0.2.1%20%7C%200.2.2--rc.5-0F766E?style=flat-square" alt="DSH Compatibility">
+  <img src="https://img.shields.io/badge/DSH-0.2.1%20%7C%200.2.2%20%7C%200.3.0--rc.2-0F766E?style=flat-square" alt="DSH Compatibility">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-4B5563?style=flat-square" alt="MIT License"></a>
 </p>
 
 <p>
-  <strong><a href="https://github.com/wildcat430524/dsh-stg/releases/latest">Download Plugin (.tgz, v0.5.25)</a></strong> ·
+  <strong><a href="https://github.com/wildcat430524/dsh-stg/releases/latest">Latest public release (.tgz)</a></strong> ·
   <a href="#native-study-flow">Study Flow</a> ·
   <a href="#feature-gallery">Screenshots</a> ·
   <a href="#install-and-start-learning">Install</a> ·
@@ -31,7 +31,7 @@
 
 **Study StepsToGreat courses natively inside DeepSeek Harness (DSH).** Pick your learning space in the sidebar, read and answer round-by-round in the center workbench, and talk to your tutor in DSH's native session pane—all lessons, original answers, assessments, and bookmarked mental models stay inside your local study folder.
 
-> **[v0.5.25](https://github.com/wildcat430524/dsh-stg/releases/tag/v0.5.25)** brings the Warm Paper palette to the workbench, tutor and diagrams. Primary buttons use terracotta orange with white labels in both day and night modes. Includes support for the DSH 0.3.0-rc.2 conversation view. [Release notes](docs/releases/v0.5.25.md) · [Verification](VERIFICATION.md)
+> **English and Chinese in 0.5.26** · The workbench follows DSH by default. Open the globe next to the palette in the top right and choose **English**, **简体中文** or **Match DSH**. The choice is local to STG. Switching preserves your drafts and leaves your documents in their original language.
 
 ---
 
@@ -53,6 +53,32 @@
 ---
 
 ## Feature Gallery
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/english-start-0.5.26.png" alt="Setting a learning goal for Python"><br>
+      <sub><strong>Start with a goal.</strong> Enter a question or describe what you want to do. The tutor can help narrow it down one question at a time.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/english-tutor-0.5.26.png" alt="Unsent English tutor draft in the DSH composer"><br>
+      <sub><strong>Check the draft.</strong> Read and edit the message in DSH before you send it.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/english-course-0.5.26.png" alt="English study guide on Python list slicing with a code sample"><br>
+      <sub><strong>Read the lesson.</strong> Follow the example, copy code or select a passage to discuss with the tutor.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/english-saved-0.5.26.png" alt="A saved answer in the first round of Python exercises"><br>
+      <sub><strong>Save your answers.</strong> Each save adds an attempt to the answer sheet. Previous attempts and tutor feedback stay in the file.</sub>
+    </td>
+  </tr>
+</table>
+
+<details>
+<summary>More features in the Chinese interface · earlier versions</summary>
 
 <table>
   <tr>
@@ -97,15 +123,19 @@
   </tr>
 </table>
 
-> All screenshots come from isolated test environments with sample lessons—no real learner data or live model logs are included.
+</details>
+
+The screenshots use sample lessons and isolated DSH profiles.
 
 ---
 
 ## Install and Start Learning
 
-1. **Install the plugin**: download the plugin package (`dsh-stg-*.tgz`) from [GitHub Releases](https://github.com/wildcat430524/dsh-stg/releases/latest), open DSH's Plugins page, install from local file, and enable it (restart DSH if prompted).
-2. **Open a learning space**: click Learning in the left sidebar—choose **New Study** to initialize a fresh folder, or **Import Existing StepsToGreat Folder** and pick your project root.
-3. **Start chatting**: enter what you want to learn or where you are stuck, pick Direct Start or Help Clarify Goal, click to open the tutor chat, review the draft, and send; after your first message, you enter the dual-pane workbench directly.
+1. Open **Plugins** in DSH and install `dsh-stg-0.5.26.tgz` from a local file. Enable the plugin. If DSH prompts you to restart, save your work first.
+2. Choose **Learn** in the sidebar. Select **New learning space** to create a folder or **Import a StepsToGreat folder** to continue an existing course.
+3. Enter a topic or question. Choose **Teach this topic** or **Help me set a goal**, then **Talk to tutor**. Review the draft and send it when you are ready.
+
+English courses can use `## Round 1`, `### Question 1` and `**My answer**` in the answer sheet. **Save answers** appends a new attempt. **Ask tutor to review** puts a draft in the DSH composer. Keep the standard folder and file names, including `我的学习`, `01_教学引导.md` and `01_学生回答.md`, so the workbench can locate your materials. The English protocol is linked from `AGENTS.en.md` in a new space.
 
 <details>
 <summary><strong>Install via DSH CLI</strong></summary>

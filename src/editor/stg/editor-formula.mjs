@@ -1,3 +1,4 @@
+import { tr } from '../../i18n.js';
 // Pure formula helpers for the visual editor.
 //
 // Kept DOM-free and KaTeX-injected so the round-trip and error-visibility rules
@@ -95,12 +96,12 @@ export function wrapFormula(value, display = false) {
 export function renderFormula(source, katex, options = {}) {
   const body = formulaBody(source);
   const displayMode = options.display ?? isDisplaySource(source);
-  if (!body.trim()) return { html: '', error: '公式内容为空', displayMode, body };
+  if (!body.trim()) return { html: '', error: tr('公式内容为空', "Enter an equation"), displayMode, body };
   if (body.length > (options.maxLength ?? FORMULA_MAX_LENGTH)) {
-    return { html: '', error: '公式过长，已跳过渲染', displayMode, body };
+    return { html: '', error: tr('公式过长，已跳过渲染', "Equation too long to render"), displayMode, body };
   }
   if (!katex || typeof katex.renderToString !== 'function') {
-    return { html: '', error: '公式渲染器不可用', displayMode, body };
+    return { html: '', error: tr('公式渲染器不可用', "Equation renderer unavailable"), displayMode, body };
   }
   try {
     const html = katex.renderToString(body, {
@@ -114,7 +115,7 @@ export function renderFormula(source, katex, options = {}) {
     const message = String(thrown?.message ?? thrown)
       .replace(/^KaTeX parse error:\s*/, '')
       .replace(/\s+at position \d+.*$/, '');
-    return { html: '', error: message || '公式语法有误', displayMode, body };
+    return { html: '', error: message || tr('公式语法有误', "Invalid equation syntax"), displayMode, body };
   }
 }
 

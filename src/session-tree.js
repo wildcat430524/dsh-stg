@@ -1,3 +1,4 @@
+import { tr } from './i18n.js';
 /**
  * Pure inquiry-tree model for STG native teacher sessions.
  *
@@ -8,13 +9,13 @@
  */
 
 export const TREE_COLORS = [
-  { id: 'sage', label: '苔绿', dot: '#4d6655', soft: '#e6eee8', darkDot: '#8ab89b', darkSoft: '#22332a' },
-  { id: 'blue', label: '群青', dot: '#3b6cb7', soft: '#e6eef9', darkDot: '#7ba0ef', darkSoft: '#203049' },
-  { id: 'amber', label: '琥珀', dot: '#a86b1d', soft: '#f7eedd', darkDot: '#d8a45c', darkSoft: '#3a2f1e' },
-  { id: 'rose', label: '珊瑚', dot: '#b64952', soft: '#f7e7e8', darkDot: '#e3878e', darkSoft: '#3d2428' },
-  { id: 'violet', label: '紫苑', dot: '#6d54a8', soft: '#eeeaf7', darkDot: '#a793df', darkSoft: '#2c2540' },
-  { id: 'teal', label: '青瓷', dot: '#27777d', soft: '#e3f1f2', darkDot: '#6cc0c7', darkSoft: '#1d3436' },
-  { id: 'slate', label: '石板', dot: '#596370', soft: '#eaedf1', darkDot: '#9ba6b5', darkSoft: '#272d35' },
+  { id: 'sage', get label() { return tr('苔绿', "Moss"); }, dot: '#4d6655', soft: '#e6eee8', darkDot: '#8ab89b', darkSoft: '#22332a' },
+  { id: 'blue', get label() { return tr('群青', "Ultramarine"); }, dot: '#3b6cb7', soft: '#e6eef9', darkDot: '#7ba0ef', darkSoft: '#203049' },
+  { id: 'amber', get label() { return tr('琥珀', "Amber"); }, dot: '#a86b1d', soft: '#f7eedd', darkDot: '#d8a45c', darkSoft: '#3a2f1e' },
+  { id: 'rose', get label() { return tr('珊瑚', "Coral"); }, dot: '#b64952', soft: '#f7e7e8', darkDot: '#e3878e', darkSoft: '#3d2428' },
+  { id: 'violet', get label() { return tr('紫苑', "Violet"); }, dot: '#6d54a8', soft: '#eeeaf7', darkDot: '#a793df', darkSoft: '#2c2540' },
+  { id: 'teal', get label() { return tr('青瓷', "Celadon"); }, dot: '#27777d', soft: '#e3f1f2', darkDot: '#6cc0c7', darkSoft: '#1d3436' },
+  { id: 'slate', get label() { return tr('石板', "Slate"); }, dot: '#596370', soft: '#eaedf1', darkDot: '#9ba6b5', darkSoft: '#272d35' },
 ];
 
 export const VALID_TREE_COLORS = new Set(TREE_COLORS.map(item => item.id));

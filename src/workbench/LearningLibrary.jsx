@@ -1,3 +1,4 @@
+import { language, tr, isEnglish } from '../i18n.js';
 import { experienceCSS } from './experience-style.js';
 import { PaletteSwitch, studioThemeCSS, useStudioPalette } from './studio-theme.js';
 import React, { useEffect, useRef, useState } from 'react';
@@ -23,31 +24,31 @@ export function LearningLibrary({ api, items = [], loading, error, onReload, onO
     try {
       const result = await api.importLearning({ operationId: operationId() });
       if (!mounted.current) return;
-      if (result.cancelled) setNotice('已取消，未创建或导入任何学习文件夹。');
+      if (result.cancelled) setNotice(tr('已取消，未创建或导入任何学习文件夹。', "Cancelled. No folder was created or imported."));
       else onReady(result.workspace);
     } catch (error) {
       // Hosts without an OS folder dialog (DSH in a browser) still register
       // folders through the sidebar's own browse dialog; say how, not just "retry".
-      const route = error?.code === 'PICKER_UNAVAILABLE' ? '也可以用左侧边栏的「添加工作区」（英文界面为 Add workspace）选中这个学习文件夹，再点下方「刷新」。' : '';
-      if (mounted.current) setFailure(`${error.message || '操作未完成，请重试。'}${route}${error.details?.createdPath ? ` 已保留：${error.details.createdPath}` : ''}`);
+      const route = error?.code === 'PICKER_UNAVAILABLE' ? tr('也可以用左侧边栏的「添加工作区」（英文界面为 Add workspace）选中这个学习文件夹，再点下方「刷新」。', "You can also use Add workspace in the sidebar to select the folder, then click Refresh below.") : '';
+      if (mounted.current) setFailure(`${error.message || tr('操作未完成，请重试。', "Couldn’t complete the action. Please try again.")}${route}${error.details?.createdPath ? (isEnglish() ? ` Kept: ${error.details.createdPath}` : ` 已保留：${error.details.createdPath}`) : ''}`);
     } finally { pending.current = false; if (mounted.current) setBusy(''); }
   }
   if (creating) return <NewLearningWizard api={api} onCancel={() => setCreating(false)} onReady={onReady}/>;
-  return <section className="stgw-root stgw-library" aria-label="StepsToGreat 学习空间" aria-busy={!!busy}>
+  return <section className="stgw-root stgw-library" lang={language()} aria-label={tr("StepsToGreat 学习空间", "StepsToGreat learning spaces")} aria-busy={!!busy}>
     <style>{workbenchCSS}{learningLibraryCSS}{experienceCSS}{studioThemeCSS}</style>
     <div className="stgw-library-inner">
-      <div className="stgw-library-top"><div className="stgw-library-brand"><span className="stgj-brand-mark" aria-hidden="true"><Icon name="book" size={16}/></span> StepsToGreat</div><div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><PaletteSwitch compact/>{onBack && <button onClick={onBack}>返回 DSH 对话 <Icon name="back" size={14}/></button>}</div></div>
-      <h1>从这里，开始真正学会。</h1>
-      <p className="stgw-library-intro">一个学习文件夹，保存你的目标、课程、作答与成长记录。这里只呈现 StepsToGreat 学习空间，不混入其他 DSH 工作区。</p>
-      <div className="stgw-library-options" aria-label="开始学习的两种方式">
-        <article className="stgw-library-card"><div className="stgw-library-symbol"><Icon name="book" size={22}/></div><h2>新学习</h2><p>先准备自己的学习空间，再和导师聊清目标，从一个小问题开始。</p><button className="stgw-primary" disabled={!!busy} onClick={() => { setCreating(true); setFailure(''); setNotice(''); }}>新学习 <Icon name="arrow" size={13}/></button></article>
-        <article className="stgw-library-card"><div className="stgw-library-symbol"><Icon name="history" size={22}/></div><h2>导入已有</h2><p>选择已有的 StepsToGreat 学习文件夹，接续课程和进度。不复制、不覆盖原有文档。</p><button className="stgw-outline-button" disabled={!!busy} onClick={() => run('import')}>{busy === 'import' ? '等待选择学习文件夹…' : '导入已有 StepsToGreat 文件夹'}<Icon name="arrow" size={13}/></button></article>
+      <div className="stgw-library-top"><div className="stgw-library-brand"><span className="stgj-brand-mark" aria-hidden="true"><Icon name="book" size={16}/></span> StepsToGreat</div><div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><PaletteSwitch compact/>{onBack && <button onClick={onBack}>{tr("返回 DSH 对话", "Back to DSH")} <Icon name="back" size={14}/></button>}</div></div>
+      <h1>{tr("从这里，开始真正学会。", "What would you like to learn?")}</h1>
+      <p className="stgw-library-intro">{tr("一个学习文件夹，保存你的目标、课程、作答与成长记录。这里只呈现 StepsToGreat 学习空间，不混入其他 DSH 工作区。", "Keep your goals, courses, answers and progress in one local folder. Your StepsToGreat learning spaces appear here.")}</p>
+      <div className="stgw-library-options" aria-label={tr("开始学习的两种方式", "Ways to start")}>
+        <article className="stgw-library-card"><div className="stgw-library-symbol"><Icon name="book" size={22}/></div><h2>{tr("新学习", "New learning space")}</h2><p>{tr("先准备自己的学习空间，再和导师聊清目标，从一个小问题开始。", "Create a space, talk through your goals with a tutor and start with one question.")}</p><button className="stgw-primary" disabled={!!busy} onClick={() => { setCreating(true); setFailure(''); setNotice(''); }}>{tr("新学习", "New learning space")} <Icon name="arrow" size={13}/></button></article>
+        <article className="stgw-library-card"><div className="stgw-library-symbol"><Icon name="history" size={22}/></div><h2>{tr("导入已有", "Import existing")}</h2><p>{tr("选择已有的 StepsToGreat 学习文件夹，接续课程和进度。不复制、不覆盖原有文档。", "Continue from a StepsToGreat folder. Your files stay in place and won’t be overwritten.")}</p><button className="stgw-outline-button" disabled={!!busy} onClick={() => run('import')}>{busy === 'import' ? tr('等待选择学习文件夹…', "Waiting for folder selection…") : tr('导入已有 StepsToGreat 文件夹', "Import a StepsToGreat folder")}<Icon name="arrow" size={13}/></button></article>
       </div>
-      {(busy || notice || failure || error) && <div className="stgw-library-notice" data-error={!!(failure || error)} role={failure || error ? 'alert' : 'status'}>{failure || error || notice || (busy === 'create' ? '请在系统窗口选择父文件夹，随后将初始化完整学习框架。' : '请在系统窗口选择已有学习文件夹的根目录。')}</div>}
-      <section className="stgw-library-recent" aria-label="我的学习空间"><div className="stgw-library-section-title"><h2>我的学习空间{items.length ? ` · ${items.length}` : ''}</h2><button disabled={loading || !!busy} onClick={onReload}><Icon name="refresh" size={13}/>刷新</button></div>
-        {loading ? <p className="stgw-library-footnote" role="status">正在识别学习空间…</p> : items.length ? <div className="stgw-library-recent-list">{items.map(item => <button className="stgw-learning-space" key={item.workspaceId} disabled={!!busy} onClick={() => onOpen(item.workspaceId)}><Icon name="book" size={18}/><span><strong>{item.title}</strong><small>{item.path}</small></span><Icon name="arrow" size={14}/></button>)}</div> : <p className="stgw-library-footnote">还没有学习空间。新建一段学习，或导入你已有的 StepsToGreat 文件夹。</p>}
+      {(busy || notice || failure || error) && <div className="stgw-library-notice" data-error={!!(failure || error)} role={failure || error ? 'alert' : 'status'}>{failure || error || notice || (busy === 'create' ? tr('请在系统窗口选择父文件夹，随后将初始化完整学习框架。', "Choose the parent folder in the system dialog. Your learning space will be created there.") : tr('请在系统窗口选择已有学习文件夹的根目录。', "Select the root of your existing learning folder."))}</div>}
+      <section className="stgw-library-recent" aria-label={tr("我的学习空间", "My learning spaces")}><div className="stgw-library-section-title"><h2>{tr("我的学习空间", "My learning spaces")}{items.length ? ` · ${items.length}` : ''}</h2><button disabled={loading || !!busy} onClick={onReload}><Icon name="refresh" size={13}/>{tr("刷新", "Refresh")}</button></div>
+        {loading ? <p className="stgw-library-footnote" role="status">{tr("正在识别学习空间…", "Finding learning spaces…")}</p> : items.length ? <div className="stgw-library-recent-list">{items.map(item => <button className="stgw-learning-space" key={item.workspaceId} disabled={!!busy} onClick={() => onOpen(item.workspaceId)}><Icon name="book" size={18}/><span><strong>{item.title}</strong><small>{item.path}</small></span><Icon name="arrow" size={14}/></button>)}</div> : <p className="stgw-library-footnote">{tr("还没有学习空间。新建一段学习，或导入你已有的 StepsToGreat 文件夹。", "No spaces yet. Create one or import a StepsToGreat folder.")}</p>}
       </section>
-      <p className="stgw-library-footnote">学习事实保存在本地文件夹，不依赖聊天记录。初始化只建立框架；目标、摸底和第一课由你确认后与导师共同完成，不会自动发送消息。</p>
+      <p className="stgw-library-footnote">{tr("学习事实保存在本地文件夹，不依赖聊天记录。初始化只建立框架；目标、摸底和第一课由你确认后与导师共同完成，不会自动发送消息。", "Your progress lives in local files. Setup creates the folder structure. You choose when to send a message, set a goal or begin a lesson.")}</p>
     </div>
   </section>;
 }

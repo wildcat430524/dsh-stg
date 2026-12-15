@@ -1,3 +1,4 @@
+import { language, tr } from '../i18n.js';
 import { experienceCSS } from './experience-style.js';
 import { PaletteSwitch, studioThemeCSS, useStudioPalette } from './studio-theme.js';
 import React, { useEffect, useRef, useState } from 'react';
@@ -86,11 +87,11 @@ export function LearningJourney({ api, workspace, workspaces, modelsRevision = 0
   const plan = deriveOpeningPlan({ savedSessionId: journey.savedSessionId, savedAvailable, brief: setup.brief, mode: setup.mode });
   const opening = journey.phase === 'clarify';
   const openingFields = <>
-    <label htmlFor="stgj-start-brief">想学的主题或要解决的问题 <small>选填</small></label>
-    <textarea id="stgj-start-brief" value={setup.brief} maxLength={2000} onChange={event => updateSetup({ brief: event.target.value })} placeholder="例如：我想用 Python 处理表格，先学怎么读入数据。"/>
-    <div className="stgj-mode-options" role="group" aria-label="老师怎么帮你">
-      <button aria-pressed={setup.mode === 'direct'} onClick={() => updateSetup({ mode: 'direct' })}>按主题学</button>
-      <button aria-pressed={setup.mode === 'clarify'} onClick={() => updateSetup({ mode: 'clarify' })}>帮我理清目标</button>
+    <label htmlFor="stgj-start-brief">{tr("想学的主题或要解决的问题", "Topic or problem")} <small>{tr("选填", "Optional")}</small></label>
+    <textarea id="stgj-start-brief" value={setup.brief} maxLength={2000} onChange={event => updateSetup({ brief: event.target.value })} placeholder={tr("例如：我想用 Python 处理表格，先学怎么读入数据。", "For example, I want to read spreadsheets in Python. How do I load the data?")}/>
+    <div className="stgj-mode-options" role="group" aria-label={tr("老师怎么帮你", "How can your tutor help?")}>
+      <button aria-pressed={setup.mode === 'direct'} onClick={() => updateSetup({ mode: 'direct' })}>{tr("按主题学", "Teach this topic")}</button>
+      <button aria-pressed={setup.mode === 'clarify'} onClick={() => updateSetup({ mode: 'clarify' })}>{tr("帮我理清目标", "Help me set a goal")}</button>
     </div>
     <p className="stgj-kickoff-note" aria-live="polite">{plan.startNote}</p>
   </>;
@@ -111,45 +112,45 @@ export function LearningJourney({ api, workspace, workspaces, modelsRevision = 0
       void mentor.onConnect?.(target)?.catch(failure => { if (mounted.current) setError(failure.message); });
     },
   };
-  return <section className="stgj-root" aria-label="StepsToGreat 学习旅程">
+  return <section className="stgj-root" lang={language()} aria-label={tr("StepsToGreat 学习旅程", "StepsToGreat learning journey")}>
     <style>{journeyCSS}{experienceCSS}{studioThemeCSS}</style>
-    <header className="stgj-header"><button aria-label="返回学习空间" onClick={onOpenLibrary}><Icon name="back" size={15}/><span className="stgj-library-text">学习空间</span></button><span className="stgj-divider"/><div className="stgj-brand"><strong title={workspace.path}>{workspace.title}</strong></div>
-      {!directWorkbench && !loading && !checkingStarted && journey.phase !== 'clarify' && <nav className="stgj-tabs" role="tablist" aria-label="学习主视图"><button role="tab" aria-selected={!showDocuments} aria-controls="stgj-conversation" id="stgj-tab-conversation" onClick={() => choosePane('conversation')}><Icon name="chat" size={14}/>和老师聊聊</button><button role="tab" aria-selected={showDocuments} aria-controls="stgj-documents" id="stgj-tab-documents" onClick={() => choosePane('documents')}><Icon name="file" size={14}/>学习内容</button></nav>}
-      <div className="stgj-header-actions"><PaletteSwitch compact/>{onManageSessions && <button aria-label="管理学习会话" title="管理学习会话" onClick={onManageSessions}><Icon name="history" size={15}/></button>}{onBack && <button aria-label="返回 DSH 对话" title="返回 DSH 对话" onClick={onBack}><Icon name="arrow" size={15}/></button>}</div>
+    <header className="stgj-header"><button aria-label={tr("返回学习空间", "Back to spaces")} onClick={onOpenLibrary}><Icon name="back" size={15}/><span className="stgj-library-text">{tr("学习空间", "Learning spaces")}</span></button><span className="stgj-divider"/><div className="stgj-brand"><strong title={workspace.path}>{workspace.title}</strong></div>
+      {!directWorkbench && !loading && !checkingStarted && journey.phase !== 'clarify' && <nav className="stgj-tabs" role="tablist" aria-label={tr("学习主视图", "Learning view")}><button role="tab" aria-selected={!showDocuments} aria-controls="stgj-conversation" id="stgj-tab-conversation" onClick={() => choosePane('conversation')}><Icon name="chat" size={14}/>{tr("和老师聊聊", "Talk to tutor")}</button><button role="tab" aria-selected={showDocuments} aria-controls="stgj-documents" id="stgj-tab-documents" onClick={() => choosePane('documents')}><Icon name="file" size={14}/>{tr("学习内容", "Study materials")}</button></nav>}
+      <div className="stgj-header-actions"><PaletteSwitch compact/>{onManageSessions && <button aria-label={tr("管理学习会话", "Manage sessions")} title={tr("管理学习会话", "Manage sessions")} onClick={onManageSessions}><Icon name="history" size={15}/></button>}{onBack && <button aria-label={tr("返回 DSH 对话", "Back to DSH")} title={tr("返回 DSH 对话", "Back to DSH")} onClick={onBack}><Icon name="arrow" size={15}/></button>}</div>
     </header>
     {!directWorkbench && !opening && <div className="stgj-statusline"><i className="stgj-status-dot"/><span>{journey.phaseLabel}</span></div>}
-    {loadError && <div className="stgj-error" role="alert">{loadError} <button type="button" onClick={() => { setLoadError(''); if (!overview) setLoading(true); setReload(value => value + 1); }}>重试</button></div>}
+    {loadError && <div className="stgj-error" role="alert">{loadError} <button type="button" onClick={() => { setLoadError(''); if (!overview) setLoading(true); setReload(value => value + 1); }}>{tr("重试", "Retry")}</button></div>}
     {(error || mentor.error) && <div className="stgj-error" role="alert">{error || mentor.error}</div>}
     <div className="stgj-body">
-      {!showDocuments && <div id="stgj-conversation" role={journey.phase === 'clarify' ? 'region' : 'tabpanel'} aria-label={journey.phase === 'clarify' ? '开始学习' : undefined} aria-labelledby={journey.phase === 'clarify' ? undefined : 'stgj-tab-conversation'} className="stgj-conversation">
-        {loading || checkingStarted || plan.checking ? <div className="stgj-loading" role="status">{loading ? '正在读取学习记录…' : '正在查找上次的对话…'}</div> : overview && <div className="stgj-welcome-scroll"><div className="stgj-welcome">
+      {!showDocuments && <div id="stgj-conversation" role={journey.phase === 'clarify' ? 'region' : 'tabpanel'} aria-label={journey.phase === 'clarify' ? tr('开始学习', "Start learning") : undefined} aria-labelledby={journey.phase === 'clarify' ? undefined : 'stgj-tab-conversation'} className="stgj-conversation">
+        {loading || checkingStarted || plan.checking ? <div className="stgj-loading" role="status">{loading ? tr('正在读取学习记录…', "Loading learning history…") : tr('正在查找上次的对话…', "Finding your previous session…")}</div> : overview && <div className="stgj-welcome-scroll"><div className="stgj-welcome">
           {opening && plan.canContinue ? <>
-            <h1>接着上次学</h1>
+            <h1>{tr("接着上次学", "Pick up where you left off")}</h1>
             <p className="stgj-welcome-intro">{plan.continueHint}</p>
             <div className="stgj-kickoff stgj-resume">
-              <button className="stgj-primary" disabled={mentor.busy} onClick={resumeSaved}><Icon name="chat" size={16}/>{mentor.busy ? '正在打开…' : '继续原对话'}</button>
+              <button className="stgj-primary" disabled={mentor.busy} onClick={resumeSaved}><Icon name="chat" size={16}/>{mentor.busy ? tr('正在打开…', "Opening…") : tr('继续原对话', "Continue session")}</button>
               <details className="stgj-restart">
-                <summary>用新主题另开对话</summary>
+                <summary>{tr("用新主题另开对话", "Start with new topic")}</summary>
                 <p className="stgj-restart-note">{plan.openingNote}</p>
                 {openingFields}
-                <div className="stgj-kickoff-actions"><button className="stgj-secondary" disabled={mentor.busy} onClick={restart}>{mentor.busy ? '正在打开…' : '打开新对话'}</button><span>草稿可编辑，由你发送。</span></div>
+                <div className="stgj-kickoff-actions"><button className="stgj-secondary" disabled={mentor.busy} onClick={restart}>{mentor.busy ? tr('正在打开…', "Opening…") : tr('打开新对话', "New session")}</button><span>{tr("草稿可编辑，由你发送。", "Edit the draft and send it when ready.")}</span></div>
               </details>
             </div>
           </> : opening ? <>
-            <h1>你想学什么？</h1>
+            <h1>{tr("你想学什么？", "What would you like to learn?")}</h1>
             {plan.stale && <p className="stgj-kickoff-note stgj-kickoff-stale" role="status">{plan.staleNote}</p>}
             <div className="stgj-kickoff stgj-new-opening">
               {openingFields}
-              <div className="stgj-kickoff-actions"><button className="stgj-primary" disabled={mentor.busy} onClick={plan.stale ? restart : start}><Icon name="chat" size={16}/>{mentor.busy ? '正在打开…' : plan.stale ? '打开新对话' : '和老师聊聊'}</button><span>草稿可编辑，由你发送。</span></div>
+              <div className="stgj-kickoff-actions"><button className="stgj-primary" disabled={mentor.busy} onClick={plan.stale ? restart : start}><Icon name="chat" size={16}/>{mentor.busy ? tr('正在打开…', "Opening…") : plan.stale ? tr('打开新对话', "New session") : tr('和老师聊聊', "Talk to tutor")}</button><span>{tr("草稿可编辑，由你发送。", "Edit the draft and send it when ready.")}</span></div>
             </div>
           </> : <>
-            <h1>继续你的学习</h1>
-            <p className="stgj-welcome-intro">学习记录已保留。</p>
-            <div className="stgj-kickoff"><button className="stgj-primary" disabled={mentor.busy} onClick={start}><Icon name="chat" size={16}/>{mentor.busy ? '正在打开…' : '和老师聊聊'}</button></div>
+            <h1>{tr("继续你的学习", "Continue learning")}</h1>
+            <p className="stgj-welcome-intro">{tr("学习记录已保留。", "Your history is intact.")}</p>
+            <div className="stgj-kickoff"><button className="stgj-primary" disabled={mentor.busy} onClick={start}><Icon name="chat" size={16}/>{mentor.busy ? tr('正在打开…', "Opening…") : tr('和老师聊聊', "Talk to tutor")}</button></div>
           </>}
         </div></div>}
       </div>}
-      {(directWorkbench || (journey.phase !== 'clarify' && openedDocuments)) && <div className="stgj-documents" id="stgj-documents" role={directWorkbench ? undefined : 'tabpanel'} aria-label={directWorkbench ? (hasCourse ? '当前课程' : '学习工作台') : undefined} aria-labelledby={directWorkbench ? undefined : 'stgj-tab-documents'} hidden={!showDocuments}><Workbench api={api} workspaceId={workspace.workspaceId} workspaces={workspaces} modelsRevision={modelsRevision} embedded mentor={documentsMentor} onOpenSession={onOpenSession} renderDocumentEditor={renderDocumentEditor}/></div>}
+      {(directWorkbench || (journey.phase !== 'clarify' && openedDocuments)) && <div className="stgj-documents" id="stgj-documents" role={directWorkbench ? undefined : 'tabpanel'} aria-label={directWorkbench ? (hasCourse ? tr('当前课程', "Current course") : tr('学习工作台', "Learning workbench")) : undefined} aria-labelledby={directWorkbench ? undefined : 'stgj-tab-documents'} hidden={!showDocuments}><Workbench api={api} workspaceId={workspace.workspaceId} workspaces={workspaces} modelsRevision={modelsRevision} embedded mentor={documentsMentor} onOpenSession={onOpenSession} renderDocumentEditor={renderDocumentEditor}/></div>}
     </div>
   </section>;
 }

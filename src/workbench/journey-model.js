@@ -1,12 +1,13 @@
+import { tr } from '../i18n.js';
 import { flattenFiles, initialLocation, normalizeCourses } from './model.js';
 import { CLARIFY_START_NOTE, DIRECT_START_NOTE, EMPTY_DIRECT_NOTE, SAVED_CONTINUE_HINT, SAVED_OPENING_NOTE, SAVED_OPENING_STALE, SAVED_RESTART_EMPTY, SAVED_RESTART_HINT } from '../start-guidance.js';
 
 export const SETUP_MODES = ['clarify', 'direct'];
 export const SETUP_STEPS = [
-  { id: 'clarify', title: '聊清目标', detail: '已有信息不重问，关键选择由你确认。' },
-  { id: 'explore', title: '先试一个小问题', detail: '从具体场景开始，不急着读长课件。' },
-  { id: 'placement', title: '找到真实起点', detail: '只补必要的摸底，够定起点就停。' },
-  { id: 'plan', title: '一起确定路线', detail: '依据实际回答安排前几课。' },
+  { id: 'clarify', get title() { return tr('聊清目标', "Set your goal"); }, get detail() { return tr('已有信息不重问，关键选择由你确认。', "Skip what you’ve already covered. You make the key decisions."); } },
+  { id: 'explore', get title() { return tr('先试一个小问题', "Try one small problem"); }, get detail() { return tr('从具体场景开始，不急着读长课件。', "Start with a real example and build from there."); } },
+  { id: 'placement', get title() { return tr('找到真实起点', "Find your starting point"); }, get detail() { return tr('只补必要的摸底，够定起点就停。', "Answer just enough questions to choose where to begin."); } },
+  { id: 'plan', get title() { return tr('一起确定路线', "Make a plan together"); }, get detail() { return tr('依据实际回答安排前几课。', "Shape the first lessons around your answers."); } },
 ];
 
 /** Setup preferences are not a second progress record or assessment source. */
@@ -68,7 +69,7 @@ export function deriveJourney(overview) {
   const placement = files.find(file => /(?:^|\/)00[-_]摸底测试\.(?:md|markdown)$/i.test(file.path));
   const route = files.find(file => /(?:^|\/)00[-_]课程路线\.(?:md|markdown)$/i.test(file.path));
   const phase = course ? 'learning' : route ? 'plan' : placement ? 'placement' : 'clarify';
-  const phaseLabel = { learning: '已有课程', plan: '已有路线记录', placement: '已有摸底记录', clarify: '还没有课程' }[phase];
+  const phaseLabel = { learning: tr('已有课程', "Course available"), plan: tr('已有路线记录', "Plan on file"), placement: tr('已有摸底记录', "Placement on file"), clarify: tr('还没有课程', "No courses yet") }[phase];
   const courseKey = course?.id || '_workspace';
   return {
     phase, phaseLabel, course,
@@ -99,10 +100,10 @@ export function deriveOpeningPlan({ savedSessionId, savedAvailable = true, brief
     // A stale or archived binding is reported, not silently offered.
     stale: Boolean(saved && savedAvailable === false),
     canRestart: true,
-    continueHint: SAVED_CONTINUE_HINT,
-    restartHint: mode === 'clarify' ? CLARIFY_START_NOTE : hasBrief ? SAVED_RESTART_HINT : SAVED_RESTART_EMPTY,
-    openingNote: SAVED_OPENING_NOTE,
-    staleNote: SAVED_OPENING_STALE,
-    startNote: mode === 'clarify' ? CLARIFY_START_NOTE : hasBrief ? DIRECT_START_NOTE : EMPTY_DIRECT_NOTE,
+    continueHint: tr(SAVED_CONTINUE_HINT, "Your previous messages and unsent draft stay in the original session."),
+    restartHint: mode === 'clarify' ? tr(CLARIFY_START_NOTE, "One question at a time. Your tutor suggests, you decide.") : hasBrief ? tr(SAVED_RESTART_HINT, "Start a new session and keep the previous conversation and drafts.") : tr(SAVED_RESTART_EMPTY, "No topic needed. Your tutor will ask one question to help you choose a starting point."),
+    openingNote: tr(SAVED_OPENING_NOTE, "Find your previous conversation and drafts under Sessions."),
+    staleNote: tr(SAVED_OPENING_STALE, "The previous session is no longer in this space. Check Archived under Sessions to restore it."),
+    startNote: mode === 'clarify' ? tr(CLARIFY_START_NOTE, "One question at a time. Your tutor suggests, you decide.") : hasBrief ? tr(DIRECT_START_NOTE, "Start with your question or the first step of your task.") : tr(EMPTY_DIRECT_NOTE, "No topic yet? Your tutor will ask one question to get you started."),
   };
 }

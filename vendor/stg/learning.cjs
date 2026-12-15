@@ -89,6 +89,12 @@ function extractTargets(cell) {
     found.push({ raw: dest, via: 'link', label: String(label || '').trim() });
     return ' ';
   });
+  // Tutors sometimes leave spaces unescaped in a relative Markdown link.
+  // Keep the whole target together and pass it through the same path checks.
+  rest = rest.replace(/!?\[([^\]\n]*)\]\(\s*(\.{1,2}\/[^()\n]+?\.(?:md|markdown|txt))\s*\)/gi, (_all, label, dest) => {
+    found.push({ raw: dest, via: 'link', label: label.trim() });
+    return ' ';
+  });
   rest = rest.replace(/<([^<>\n]+)>/g, (_all, inner) => { found.push({ raw: inner, via: 'angle' }); return ' '; });
   rest = rest.replace(/`([^`\n]+)`/g, (_all, inner) => { found.push({ raw: inner, via: 'code' }); return ' '; });
   // 裸路径：相对（./x）或绝对（E:\x），只要以文档扩展名结尾就收作候选。
@@ -129,7 +135,7 @@ function handoffSection(content) {
   for (let i = 0; i < lines.length; i++) {
     const match = lines[i].match(HEADING);
     if (!match) continue;
-    if (/🚦|当前交接状态|当前交接/.test(match[2])) { start = i; level = match[1].length; break; }
+    if (/🚦|当前交接状态|当前交接|^Current handoff\b/i.test(match[2])) { start = i; level = match[1].length; break; }
   }
   if (start < 0) return null;
   let end = lines.length;
@@ -156,7 +162,20 @@ function splitRow(line) {
   return cells;
 }
 
-const normalizeLabel = value => String(value == null ? '' : value).replace(/[`*_\s\u3000]/g, '').replace(/[：:]+$/, '');
+// Map only complete field names. A parallel course or a suggested next lesson
+// must never take over the learner's current handoff.
+const englishFields = new Map(Object.entries({
+  'current subject': '当前学科', subject: '学科',
+  'current lesson': '当前课次', 'current course': '当前课程', lesson: '课次', course: '课程',
+  'current round': '当前轮次', round: '轮次',
+  'teaching guide': '教学引导', 'study guide': '教学引导', 'teaching document': '教学文档',
+  'student answer': '学生回答', 'student answers': '学生回答', 'answer sheet': '回答文档', 'answer document': '回答文档',
+  status: '状态', 'current status': '当前状态', 'current progress': '当前进度',
+}));
+function normalizeLabel(value) {
+  const label = String(value ?? '').replace(/[`*_]/g, '').trim().replace(/[：:]+$/, '').trim();
+  return englishFields.get(label.toLowerCase().replace(/\s+/g, ' ')) || label.replace(/[\s\u3000]/g, '');
+}
 const isSeparatorRow = cells => cells.length > 0 && cells.every(cell => /^:?-{2,}:?$/.test(cell.replace(/[\s\u3000]/g, '')));
 
 function readFields(section) {

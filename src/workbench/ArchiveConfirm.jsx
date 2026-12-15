@@ -1,3 +1,4 @@
+import { tr } from '../i18n.js';
 import React, { useEffect, useRef } from 'react';
 import { ARCHIVE_ACTIVE_NOTE, ARCHIVE_KEEP_NOTE } from '../session-archive.js';
 
@@ -18,7 +19,7 @@ export function ArchiveConfirm({ request, busy = false, error = '', onCancel, on
     return () => { cancelAnimationFrame(frame); if (previous?.isConnected) previous.focus({ preventScroll: true }); };
   }, []);
   return <div className="stga-backdrop" onPointerDown={event => { if (event.target === event.currentTarget && !busy) onCancel?.(); }}>
-    <section ref={dialog} className="stga-dialog" role="dialog" aria-modal="true" aria-label="移出这段老师对话？" tabIndex={-1} onKeyDown={event => {
+    <section ref={dialog} className="stga-dialog" role="dialog" aria-modal="true" aria-label={tr("移出这段老师对话？", "Archive this tutor session?")} tabIndex={-1} onKeyDown={event => {
       if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); if (!busy) onCancel?.(); return; }
       if (event.key !== 'Tab') return;
       const controls = [...dialog.current.querySelectorAll('button:not(:disabled)')];
@@ -27,14 +28,14 @@ export function ArchiveConfirm({ request, busy = false, error = '', onCancel, on
       if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     }}>
-      <h2>移出这段老师对话？</h2>
-      <p className="stga-target">“{request?.label || '这段老师对话'}”</p>
-      <p className="stga-note">{ARCHIVE_KEEP_NOTE}</p>
-      <p className="stga-note">{ARCHIVE_ACTIVE_NOTE}</p>
+      <h2>{tr("移出这段老师对话？", "Archive this tutor session?")}</h2>
+      <p className="stga-target">“{request?.label || tr('这段老师对话', "this tutor session")}”</p>
+      <p className="stga-note">{tr(ARCHIVE_KEEP_NOTE, "Your conversation, history and drafts will stay available under Archived. DSH does not support permanent deletion here.")}</p>
+      <p className="stga-note">{tr(ARCHIVE_ACTIVE_NOTE, "The tutor is still responding. Archiving requires stopping the current response. It won’t resume automatically.")}</p>
       {error && <p className="stga-error" role="alert">{error}</p>}
       <div className="stga-actions">
-        <button ref={cancelButton} type="button" disabled={busy} onClick={onCancel}>取消</button>
-        <button type="button" className="stga-confirm" disabled={busy} onClick={onConfirm}>{busy ? '正在移出…' : '移出对话'}</button>
+        <button ref={cancelButton} type="button" disabled={busy} onClick={onCancel}>{tr("取消", "Cancel")}</button>
+        <button type="button" className="stga-confirm" disabled={busy} onClick={onConfirm}>{busy ? tr('正在移出…', "Archiving…") : tr('移出对话', "Archive")}</button>
       </div>
     </section>
   </div>;

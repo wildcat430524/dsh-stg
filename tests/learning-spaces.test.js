@@ -30,6 +30,26 @@ async function fixture(t, { picker, create } = {}) {
   const service = createLearningSpacesService({ registry, pickDirectory: async signal => { picks.push(signal); return picker ? picker(root, signal) : root; } });
   return { root, entries, picks, registry, service };
 }
+test('English setup verifies its README and keeps the original profile and protocol paths', async t => {
+  const f = await fixture(t);
+  const request = { name: 'Physics', language: 'en', operationId: 'english' };
+  await assert.rejects(async () => f.service.createLearning({ ...request, language: 'bad' }), { code: 'INVALID_LEARNING_REQUEST' });
+  await assert.rejects(async () => f.service.importLearning({ operationId: 'import', language: 'en' }), { code: 'INVALID_LEARNING_REQUEST' });
+  assert.equal(f.picks.length, 0);
+  const { workspace } = await f.service.createLearning(request);
+  const root = workspace.path;
+  const readme = await fs.readFile(path.join(root, 'README.md'));
+  assert.match(readme.toString(), /^# My learning space/);
+  const anchor = JSON.parse(await fs.readFile(path.join(root, '.steps2great.json'), 'utf8'));
+  assert.equal(anchor.projectFiles['README.md'], hash(readme));
+  for (const file of ['AGENTS.en.md', '我的学习/我的规则.en.md', 'docs/learning-workflow.en.md', '协议/00_导师协议.md']) {
+    assert.equal(hash(await fs.readFile(path.join(root, file))), anchor.projectFiles[file]);
+  }
+  assert.deepEqual(await fs.readFile(path.join(root, profile)), await fs.readFile(path.join(skill, 'assets/project/模板/学习档案模板.md')));
+  await assert.rejects(async () => f.service.createLearning({ ...request, language: 'zh' }), { code: 'OPERATION_CONFLICT' });
+  assert.equal(f.entries.length, 1);
+});
+
 async function seed(root, { standalone = false } = {}) {
   await fs.mkdir(path.join(root, '我的学习'), { recursive: true });
   await fs.writeFile(path.join(root, profile), '# 我的档案\n真实的学生记录，不可覆盖。');

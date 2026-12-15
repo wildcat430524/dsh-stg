@@ -1,3 +1,4 @@
+import { tr } from '../i18n.js';
 import React from 'react';
 import { Icon } from './Navigation.jsx';
 import { learningDocumentLabel } from './model.js';
@@ -30,14 +31,14 @@ function EmptyMotif({ view }) {
 }
 
 const READ_STEPS = [
-  { num: '01', title: '对齐目标与起点', body: '在右侧继续和老师聊清基础、方向，或先做几道摸底。' },
-  { num: '02', title: '自动同步讲义', body: '老师建好第一课教学引导后，左侧会自动切入阅读与编辑。' },
-  { num: '03', title: '逐轮作答评估', body: '切到「作答」写思路并保存，原答与导师反馈按轮次留存。' },
+  { num: '01', get title() { return tr('对齐目标与起点', "Set a starting point"); }, get body() { return tr('在右侧继续和老师聊清基础、方向，或先做几道摸底。', "Discuss your background and goals with your tutor or try a short placement exercise."); } },
+  { num: '02', get title() { return tr('自动同步讲义', "See your first lesson"); }, get body() { return tr('老师建好第一课教学引导后，左侧会自动切入阅读与编辑。', "Once the tutor creates the first guide, it opens here for reading and editing."); } },
+  { num: '03', get title() { return tr('逐轮作答评估', "Get feedback each round"); }, get body() { return tr('切到「作答」写思路并保存，原答与导师反馈按轮次留存。', "Save your reasoning under Answers. Your work and feedback stay together by round."); } },
 ];
 
 const REVIEW_PAIRS = [
-  { title: '原答完整保留', body: '每次追加作答都不会覆盖最初的想法，便于看清理解是如何修正的。' },
-  { title: '按轮次对照回看', body: '导师的三维点评、错因拆解和费曼追问会按轮次归档在同一处。' },
+  { get title() { return tr('原答完整保留', "Your first answer stays intact"); }, get body() { return tr('每次追加作答都不会覆盖最初的想法，便于看清理解是如何修正的。', "Each revision is saved separately so you can see how your thinking changed."); } },
+  { get title() { return tr('按轮次对照回看', "Review by round"); }, get body() { return tr('导师的三维点评、错因拆解和费曼追问会按轮次归档在同一处。', "Find feedback, explanations and follow-up questions together for each round."); } },
 ];
 
 export function EmptyWorkbench({
@@ -56,24 +57,24 @@ export function EmptyWorkbench({
 }) {
   const mode = view === 'answer' || view === 'review' ? view : 'read';
   const eyebrow = mode === 'answer'
-    ? '尚未发布本轮练习'
+    ? tr('尚未发布本轮练习', "No practice yet")
     : mode === 'review'
-      ? '暂无作答与评估记录'
+      ? tr('暂无作答与评估记录', "No answers or feedback yet")
       : phase === 'plan'
-        ? '已有路线记录 · 待生成第一课'
+        ? tr('已有路线记录 · 待生成第一课', "Learning plan ready · Waiting for lesson one")
         : phase === 'placement'
-          ? '已有摸底记录 · 待生成第一课'
-          : '学习工作台已就绪';
+          ? tr('已有摸底记录 · 待生成第一课', "Placement complete · Waiting for lesson one")
+          : tr('学习工作台已就绪', "Ready to learn");
   const heading = mode === 'answer'
-    ? '本轮题目与作答区会出现在这里'
+    ? tr('本轮题目与作答区会出现在这里', "Questions and answers will appear here")
     : mode === 'review'
-      ? '原答与导师反馈会沉淀在这里'
-      : '课程讲义会出现在这里';
+      ? tr('原答与导师反馈会沉淀在这里', "Your work and feedback will appear here")
+      : tr('课程讲义会出现在这里', "Your study guide will appear here");
   const lead = mode === 'answer'
-    ? '等老师发布当前轮练习（每轮 1–3 题）后，每道题会在这里展开独立作答框，支持代码与公式，草稿自动保留。'
+    ? tr('等老师发布当前轮练习（每轮 1–3 题）后，每道题会在这里展开独立作答框，支持代码与公式，草稿自动保留。', "Each round has 1–3 questions. When your tutor posts them, you can answer here with code and equations. Drafts are kept automatically.")
     : mode === 'review'
-      ? '提交作答并由老师评估后，你的初始作答、修订轨迹与导师反馈会按轮次完整保留，方便随时回看。'
-      : '继续在右侧和老师定好方向；老师按课次生成教学引导后，这里会自动同步为可阅读、可编辑、可划词追问的讲义。';
+      ? tr('提交作答并由老师评估后，你的初始作答、修订轨迹与导师反馈会按轮次完整保留，方便随时回看。', "After your tutor reviews your answers, you can revisit the originals, revisions and feedback by round.")
+      : tr('继续在右侧和老师定好方向；老师按课次生成教学引导后，这里会自动同步为可阅读、可编辑、可划词追问的讲义。', "Choose a direction with your tutor on the right. When a lesson is ready, you can read, edit and ask about any passage here.");
   const canStage = Boolean(onStagePrompt && (mode === 'read' || mode === 'answer'));
 
   return <div className="stgw-ec-wrap" data-empty-view={mode}>
@@ -85,7 +86,7 @@ export function EmptyWorkbench({
         <p className="stgw-ec-lead">{lead}</p>
       </div>
 
-      {mode === 'read' && <ol className="stgw-ec-steps" aria-label="接下来的学习流程">
+      {mode === 'read' && <ol className="stgw-ec-steps" aria-label={tr("接下来的学习流程", "What happens next")}>
         {READ_STEPS.map(step => <li key={step.num} className="stgw-ec-step">
           <span className="stgw-ec-num" aria-hidden="true">{step.num}</span>
           <h2>{step.title}</h2>
@@ -93,10 +94,10 @@ export function EmptyWorkbench({
         </li>)}
       </ol>}
 
-      {mode === 'answer' && <div className="stgw-ec-blueprint" aria-label="作答区结构示例">
+      {mode === 'answer' && <div className="stgw-ec-blueprint" aria-label={tr("作答区结构示例", "Example answer area")}>
         <div className="stgw-ec-blueprint-head">
-          <span className="stgw-ec-blueprint-tag">示例结构 · 尚未出题</span>
-          <span className="stgw-ec-blueprint-meta">每轮 1–3 题</span>
+          <span className="stgw-ec-blueprint-tag">{tr("示例结构 · 尚未出题", "Example only · No questions yet")}</span>
+          <span className="stgw-ec-blueprint-meta">{tr("每轮 1–3 题", "1–3 questions per round")}</span>
         </div>
         <div className="stgw-ec-blueprint-q">
           <span className="stgw-ec-num" aria-hidden="true">01</span>
@@ -106,21 +107,21 @@ export function EmptyWorkbench({
           </div>
         </div>
         <div className="stgw-ec-blueprint-well">
-          <span>老师发布学生回答文档后，这里会展示真实题面与你的作答输入框，保存前草稿不会丢失。</span>
+          <span>{tr("老师发布学生回答文档后，这里会展示真实题面与你的作答输入框，保存前草稿不会丢失。", "When the tutor creates your answer sheet, the questions and answer fields appear here. Your drafts are kept until you save.")}</span>
         </div>
       </div>}
 
-      {mode === 'review' && <ul className="stgw-ec-pairs" aria-label="复习记录说明">
+      {mode === 'review' && <ul className="stgw-ec-pairs" aria-label={tr("复习记录说明", "About your review history")}>
         {REVIEW_PAIRS.map(item => <li key={item.title} className="stgw-ec-pair">
           <h2>{item.title}</h2>
           <p>{item.body}</p>
         </li>)}
       </ul>}
 
-      {mode === 'read' && extraDocs.length > 0 && <section className="stgw-ec-docs" aria-label="工作区已有文档">
+      {mode === 'read' && extraDocs.length > 0 && <section className="stgw-ec-docs" aria-label={tr("工作区已有文档", "Other documents")}>
         <div className="stgw-ec-docs-head">
-          <h2>工作区已有文档</h2>
-          <span>尚未编入标准课次，可直接点开阅读</span>
+          <h2>{tr("工作区已有文档", "Other documents")}</h2>
+          <span>{tr("尚未编入标准课次，可直接点开阅读", "Open a document to read it before it’s linked to a lesson")}</span>
         </div>
         <div className="stgw-ec-doc-list">
           {extraDocs.slice(0, 6).map(doc => <button key={doc.path} type="button" className="stgw-ec-doc-row" onClick={() => onOpenDocument?.(doc.path)}>
@@ -129,7 +130,7 @@ export function EmptyWorkbench({
               <strong>{learningDocumentLabel(doc.path)}</strong>
               <small>{doc.path}</small>
             </span>
-            <span className="stgw-ec-doc-open">阅读 <Icon name="arrow" size={13}/></span>
+            <span className="stgw-ec-doc-open">{tr("阅读", "Read")} <Icon name="arrow" size={13}/></span>
           </button>)}
         </div>
       </section>}
@@ -137,32 +138,32 @@ export function EmptyWorkbench({
       <div className="stgw-ec-actions">
         {!mentorVisible && onOpenTeacher ? (
           <button type="button" className="stgw-primary" disabled={busy} onClick={onOpenTeacher}>
-            <Icon name="chat" size={14}/>打开右侧老师
+            <Icon name="chat" size={14}/>{tr("打开右侧老师", "Open tutor")}
           </button>
         ) : mode === 'read' && canStage ? (
           <button type="button" className="stgw-primary" disabled={busy} onClick={() => onStagePrompt('start_lesson')}>
-            <Icon name="chat" size={14}/>{busy ? '正在准备…' : '请老师发布第一课'}
+            <Icon name="chat" size={14}/>{busy ? tr('正在准备…', "Preparing…") : tr('请老师发布第一课', "Request first lesson")}
           </button>
         ) : mode === 'answer' && canStage ? (
           <button type="button" className="stgw-primary" disabled={busy} onClick={() => onStagePrompt('start_practice')}>
-            <Icon name="chat" size={14}/>{busy ? '正在准备…' : '请老师发布本轮练习'}
+            <Icon name="chat" size={14}/>{busy ? tr('正在准备…', "Preparing…") : tr('请老师发布本轮练习', "Request practice")}
           </button>
         ) : mode === 'review' && onSwitchView ? (
           <button type="button" className="stgw-outline-button" onClick={() => onSwitchView('read')}>
-            <Icon name="book" size={14}/>回到教学引导
+            <Icon name="book" size={14}/>{tr("回到教学引导", "Back to guide")}
           </button>
         ) : null}
 
         {onRefresh && <button type="button" className="stgw-outline-button" aria-busy={refreshing} disabled={refreshing} onClick={onRefresh}>
-          <Icon name="refresh" className={refreshing ? 'stgw-spinning' : undefined} size={13}/>{refreshing ? '正在检查…' : '检查新文档'}
+          <Icon name="refresh" className={refreshing ? 'stgw-spinning' : undefined} size={13}/>{refreshing ? tr('正在检查…', "Checking…") : tr('检查新文档', "Check for updates")}
         </button>}
 
         {profilePath && onOpenDocument && <button type="button" className="stgw-ec-ghost" onClick={() => onOpenDocument(profilePath)}>
-          查看学习档案
+          {tr("查看学习档案", "Learning profile")}
         </button>}
       </div>
 
-      {mentorVisible && canStage && <p className="stgw-ec-footnote">仅把请求放入右侧输入框，确认后再发送；老师生成标准课次文档后，左侧会自动同步。</p>}
+      {mentorVisible && canStage && <p className="stgw-ec-footnote">{tr("仅把请求放入右侧输入框，确认后再发送；老师生成标准课次文档后，左侧会自动同步。", "Review the request on the right before sending. The lesson appears here when the tutor creates it.")}</p>}
     </section>
   </div>;
 }

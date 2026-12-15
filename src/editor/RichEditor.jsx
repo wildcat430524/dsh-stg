@@ -1,3 +1,4 @@
+import { tr } from '../i18n.js';
 import React, {useEffect,useRef,useState} from 'react';
 import MarkdownIt from 'markdown-it';
 import DOMPurify from 'dompurify';
@@ -22,7 +23,7 @@ function renderer(path,workspaceId){
   const md=new MarkdownIt({html:false,linkify:true,typographer:false});
   md.renderer.rules.image=(tokens,index)=>{
     const token=tokens[index],src=localImage(token.attrGet('src'),path,workspaceId);
-    return src?`<img src="${md.utils.escapeHtml(src)}" alt="${md.utils.escapeHtml(token.content)}" loading="lazy">`:`<span class="stgw-image-placeholder">${md.utils.escapeHtml(token.content||'本地图片')}</span>`;
+    return src?`<img src="${md.utils.escapeHtml(src)}" alt="${md.utils.escapeHtml(token.content)}" loading="lazy">`:`<span class="stgw-image-placeholder">${md.utils.escapeHtml(token.content||tr('本地图片', "Local image"))}</span>`;
   };
   const render=source=>{
     const formulas=[];
@@ -61,7 +62,7 @@ export function RichEditor({content='',path='',workspaceId='',onChange,onOpenDoc
     if(action==='mount'&&!shouldAttemptMount(failed.current,{path,workspaceId}))return;
     if(previous){previous.editor.destroy();current.current=null;publish(null);}
     try{
-      if(!surface.current)throw Error('编辑器容器尚未就绪。');
+      if(!surface.current)throw Error(tr('编辑器容器尚未就绪。', "Editor container is not ready."));
       surface.current.replaceChildren();
       const md=renderer(path,workspaceId);
       const editor=createVisualEditor(surface.current,content,value=>{
@@ -85,14 +86,14 @@ export function RichEditor({content='',path='',workspaceId='',onChange,onOpenDoc
       publish({insertFormula:()=>openFormula(editor),focus:()=>editor.commands.focus()});
     }catch(e){
       failed.current={path,workspaceId};
-      current.current=null;setError(e?.message||'编辑器暂时不可用。');
+      current.current=null;setError(e?.message||tr('编辑器暂时不可用。', "Editor temporarily unavailable."));
       publish(null);
     }
   },[content,path,workspaceId,readOnly,attempt]);
   useEffect(()=>()=>{current.current?.editor.destroy();current.current=null;publish(null);},[]);
   useEffect(()=>{if(formula&&!dialog.current?.open)dialog.current?.showModal();},[formula]);
 
-  function command(fn){try{fn(current.current?.editor);}catch(e){setError(e.message||'操作未完成。');}}
+  function command(fn){try{fn(current.current?.editor);}catch(e){setError(e.message||tr('操作未完成。', "Action incomplete."));}}
   function openFormula(editor){
     savedSelection.current=editor?.state?.selection||null;
     setMathValue('');setDisplay(false);setFormula({insert:true});
@@ -129,11 +130,11 @@ export function RichEditor({content='',path='',workspaceId='',onChange,onOpenDoc
   }
   let mathPreview='';try{mathPreview=katex.renderToString(mathValue,{displayMode:display,throwOnError:false,trust:false});}catch{}
   return <div className="stgw-rich" data-editor-mode={error?'recovery':'direct'}>
-    {error&&<div className="stgw-editor-error" role="alert"><span>{error} 已保留下方原始 Markdown 源文，可继续编辑。</span><button type="button" onClick={retry}>重试富文本</button></div>}
+    {error&&<div className="stgw-editor-error" role="alert"><span>{error} {tr("已保留下方原始 Markdown 源文，可继续编辑。", "The original Markdown is available below. You can keep editing.")}</span><button type="button" onClick={retry}>{tr("重试富文本", "Retry rich text")}</button></div>}
     <div className="stgw-editor-surface" ref={surface} hidden={!!error} onClick={followLink}/>
-    {!!error&&<textarea className="stgw-editor-source" aria-label="Markdown 源文（恢复）" value={content} readOnly={readOnly} spellCheck="false" onChange={e=>change.current?.(e.target.value)}/>}
+    {!!error&&<textarea className="stgw-editor-source" aria-label={tr("Markdown 源文（恢复）", "Markdown source (recovery)")} value={content} readOnly={readOnly} spellCheck="false" onChange={e=>change.current?.(e.target.value)}/>}
     <dialog className="stgw-math-dialog" closedby="any" ref={dialog} onCancel={()=>setFormula(null)} onClose={()=>setFormula(null)}>
-      <form onSubmit={e=>{e.preventDefault();finishMath();}}><h2>{formula?.apply?'编辑公式':'插入公式'}</h2><label>LaTeX<textarea autoFocus value={mathValue} onChange={e=>setMathValue(e.target.value)} rows={4}/></label><label className="stgw-math-inline"><input type="checkbox" checked={display} disabled={!!formula?.apply} onChange={e=>setDisplay(e.target.checked)}/>独立公式</label><div className="stgw-math-preview" aria-label="公式预览" dangerouslySetInnerHTML={{__html:DOMPurify.sanitize(mathPreview,{ADD_TAGS:['annotation','semantics'],ADD_ATTR:['encoding']})}}/><div className="stgw-math-actions"><button type="button" onClick={()=>dialog.current?.close()}>取消</button><button type="submit" className="stgw-primary" disabled={!mathValue.trim()}>应用公式</button></div></form>
+      <form onSubmit={e=>{e.preventDefault();finishMath();}}><h2>{formula?.apply?tr('编辑公式', "Edit equation"):tr('插入公式', "Insert equation")}</h2><label>LaTeX<textarea autoFocus value={mathValue} onChange={e=>setMathValue(e.target.value)} rows={4}/></label><label className="stgw-math-inline"><input type="checkbox" checked={display} disabled={!!formula?.apply} onChange={e=>setDisplay(e.target.checked)}/>{tr("独立公式", "Display equation")}</label><div className="stgw-math-preview" aria-label={tr("公式预览", "Equation preview")} dangerouslySetInnerHTML={{__html:DOMPurify.sanitize(mathPreview,{ADD_TAGS:['annotation','semantics'],ADD_ATTR:['encoding']})}}/><div className="stgw-math-actions"><button type="button" onClick={()=>dialog.current?.close()}>{tr("取消", "Cancel")}</button><button type="submit" className="stgw-primary" disabled={!mathValue.trim()}>{tr("应用公式", "Apply")}</button></div></form>
     </dialog>
   </div>;
 }

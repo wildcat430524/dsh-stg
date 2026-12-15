@@ -1,3 +1,5 @@
+import { tr, isEnglish, uiLocale, bindLanguage } from './i18n.js';
+import { useLanguage } from './use-language.js';
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { normalizeMetadata, learningSessions, currentSessionId } from './model.js';
 import { css } from './style.js';
@@ -34,16 +36,17 @@ function BookIcon({ size = 18 }) {
 function SessionCard({ row, update, open, showPath, onArchive, archiving = false }) {
   const [course, setCourse] = useState(row.course);
   const d = new Date(row.updatedAt);
-  const when = Number.isNaN(d.getTime()) || d.getTime() <= 0 ? '' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const when = Number.isNaN(d.getTime()) || d.getTime() <= 0 ? '' : d.toLocaleDateString(uiLocale(), { month: 'short', day: 'numeric' });
   const title = archiveTitle({ ...row, label: row.title });
   return <article className={'stgl-card' + (row.current ? ' stgl-current' : '')}>
-    <div className="stgl-card-top"><span className="stgl-card-meta">{row.current ? <span className="stgl-badge">当前对话</span> : <time>{when || '尚未开始'}</time>}</span><div className="stgl-card-actions"><button className={'stgl-pin ' + (row.pinned ? 'stgl-pinned' : '')} title={row.pinned?'取消置顶':'置顶会话'} aria-label={`${row.pinned?'取消置顶':'置顶'}：${row.title}`} aria-pressed={row.pinned} onClick={() => update(row.id, { pinned: !row.pinned })}><svg width="15" height="15" viewBox="0 0 24 24" fill={row.pinned?'currentColor':'none'} stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9L12 3Z"/></svg></button><button className="stgl-archive" disabled={archiving} title={`移出“${title}”（可恢复）`} aria-label={`移出对话：${title}`} onClick={() => onArchive?.(row)}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/></svg></button></div></div>
+    <div className="stgl-card-top"><span className="stgl-card-meta">{row.current ? <span className="stgl-badge">{tr("当前对话", "Current session")}</span> : <time>{when || tr('尚未开始', "Not started")}</time>}</span><div className="stgl-card-actions"><button className={'stgl-pin ' + (row.pinned ? 'stgl-pinned' : '')} title={row.pinned?tr('取消置顶', "Unpin"):tr('置顶会话', "Pin session")} aria-label={`${row.pinned?tr('取消置顶', "Unpin"):tr('置顶', "Pin")}：${row.title}`} aria-pressed={row.pinned} onClick={() => update(row.id, { pinned: !row.pinned })}><svg width="15" height="15" viewBox="0 0 24 24" fill={row.pinned?'currentColor':'none'} stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9L12 3Z"/></svg></button><button className="stgl-archive" disabled={archiving} title={(isEnglish() ? `Archive “${title}” (recoverable)` : `移出“${title}”（可恢复）`)} aria-label={(isEnglish() ? `Archive session: ${title}` : `移出对话：${title}`)} onClick={() => onArchive?.(row)}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/></svg></button></div></div>
     <h2 title={row.title}>{row.title}</h2>{showPath&&<div className="stgl-path" title={row.cwd}>{row.cwd}</div>}
-    <div className="stgl-fields"><label><span>关联课程</span><input aria-label={`${row.title}的课程`} placeholder="填写课程名称" value={course} maxLength={200} onChange={e => {setCourse(e.target.value);update(row.id,{course:e.target.value});}}/></label><label><span>学习标记</span><select aria-label={`${row.title}的学习标记`} value={row.stage} onChange={e => update(row.id, {stage: e.target.value})}><option value="learning">学习中</option><option value="review">待复习</option><option value="done">已结束</option></select></label></div>
-    <div className="stgl-card-bottom"><span className="stgl-stage"><i aria-hidden="true"/>{({learning:'学习中',review:'待复习',done:'已结束'})[row.stage]}</span><button onClick={() => open(row.id)}>继续对话 <span aria-hidden="true">↗</span></button></div>
+    <div className="stgl-fields"><label><span>{tr("关联课程", "Course")}</span><input aria-label={(isEnglish() ? `Course for ${row.title}` : `${row.title}的课程`)} placeholder={tr("填写课程名称", "Enter a course name")} value={course} maxLength={200} onChange={e => {setCourse(e.target.value);update(row.id,{course:e.target.value});}}/></label><label><span>{tr("学习标记", "Status")}</span><select aria-label={(isEnglish() ? `Status for ${row.title}` : `${row.title}的学习标记`)} value={row.stage} onChange={e => update(row.id, {stage: e.target.value})}><option value="learning">{tr("学习中", "Learning")}</option><option value="review">{tr("待复习", "To review")}</option><option value="done">{tr("已结束", "Completed")}</option></select></label></div>
+    <div className="stgl-card-bottom"><span className="stgl-stage"><i aria-hidden="true"/>{({learning:tr('学习中', "Learning"),review:tr('待复习', "To review"),done:tr('已结束', "Completed")})[row.stage]}</span><button onClick={() => open(row.id)}>{tr("继续对话", "Continue")} <span aria-hidden="true">↗</span></button></div>
   </article>;
 }
 export function LearningPanel({ services }) {
+  useLanguage();
   const sessions = useSource(services.sessions.list), workspaces = useSource(services.workspaces.list);
   const [learningIds, setLearningIds] = useState([]);
   useEffect(() => {
@@ -59,7 +62,7 @@ export function LearningPanel({ services }) {
   const items = (workspaces.items || []).filter(w => learningIds.includes(w.workspaceId)), enabled = items;
   const currentWorkspace = items.find(w => w.sessionIds?.includes(currentSessionId(sessions)));
   const targetId = items.some(w => w.workspaceId === selected) ? selected : '';
-  function selectWorkspace(id) { setSelected(id); try { localStorage.setItem(WORKSPACE_KEY,id); } catch { setNotice('工作区选择未保存。'); } }
+  function selectWorkspace(id) { setSelected(id); try { localStorage.setItem(WORKSPACE_KEY,id); } catch { setNotice(tr('工作区选择未保存。', "Couldn’t save your space selection.")); } }
   const workspace = items.find(w => w.workspaceId === targetId);
   const visible = targetId === '*' ? enabled : workspace ? [workspace] : [];
   const allRows = [...new Map(visible.flatMap(w => learningSessions({sessions,workspaces,workspaceId:w.workspaceId,metadata,query})).map(r=>[r.id,r])).values()].sort((a,b)=>Number(b.pinned)-Number(a.pinned)||(b.updatedAt??-Infinity)-(a.updatedAt??-Infinity));
@@ -90,18 +93,18 @@ export function LearningPanel({ services }) {
   function commit(next) {
     const value = normalizeMetadata(next);
     try { localStorage.setItem(KEY, JSON.stringify(value)); metadataRef.current=value;setMetadata(value); setNotice(''); }
-    catch { setNotice('学习标记未保存：本地存储不可用。原会话和学习文档未受影响。'); }
+    catch { setNotice(tr('学习标记未保存：本地存储不可用。原会话和学习文档未受影响。', "Storage unavailable. Status was not saved. Your session and documents are unchanged.")); }
   }
   function update(id, patch) { const previous=metadataRef.current;commit({...previous,sessions:{...previous.sessions,[id]:{...previous.sessions[id],...patch}}}); }
-  async function action(fn) { if (busy) return; setBusy(true); setNotice(''); try { await fn(); } catch (e) { setNotice(e?.message || '操作未完成，请重试。'); } finally { setBusy(false); } }
+  async function action(fn) { if (busy) return; setBusy(true); setNotice(''); try { await fn(); } catch (e) { setNotice(e?.message || tr('操作未完成，请重试。', "Couldn’t complete the action. Please try again.")); } finally { setBusy(false); } }
   function open(id) { action(() => services.uiWorkspace.openSession(id)); }
   async function create() {
     if (!workspace) return;
     await action(async () => {
       const result = await services.sessions.create({workspaceId:workspace.workspaceId,agentPreset:'stg-learning-mentor'});
-      if(result?.ok===false)throw Error(result.error?.message||'无法创建会话。');
+      if(result?.ok===false)throw Error(result.error?.message||tr('无法创建会话。', "Couldn’t create a session."));
       const id = typeof result==='string'?result:result?.value?.sessionId||result?.sessionId;
-      if(!id)throw Error('宿主没有返回有效的会话。');
+      if(!id)throw Error(tr('宿主没有返回有效的会话。', "DSH did not return a valid session."));
       update(id,{course:'',stage:'learning',pinned:false});
       services.uiWorkspace.openSession(id);
     });
@@ -109,7 +112,7 @@ export function LearningPanel({ services }) {
   async function launch() {
     await action(async () => {
       const file = app.trim();
-      if (!file || !/\.exe$/i.test(file)) throw Error('请先填写 STG Desk 的完整 exe 路径。');
+      if (!file || !/\.exe$/i.test(file)) throw Error(tr('请先填写 STG Desk 的完整 exe 路径。', "Enter the full path to STG Desk.exe first."));
       const result = await services.remote.session.openWorkspacePath({path:file});
       if (!result.ok) throw Error(result.error.message);
     });
@@ -118,33 +121,34 @@ export function LearningPanel({ services }) {
     const listener = e => { if(e.key === KEY || e.key === LEGACY_KEY) setMetadata(readMetadata()); };
     window.addEventListener('storage',listener); return () => window.removeEventListener('storage',listener);
   }, []);
-  if (sessions.phase !== 'ready' || workspaces.phase !== 'ready') return <div className="stgl-page"><div className="stgl-loading">正在读取 DSH 工作区与会话…</div><button onClick={()=>services.layout.selectPanel(null)}>返回对话</button></div>;
-  return <section className="stgl-page" aria-label="STG 学习管理"><div className="stgl-inner">
-    <header className="stgl-heading"><div><div className="stgl-eyebrow"><BookIcon size={15}/> STG LEARNING</div><h1>学习会话</h1><p className="stgl-subtitle">整理课程与对话，从上次的进度继续。</p></div><div className="stgl-heading-actions"><ProjectLink className="stgl-download" href={STG_PROJECT} title="打开 STG Desk 项目主页，查看介绍和下载">STG Desk 项目 ↗</ProjectLink><button aria-expanded={showCollab} aria-controls="stgl-collab" onClick={()=>setShowCollab(!showCollab)}>STG 协作 ↗</button><button onClick={()=>services.layout.selectPanel(null)}>返回对话</button></div></header>
+  if (sessions.phase !== 'ready' || workspaces.phase !== 'ready') return <div className="stgl-page"><div className="stgl-loading">{tr("正在读取 DSH 工作区与会话…", "Loading spaces and sessions…")}</div><button onClick={()=>services.layout.selectPanel(null)}>{tr("返回对话", "Back to chat")}</button></div>;
+  return <section className="stgl-page" aria-label={tr("STG 学习管理", "STG learning manager")}><div className="stgl-inner">
+    <header className="stgl-heading"><div><div className="stgl-eyebrow"><BookIcon size={15}/> STG LEARNING</div><h1>{tr("学习会话", "Sessions")}</h1><p className="stgl-subtitle">{tr("整理课程与对话，从上次的进度继续。", "Organize your courses and pick up where you left off.")}</p></div><div className="stgl-heading-actions"><ProjectLink className="stgl-download" href={STG_PROJECT} title={tr("打开 STG Desk 项目主页，查看介绍和下载", "View STG Desk and downloads")}>{tr("STG Desk 项目 ↗", "STG Desk ↗")}</ProjectLink><button aria-expanded={showCollab} aria-controls="stgl-collab" onClick={()=>setShowCollab(!showCollab)}>{tr("STG 协作 ↗", "STG tools ↗")}</button><button onClick={()=>services.layout.selectPanel(null)}>{tr("返回对话", "Back to chat")}</button></div></header>
     {notice && <div role="status" className="stgl-notice">{notice}</div>}
-    <section className="stgl-resources" aria-label="项目与下载">
-      <article className="stgl-resource"><div className="stgl-resource-heading"><BookIcon/><h2>StepsToGreat</h2><span>学习文件夹</span></div><p>下载导师协议，解压后在 DSH 中添加这个文件夹，开始学习。</p><div className="stgl-resource-links"><ProjectLink href={`${STEPS_PROJECT}/archive/refs/heads/main.zip`}>下载 StepsToGreat ZIP ↓</ProjectLink><ProjectLink href={STEPS_PROJECT}>项目主页 ↗</ProjectLink></div></article>
-      <article className="stgl-resource"><div className="stgl-resource-heading"><BookIcon/><h2>STG Desk</h2><span>Windows 工作台</span></div><p>阅读教学、编辑文档和作答。下载便携版后，导入同一个学习文件夹。</p><div className="stgl-resource-links"><ProjectLink href={`${STG_PROJECT}/releases/latest`}>下载 Windows 便携版 ↗</ProjectLink><ProjectLink href={STG_PROJECT}>项目主页 ↗</ProjectLink></div></article>
+    <section className="stgl-resources" aria-label={tr("项目与下载", "Projects and downloads")}>
+      <article className="stgl-resource"><div className="stgl-resource-heading"><BookIcon/><h2>StepsToGreat</h2><span>{tr("学习文件夹", "Learning folder")}</span></div><p>{tr("下载导师协议，解压后在 DSH 中添加这个文件夹，开始学习。", "Download and unzip the tutor framework, then add the folder to DSH.")}</p><div className="stgl-resource-links"><ProjectLink href={`${STEPS_PROJECT}/archive/refs/heads/main.zip`}>{tr("下载 StepsToGreat ZIP ↓", "Download StepsToGreat ZIP ↓")}</ProjectLink><ProjectLink href={STEPS_PROJECT}>{tr("项目主页 ↗", "Project home ↗")}</ProjectLink></div></article>
+      <article className="stgl-resource"><div className="stgl-resource-heading"><BookIcon/><h2>STG Desk</h2><span>{tr("Windows 工作台", "Windows app")}</span></div><p>{tr("阅读教学、编辑文档和作答。下载便携版后，导入同一个学习文件夹。", "Read, edit and answer questions. Download the portable app and import the same folder.")}</p><div className="stgl-resource-links"><ProjectLink href={`${STG_PROJECT}/releases/latest`}>{tr("下载 Windows 便携版 ↗", "Download for Windows ↗")}</ProjectLink><ProjectLink href={STG_PROJECT}>{tr("项目主页 ↗", "Project home ↗")}</ProjectLink></div></article>
     </section>
-    {showCollab&&<section id="stgl-collab" className="stgl-config"><h2>与 STG Desk 一起学习</h2><p>在 STG 中导入相同文件夹并选择同一个 DSH 会话，即可继续同步对话。</p><label className="stgl-time" htmlFor="stgl-app">STG Desk 应用路径（可选）</label><div className="stgl-toolbar"><input id="stgl-app" placeholder="STG Desk.exe 的完整路径" value={app} onChange={e=>setApp(e.target.value)} onBlur={()=>{try{localStorage.setItem(APP_KEY,app.trim());}catch{setNotice('应用路径未保存。');}}}/><button disabled={busy||!app.trim()} onClick={launch}>打开 STG Desk ↗</button></div></section>}
-    <section className="stgl-controls" aria-label="会话筛选"><div className="stgl-toolbar"><span className="stgl-workspace-label">{workspace?.title || '请先打开一个学习空间'}</span><button onClick={()=>services.layout.selectPanel('stg-learning')}>返回学习工作台</button><input className="stgl-search" aria-label="搜索学习会话" placeholder="搜索会话或课程…" value={query} onChange={e=>setQuery(e.target.value)}/><button className="stgl-primary" disabled={busy||!workspace} onClick={create}>＋ 新会话</button></div>
-    {workspace&&<div className="stgl-workspace-meta"><span className="stgl-time" title={workspace.path}>{workspace.path}</span><span>StepsToGreat 学习空间</span></div>}</section>
-    <div className="stgl-filterbar"><div className="stgl-tabs" role="group" aria-label="学习标记筛选">{[['all','全部'],['learning','学习中'],['review','待复习'],['done','已结束']].map(([id,label])=><button key={id} aria-pressed={stageFilter===id} className={stageFilter===id?'active':''} onClick={()=>setStageFilter(id)}>{label}<span>{allRows.filter(r=>id==='all'||r.stage===id).length}</span></button>)}</div><button className={'stgl-only-pin'+(pinnedOnly?' active':'')} aria-pressed={pinnedOnly} onClick={()=>setPinnedOnly(!pinnedOnly)}>只看置顶</button></div>
-    <div className="stgl-count" aria-live="polite">{rows.length} 个会话{query?' · 搜索结果':''}<span>置顶优先 · 最近活跃</span></div>
+    {showCollab&&<section id="stgl-collab" className="stgl-config"><h2>{tr("与 STG Desk 一起学习", "Learn with STG Desk")}</h2><p>{tr("在 STG 中导入相同文件夹并选择同一个 DSH 会话，即可继续同步对话。", "Import the same folder and select the same DSH session in STG Desk to continue your conversation.")}</p><label className="stgl-time" htmlFor="stgl-app">{tr("STG Desk 应用路径（可选）", "STG Desk path (optional)")}</label><div className="stgl-toolbar"><input id="stgl-app" placeholder={tr("STG Desk.exe 的完整路径", "Full path to STG Desk.exe")} value={app} onChange={e=>setApp(e.target.value)} onBlur={()=>{try{localStorage.setItem(APP_KEY,app.trim());}catch{setNotice(tr('应用路径未保存。', "Couldn’t save the app path."));}}}/><button disabled={busy||!app.trim()} onClick={launch}>{tr("打开 STG Desk ↗", "Open STG Desk ↗")}</button></div></section>}
+    <section className="stgl-controls" aria-label={tr("会话筛选", "Session filters")}><div className="stgl-toolbar"><span className="stgl-workspace-label">{workspace?.title || tr('请先打开一个学习空间', "Open a learning space first")}</span><button onClick={()=>services.layout.selectPanel('stg-learning')}>{tr("返回学习工作台", "Back to Learn")}</button><input className="stgl-search" aria-label={tr("搜索学习会话", "Search sessions")} placeholder={tr("搜索会话或课程…", "Search sessions or courses…")} value={query} onChange={e=>setQuery(e.target.value)}/><button className="stgl-primary" disabled={busy||!workspace} onClick={create}>{tr("＋ 新会话", "＋ New session")}</button></div>
+    {workspace&&<div className="stgl-workspace-meta"><span className="stgl-time" title={workspace.path}>{workspace.path}</span><span>{tr("StepsToGreat 学习空间", "StepsToGreat learning spaces")}</span></div>}</section>
+    <div className="stgl-filterbar"><div className="stgl-tabs" role="group" aria-label={tr("学习标记筛选", "Filter by status")}>{[['all',tr('全部', "All")],['learning',tr('学习中', "Learning")],['review',tr('待复习', "To review")],['done',tr('已结束', "Completed")]].map(([id,label])=><button key={id} aria-pressed={stageFilter===id} className={stageFilter===id?'active':''} onClick={()=>setStageFilter(id)}>{label}<span>{allRows.filter(r=>id==='all'||r.stage===id).length}</span></button>)}</div><button className={'stgl-only-pin'+(pinnedOnly?' active':'')} aria-pressed={pinnedOnly} onClick={()=>setPinnedOnly(!pinnedOnly)}>{tr("只看置顶", "Pinned only")}</button></div>
+    <div className="stgl-count" aria-live="polite">{rows.length} {tr("个会话", rows.length === 1 ? "session" : "sessions")}{query?tr(' · 搜索结果', " · Search results"):''}<span>{tr("置顶优先 · 最近活跃", "Pinned first · Recent activity")}</span></div>
     {archiveState.error && <div role="alert" className="stgl-notice stgl-notice-error">{archiveState.error}</div>}
     {archiveState.status && !archiveState.error && <div role="status" className="stgl-notice">{archiveState.status}</div>}
-    {rows.length?<div className="stgl-grid">{rows.map(row=><SessionCard key={row.id} row={row} update={update} open={open} showPath={targetId==='*'} onArchive={()=>archive.current.ask({id:row.id,label:row.title,workspaceId:ownerOf.get(row.id)})} archiving={archiveState.busy}/>)}</div>:<div className="stgl-empty"><BookIcon size={28}/><h2>{query||stageFilter!=='all'||pinnedOnly?'没有符合条件的会话':items.length?'开始一段新的学习':'先添加学习工作区'}</h2><p>{query||stageFilter!=='all'||pinnedOnly?'试试其他关键词，或调整上方筛选。':items.length?'在这个工作区新建会话，记录课程中的问题和想法。':'在 DSH 左侧添加你的学习文件夹，再回到这里。'}</p>{workspace&&!query&&stageFilter==='all'&&!pinnedOnly&&<button disabled={busy} onClick={create}>＋ 新学习会话</button>}</div>}
-    <section className="stgl-archived" aria-label="已移出的会话">
-      <button className="stgl-archived-toggle" aria-expanded={showArchived} onClick={()=>setShowArchived(!showArchived)}>已移出{archivedRows.length?`（${archivedRows.length}）`:''}<span>移出的对话仍保留，可在这里恢复；本机 DSH 没有永久删除接口。</span></button>
-      {showArchived&&(!archivedRows.length?<p className="stgl-archived-empty" role="status">没有已移出的对话。移出后可在这里恢复。</p>:<ul className="stgl-archived-list">{archivedRows.map(row=><li key={row.id}><span title={row.title}>{row.title}</span><button disabled={archiveState.busy} onClick={()=>{void archive.current.restore({id:row.id,label:row.title,workspaceId:ownerOf.get(row.id)});}}>恢复</button></li>)}</ul>)}
+    {rows.length?<div className="stgl-grid">{rows.map(row=><SessionCard key={row.id} row={row} update={update} open={open} showPath={targetId==='*'} onArchive={()=>archive.current.ask({id:row.id,label:row.title,workspaceId:ownerOf.get(row.id)})} archiving={archiveState.busy}/>)}</div>:<div className="stgl-empty"><BookIcon size={28}/><h2>{query||stageFilter!=='all'||pinnedOnly?tr('没有符合条件的会话', "No matching sessions"):items.length?tr('开始一段新的学习', "Start learning"):tr('先添加学习工作区', "Add a learning space")}</h2><p>{query||stageFilter!=='all'||pinnedOnly?tr('试试其他关键词，或调整上方筛选。', "Try another search or change the filters."):items.length?tr('在这个工作区新建会话，记录课程中的问题和想法。', "Start a session here to keep your course questions and ideas together."):tr('在 DSH 左侧添加你的学习文件夹，再回到这里。', "Add your learning folder in the DSH sidebar, then come back here.")}</p>{workspace&&!query&&stageFilter==='all'&&!pinnedOnly&&<button disabled={busy} onClick={create}>{tr("＋ 新学习会话", "＋ New session")}</button>}</div>}
+    <section className="stgl-archived" aria-label={tr("已移出的会话", "Archived sessions")}>
+      <button className="stgl-archived-toggle" aria-expanded={showArchived} onClick={()=>setShowArchived(!showArchived)}>{tr("已移出", "Archived")}{archivedRows.length?`（${archivedRows.length}）`:''}<span>{tr("移出的对话仍保留，可在这里恢复；本机 DSH 没有永久删除接口。", "Restore archived sessions here. This DSH version keeps the original conversations.")}</span></button>
+      {showArchived&&(!archivedRows.length?<p className="stgl-archived-empty" role="status">{tr("没有已移出的对话。移出后可在这里恢复。", "No archived sessions. You can restore them here after archiving.")}</p>:<ul className="stgl-archived-list">{archivedRows.map(row=><li key={row.id}><span title={row.title}>{row.title}</span><button disabled={archiveState.busy} onClick={()=>{void archive.current.restore({id:row.id,label:row.title,workspaceId:ownerOf.get(row.id)});}}>{tr("恢复", "Restore")}</button></li>)}</ul>)}
     </section>
-    <p className="stgl-note">课程和阶段仅用于个人整理，不修改学习档案。</p>
+    <p className="stgl-note">{tr("课程和阶段仅用于个人整理，不修改学习档案。", "Course and status labels are for organization only. They leave your learning profile unchanged.")}</p>
   </div>
   {archiveState.request && <ArchiveConfirm request={archiveState.request} busy={archiveState.busy} error={archiveState.error} onCancel={()=>archive.current.cancel()} onConfirm={()=>{void archive.current.confirm();}}/>}
   </section>;
 }
-export const inject = ['slots','sessions','workspaces','uiWorkspace','layout','remote','uiSession','conversation'];
+export const inject = ['locale','slots','sessions','workspaces','uiWorkspace','layout','remote','uiSession','conversation'];
 export function apply(ctx) {
+  ctx.effect(() => bindLanguage(ctx.locale), 'stg-learning: language');
   const handoff = applyNative(ctx,{renderDocumentEditor:props=><RichEditor {...props}/>,onManageSessions:()=>ctx.layout.selectPanel('stg-learning-sessions')});
   ctx.effect(() => { const style=document.createElement('style');style.dataset.plugin='dsh-stg';style.textContent=tokensCSS+motionCSS+css+archiveConfirmCSS;document.head.append(style);return()=>style.remove(); },'stg-learning: scoped styles');
   const services={api:createWorkbenchApi(),sessions:ctx.sessions,workspaces:ctx.workspaces,uiWorkspace:ctx.uiWorkspace,layout:ctx.layout,remote:ctx.remote,archive:handoff.archive,restore:handoff.restore};

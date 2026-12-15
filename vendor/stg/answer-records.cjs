@@ -29,9 +29,8 @@ const MarkdownIt = require('markdown-it');
 const md = new MarkdownIt({ html: true });
 
 // 轮次词表：与 lib/stg.cjs parseQuestions 完全一致。
-const ROUND_PATTERN = /第[一二三四五六七八九十\d]+轮|费曼(?:诊断)?轮|摸底轮/;
+const { ROUND: ROUND_PATTERN, TAIL: TAIL_PATTERN, FEEDBACK } = require('./structure.cjs');
 // 文档尾部导师栏目：parseQuestions 遇到这些标题就停止收集题目。
-const TAIL_PATTERN = /最终复评|正确答案/;
 // 导师评估/反馈类标题：即使与轮次标题同级，也必须留在本轮区块内（不另开区块）。
 // 词表对齐 lib/stg.cjs parseQuestions 的 /评估|解析|复评/（它把这些标题视作导师栏目、不再收题），
 // 并补上常见的导师反馈措辞。注意顺序：轮次标题先判定，TAIL 标题（最终复评/正确答案）最先判定，
@@ -45,11 +44,11 @@ const ATX_TITLE = /^ {0,3}#{1,6}(?:\s|$)/;
 // 字面标记：只统计原文里真的出现了几次，用于 UI 徽标，不做任何推断。
 const MARKER_PATTERNS = {
   // lib/stg.cjs appendAnswers 追加的格式：**学生作答 · 2025/1/1 12:00:00**
-  studentAnswer: /\*\*\s*学生作答/,
+  studentAnswer: /\*\*\s*(?:学生作答|Student answer\s*·)/i,
   // parseQuestions 识别的既有回答标记：**我的回答** / **你的回答** / **学生回答** / **回答**
-  originalAnswer: /\*\*\s*(?:我的|你的|学生)?回答/,
-  finalReview: /最终复评/,
-  answerKey: /正确答案/,
+  originalAnswer: /\*\*\s*(?:(?:我的|你的|学生)?回答|(?:My|Your) answer)/i,
+  finalReview: /最终复评|Final Re-?assessment/i,
+  answerKey: /正确答案|Correct Answers?|Answer Key/i,
 };
 
 /** 每行行首在 source 中的 UTF-16 下标；starts[line] 即该行起点。 */
@@ -60,7 +59,7 @@ function lineStarts(source) {
 }
 
 function countMatches(text, pattern) {
-  const found = text.match(new RegExp(pattern.source, 'g'));
+  const found = text.match(new RegExp(pattern.source, pattern.flags + 'g'));
   return found ? found.length : 0;
 }
 
@@ -95,7 +94,7 @@ function collectHeadings(source, tokens, starts) {
       rawTitle: rawLine,
       round: round ? round[0] : null,
       tail: TAIL_PATTERN.test(label),
-      mentor: MENTOR_PATTERN.test(label),
+      mentor: MENTOR_PATTERN.test(label) || FEEDBACK.test(label),
     });
   }
   return headings;
@@ -257,8 +256,8 @@ function analyzeAnswerRecords(source) {
     // 未被轮次/导师栏目覆盖的原文（含文件头）；没有轮次时它就是完整正文。
     preamble: { title: preamble?.title ?? '', content: preamble?.content ?? '', start: preamble?.start ?? 0, end: preamble?.end ?? 0 },
     // 文档尾部导师栏目原文快捷入口，供 UI 直接渲染，不改一个字。
-    finalReview: pick(/最终复评/),
-    answerKey: pick(/正确答案/),
+    finalReview: pick(MARKER_PATTERNS.finalReview),
+    answerKey: pick(MARKER_PATTERNS.answerKey),
     // 顺序铺满整篇文档的完整区块表（含 preamble / section），便于 UI 做完整时间线。
     blocks: blocks.map(block => ({ kind: block.kind, title: block.title, content: block.content, start: block.start, end: block.end })),
     hasRounds: rounds.length > 0,

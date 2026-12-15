@@ -1,3 +1,4 @@
+import { isEnglish } from './i18n.js';
 /**
  * Fast, deterministic declarative diagram-to-SVG compiler for STG learning visuals.
  *
@@ -674,7 +675,7 @@ function normGroup(raw, index) {
     return label ? { id: label, label, nodes: [] } : null;
   }
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
-  const label = pickStr(raw, ['label', 'name', 'title', 'text', 'heading']) || textOf(raw.id) || `分组 ${index + 1}`;
+  const label = pickStr(raw, ['label', 'name', 'title', 'text', 'heading']) || textOf(raw.id) || (isEnglish() ? `Group ${index + 1}` : `分组 ${index + 1}`);
   const nodes = listOf(firstValue(raw, ['nodes', 'items', 'children', 'members', 'elements', 'concepts', 'list', 'values']))
     .map(normNode).filter(Boolean).slice(0, 6).map(splitLongLabel);
   const group = { id: textOf(raw.id) || label, label, nodes };

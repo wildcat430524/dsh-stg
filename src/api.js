@@ -1,3 +1,6 @@
+import { isEnglish } from './i18n.js';
+import { englishApiError } from './api-errors.js';
+
 // Connection's browser/Electron carriers resolve document-relative routes.
 // This also preserves a reverse-proxy mount prefix.
 const BASE = 'api/stg-learning';
@@ -5,7 +8,7 @@ const METHODS = { workspace: ['GET', '/workspace'], read: ['GET', '/document'], 
 Object.assign(METHODS, { library: ['GET', '/learning'], createLearning: ['POST', '/learning/create'], importLearning: ['POST', '/learning/import'] });
 
 export class WorkbenchApiError extends Error {
-  constructor(error, status) { super(error?.message || '学习工作台暂时不可用。'); this.name = 'WorkbenchApiError'; this.code = error?.code || 'TRANSPORT_ERROR'; this.status = status; this.details = error?.details; }
+  constructor(error, status) { super(isEnglish() ? englishApiError(error) : error?.message || '学习工作台暂时不可用。'); this.name = 'WorkbenchApiError'; this.code = error?.code || 'TRANSPORT_ERROR'; this.status = status; this.details = error?.details; }
 }
 
 /** Uses the shell's fetch carrier (including Electron IPC); carries no credentials. */
@@ -13,6 +16,7 @@ export function createWorkbenchApi({ fetch: carrier = (...args) => globalThis.__
   const api = {};
   for (const [operation, [method, path]] of Object.entries(METHODS)) {
     api[operation] = async (input = {}, { signal } = {}) => {
+      if (operation === 'createLearning' && isEnglish()) input = { ...input, language: 'en' };
       const query = method === 'GET' ? `?${new URLSearchParams(Object.entries(input).filter(([, value]) => value !== undefined && value !== null)).toString()}` : '';
       let response;
       try { response = await carrier(`${base}${path}${query}`, { method, credentials: 'same-origin', cache: 'no-store', signal, ...(method === 'GET' ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(input) }) }); }

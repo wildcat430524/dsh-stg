@@ -1,3 +1,4 @@
+import { tr, isEnglish } from '../i18n.js';
 import DOMPurify from 'dompurify';
 import { sanitizeVisualSvg } from '../svg-sanitize.js';
 import { ensureTeachingVisualsStyle, visualBookmarkPayload } from './TeachingVisuals.jsx';
@@ -21,9 +22,9 @@ const ICON_SVG = {
 };
 
 const RETELL_BADGE = {
-  exact: { label: '全部讲对', tone: 'ok' },
-  'right-with-gap': { label: '思路对 · 补齐缺口', tone: 'warn' },
-  misconception: { label: '已标出误区与修正', tone: 'danger' },
+  exact: { get label() { return tr('全部讲对', "All correct"); }, tone: 'ok' },
+  'right-with-gap': { get label() { return tr('思路对 · 补齐缺口', "On track · Fill in the gaps"); }, tone: 'warn' },
+  misconception: { get label() { return tr('已标出误区与修正', "Mistakes and corrections marked"); }, tone: 'danger' },
 };
 
 function stepZoomLevel(current, delta) {
@@ -45,16 +46,16 @@ function buildStage(doc, svgRaw, prefix, alt, {
   const stage = doc.createElement('div');
   stage.className = `stgv-stage${compact ? ' stgv-stage-compact' : ''}${expanded ? ' stgv-stage-expanded' : ''}${onZoom ? ' stgv-stage-zoomable' : ''}`;
   stage.setAttribute('role', 'img');
-  stage.setAttribute('aria-label', alt || '教学示意图');
+  stage.setAttribute('aria-label', alt || tr('教学示意图', "Lesson diagram"));
   if (onZoom) {
-    stage.title = '双击放大细看';
+    stage.title = tr('双击放大细看', "Double-click to zoom");
     stage.addEventListener('dblclick', onZoom);
   }
   const clean = sanitizeVisualSvg(svgRaw, `${prefix}-`, DOMPurify);
   if (!clean) {
     const p = doc.createElement('p');
     p.className = 'stgt-diagram-fallback';
-    p.textContent = '图示未能通过安全校验，正文说明不受影响。';
+    p.textContent = tr('图示未能通过安全校验，正文说明不受影响。', "Diagram unavailable after validation. You can still read the explanation.");
     stage.append(p);
     return stage;
   }
@@ -91,26 +92,26 @@ function openVisualLightbox(doc, data, { initialStep = 0, onStepSync = null } = 
   const zoomGroup = doc.createElement('div');
   zoomGroup.className = 'stgv-zoom-controls';
   zoomGroup.setAttribute('role', 'group');
-  zoomGroup.setAttribute('aria-label', '缩放图解');
+  zoomGroup.setAttribute('aria-label', tr('缩放图解', "Diagram zoom"));
 
   const zoomOut = doc.createElement('button');
   zoomOut.type = 'button';
   zoomOut.className = 'stgv-zoom-btn';
-  zoomOut.setAttribute('aria-label', '缩小图解');
-  zoomOut.title = '缩小 (-)';
+  zoomOut.setAttribute('aria-label', tr('缩小图解', "Zoom out"));
+  zoomOut.title = tr('缩小 (-)', "Zoom out (-)");
   zoomOut.textContent = '−';
 
   const zoomReadout = doc.createElement('button');
   zoomReadout.type = 'button';
   zoomReadout.className = 'stgv-zoom-readout';
-  zoomReadout.title = '点击恢复适应窗口 (0)';
+  zoomReadout.title = tr('点击恢复适应窗口 (0)', "Fit to window (0)");
   zoomReadout.textContent = '100%';
 
   const zoomIn = doc.createElement('button');
   zoomIn.type = 'button';
   zoomIn.className = 'stgv-zoom-btn';
-  zoomIn.setAttribute('aria-label', '放大图解');
-  zoomIn.title = '放大 (+)';
+  zoomIn.setAttribute('aria-label', tr('放大图解', "Zoom in"));
+  zoomIn.title = tr('放大 (+)', "Zoom in (+)");
   zoomIn.textContent = '+';
 
   const paintZoom = nextZoom => {
@@ -131,7 +132,7 @@ function openVisualLightbox(doc, data, { initialStep = 0, onStepSync = null } = 
   const closeBtn = doc.createElement('button');
   closeBtn.type = 'button';
   closeBtn.className = 'stgv-lightbox-close';
-  closeBtn.setAttribute('aria-label', '关闭大图');
+  closeBtn.setAttribute('aria-label', tr('关闭大图', "Close viewer"));
   closeBtn.innerHTML = ICON_SVG.close;
   closeBtn.addEventListener('click', () => dialog.close());
 
@@ -175,11 +176,11 @@ function openVisualLightbox(doc, data, { initialStep = 0, onStepSync = null } = 
 
     const nav = doc.createElement('nav');
     nav.className = 'stgv-stepper';
-    nav.setAttribute('aria-label', '步骤控制');
+    nav.setAttribute('aria-label', tr('步骤控制', "Step controls"));
     const prev = doc.createElement('button');
     prev.type = 'button';
     prev.className = 'stgv-step-btn';
-    prev.textContent = '上一步';
+    prev.textContent = tr('上一步', "Previous");
     const dots = doc.createElement('div');
     dots.className = 'stgv-dots';
     dots.setAttribute('role', 'tablist');
@@ -188,8 +189,8 @@ function openVisualLightbox(doc, data, { initialStep = 0, onStepSync = null } = 
       d.type = 'button';
       d.className = 'stgv-dot';
       d.setAttribute('role', 'tab');
-      d.title = s.label || s.say || `第 ${i + 1} 步`;
-      d.setAttribute('aria-label', `第 ${i + 1} 步${s.label ? `：${s.label}` : ''}`);
+      d.title = s.label || s.say || (isEnglish() ? `Step ${i + 1}` : `第 ${i + 1} 步`);
+      d.setAttribute('aria-label', (isEnglish() ? `Step ${i + 1}${s.label ? `：${s.label}` : ''}` : `第 ${i + 1} 步${s.label ? `：${s.label}` : ''}`));
       d.addEventListener('click', () => { idx = i; sync(); });
       dots.append(d);
       return d;
@@ -216,7 +217,7 @@ function openVisualLightbox(doc, data, { initialStep = 0, onStepSync = null } = 
       prev.disabled = idx <= 0;
       const isLast = idx >= total - 1;
       next.className = isLast ? 'stgv-step-btn stgv-step-replay' : 'stgv-step-btn stgv-step-next';
-      next.innerHTML = isLast ? `${ICON_SVG.replay}<span>重看</span>` : '下一步';
+      next.innerHTML = isLast ? (isEnglish() ? `${ICON_SVG.replay}<span>Replay</span>` : `${ICON_SVG.replay}<span>重看</span>`) : tr('下一步', "Next");
       dotEls.forEach((d, i) => d.setAttribute('aria-selected', String(i === idx)));
       takeawayEl?.classList.toggle('stgv-takeaway-lit', isLast);
       onStepSync?.(idx);
@@ -246,8 +247,8 @@ function openVisualLightbox(doc, data, { initialStep = 0, onStepSync = null } = 
     const grid = doc.createElement('div');
     grid.className = `stgv-retell-grid${data.corrected ? ' stgv-retell-pair' : ''}`;
     for (const [key, cls, dotCls, fallback, sub] of [
-      ['yours', 'stgv-retell-yours', 'stgv-dot-danger', '你讲的模型', '按原话还原'],
-      ['corrected', 'stgv-retell-corrected', 'stgv-dot-ok', '修正后的模型', '同结构修正'],
+      ['yours', 'stgv-retell-yours', 'stgv-dot-danger', tr('你讲的模型', "Your model"), tr('按原话还原', "Your explanation")],
+      ['corrected', 'stgv-retell-corrected', 'stgv-dot-ok', tr('修正后的模型', "Corrected model"), tr('同结构修正', "Corrected version")],
     ]) {
       const panel = data[key];
       if (!panel?.svg) continue;
@@ -277,7 +278,7 @@ function openVisualLightbox(doc, data, { initialStep = 0, onStepSync = null } = 
     takeawayEl.className = `stgv-takeaway${data.type !== 'walkthrough' || initialStep >= (data.steps?.length || 1) - 1 ? ' stgv-takeaway-lit' : ''}`;
     const tag = doc.createElement('span');
     tag.className = 'stgv-takeaway-tag';
-    tag.textContent = data.type === 'retell' ? '记住这句' : '推一步';
+    tag.textContent = data.type === 'retell' ? tr('记住这句', "Remember this") : tr('推一步', "Next step");
     const txt = doc.createElement('span');
     txt.textContent = data.takeaway;
     takeawayEl.append(tag, txt);
@@ -364,8 +365,8 @@ export function mountDocumentVisuals(host, visuals, { docPath = '', onBookmark =
     } else if (data.type === 'fallback') {
       const pill = doc.createElement('span');
       pill.className = 'stgv-pill stgv-pill-muted';
-      pill.title = '这张图没能画出来，先按文字列出要点';
-      pill.textContent = '文字版';
+      pill.title = tr('这张图没能画出来，先按文字列出要点', "Here are the main points in text while the diagram is unavailable");
+      pill.textContent = tr('文字版', "Text view");
       titleRow.append(pill);
     }
 
@@ -390,8 +391,8 @@ export function mountDocumentVisuals(host, visuals, { docPath = '', onBookmark =
       const zoomBtn = doc.createElement('button');
       zoomBtn.type = 'button';
       zoomBtn.className = 'stgv-action-btn';
-      zoomBtn.title = '放大细看';
-      zoomBtn.innerHTML = `${ICON_SVG.zoom}<span>放大</span>`;
+      zoomBtn.title = tr('放大细看', "View larger");
+      zoomBtn.innerHTML = (isEnglish() ? `${ICON_SVG.zoom}<span>Zoom</span>` : `${ICON_SVG.zoom}<span>放大</span>`);
       zoomBtn.addEventListener('click', openZoom);
       actions.append(zoomBtn);
     }
@@ -405,8 +406,8 @@ export function mountDocumentVisuals(host, visuals, { docPath = '', onBookmark =
       btn.className = 'stgv-bookmark';
       const paint = (errorText = '') => {
         btn.setAttribute('aria-pressed', String(saved));
-        btn.title = errorText || (saved ? '已收进思维模型（点击取消）' : '收进思维模型');
-        btn.innerHTML = `${saved ? ICON_SVG.bookmarked : ICON_SVG.bookmark}<span>${saved ? '已收藏' : '收藏'}</span>`;
+        btn.title = errorText || (saved ? tr('已收进思维模型（点击取消）', "Saved to mental models (click to remove)") : tr('收进思维模型', "Save model"));
+        btn.innerHTML = `${saved ? ICON_SVG.bookmarked : ICON_SVG.bookmark}<span>${saved ? tr('已收藏', "Saved") : tr('收藏', "Save")}</span>`;
       };
       paint();
       btn.addEventListener('click', async () => {
@@ -422,7 +423,7 @@ export function mountDocumentVisuals(host, visuals, { docPath = '', onBookmark =
           }
           paint();
         } catch (err) {
-          paint(err?.message || '收藏失败，请重试');
+          paint(err?.message || tr('收藏失败，请重试', "Couldn’t save. Try again."));
         } finally { btn.disabled = false; }
       });
       actions.append(btn);
@@ -454,11 +455,11 @@ export function mountDocumentVisuals(host, visuals, { docPath = '', onBookmark =
 
       const nav = doc.createElement('nav');
       nav.className = 'stgv-stepper';
-      nav.setAttribute('aria-label', '步骤控制');
+      nav.setAttribute('aria-label', tr('步骤控制', "Step controls"));
       const prev = doc.createElement('button');
       prev.type = 'button';
       prev.className = 'stgv-step-btn';
-      prev.textContent = '上一步';
+      prev.textContent = tr('上一步', "Previous");
       const dots = doc.createElement('div');
       dots.className = 'stgv-dots';
       dots.setAttribute('role', 'tablist');
@@ -467,8 +468,8 @@ export function mountDocumentVisuals(host, visuals, { docPath = '', onBookmark =
         d.type = 'button';
         d.className = 'stgv-dot';
         d.setAttribute('role', 'tab');
-        d.title = s.label || s.say || `第 ${i + 1} 步`;
-        d.setAttribute('aria-label', `第 ${i + 1} 步${s.label ? `：${s.label}` : ''}`);
+        d.title = s.label || s.say || (isEnglish() ? `Step ${i + 1}` : `第 ${i + 1} 步`);
+        d.setAttribute('aria-label', (isEnglish() ? `Step ${i + 1}${s.label ? `：${s.label}` : ''}` : `第 ${i + 1} 步${s.label ? `：${s.label}` : ''}`));
         d.addEventListener('click', () => { currentStep = i; sync(); });
         dots.append(d);
         return d;
@@ -494,7 +495,7 @@ export function mountDocumentVisuals(host, visuals, { docPath = '', onBookmark =
         prev.disabled = currentStep <= 0;
         const isLast = currentStep >= total - 1;
         next.className = isLast ? 'stgv-step-btn stgv-step-replay' : 'stgv-step-btn stgv-step-next';
-        next.innerHTML = isLast ? `${ICON_SVG.replay}<span>重看</span>` : '下一步';
+        next.innerHTML = isLast ? (isEnglish() ? `${ICON_SVG.replay}<span>Replay</span>` : `${ICON_SVG.replay}<span>重看</span>`) : tr('下一步', "Next");
         dotEls.forEach((d, i) => d.setAttribute('aria-selected', String(i === currentStep)));
         takeawayEl?.classList.toggle('stgv-takeaway-lit', isLast);
       };
@@ -514,7 +515,7 @@ export function mountDocumentVisuals(host, visuals, { docPath = '', onBookmark =
       if (Array.isArray(data.highlights) && data.highlights.length) {
         const ul = doc.createElement('ul');
         ul.className = 'stgv-highlights';
-        ul.setAttribute('aria-label', '复述对照要点');
+        ul.setAttribute('aria-label', tr('复述对照要点', "Recall highlights"));
         for (const line of data.highlights) {
           const li = doc.createElement('li');
           li.textContent = line;
@@ -525,8 +526,8 @@ export function mountDocumentVisuals(host, visuals, { docPath = '', onBookmark =
       const grid = doc.createElement('div');
       grid.className = `stgv-retell-grid${data.corrected ? ' stgv-retell-pair' : ''}`;
       for (const [key, cls, dotCls, fallback, sub] of [
-        ['yours', 'stgv-retell-yours', 'stgv-dot-danger', '你讲的模型', '按原话还原'],
-        ['corrected', 'stgv-retell-corrected', 'stgv-dot-ok', '修正后的模型', '同结构修正'],
+        ['yours', 'stgv-retell-yours', 'stgv-dot-danger', tr('你讲的模型', "Your model"), tr('按原话还原', "Your explanation")],
+        ['corrected', 'stgv-retell-corrected', 'stgv-dot-ok', tr('修正后的模型', "Corrected model"), tr('同结构修正', "Corrected version")],
       ]) {
         const panel = data[key];
         if (!panel?.svg) continue;
@@ -557,7 +558,7 @@ export function mountDocumentVisuals(host, visuals, { docPath = '', onBookmark =
       const aspectTh = doc.createElement('th');
       aspectTh.scope = 'col';
       aspectTh.className = 'stgv-cmp-aspect';
-      aspectTh.textContent = data.aspectHeader || '维度';
+      aspectTh.textContent = data.aspectHeader || tr('维度', "Dimension");
       headTr.append(aspectTh);
       for (const col of data.columns) {
         const th = doc.createElement('th');
@@ -611,7 +612,7 @@ export function mountDocumentVisuals(host, visuals, { docPath = '', onBookmark =
       const list = doc.createElement('div');
       list.className = 'stgt-diagram-items';
       list.setAttribute('role', 'group');
-      list.setAttribute('aria-label', '选择查看说明');
+      list.setAttribute('aria-label', tr('选择查看说明', "Select for details"));
 
       const detail = doc.createElement('p');
       detail.className = 'stgt-diagram-detail';
@@ -655,11 +656,11 @@ export function mountDocumentVisuals(host, visuals, { docPath = '', onBookmark =
       if (data.type === 'steps') {
         nav = doc.createElement('nav');
         nav.className = 'stgv-stepper';
-        nav.setAttribute('aria-label', '图解步骤');
+        nav.setAttribute('aria-label', tr('图解步骤', "Diagram steps"));
         prevBtn = doc.createElement('button');
         prevBtn.type = 'button';
         prevBtn.className = 'stgv-step-btn';
-        prevBtn.textContent = '上一步';
+        prevBtn.textContent = tr('上一步', "Previous");
         const dots = doc.createElement('div');
         dots.className = 'stgv-dots';
         dots.setAttribute('role', 'tablist');
@@ -669,7 +670,7 @@ export function mountDocumentVisuals(host, visuals, { docPath = '', onBookmark =
           d.className = 'stgv-dot';
           d.setAttribute('role', 'tab');
           d.title = item.label;
-          d.setAttribute('aria-label', `第 ${i + 1} 步：${item.label}`);
+          d.setAttribute('aria-label', (isEnglish() ? `Step ${i + 1}: ${item.label}` : `第 ${i + 1} 步：${item.label}`));
           d.addEventListener('click', () => { idx = i; paintItems(); });
           dots.append(d);
           return d;
@@ -689,7 +690,7 @@ export function mountDocumentVisuals(host, visuals, { docPath = '', onBookmark =
           prevBtn.disabled = idx <= 0;
           const isLast = idx >= data.items.length - 1;
           nextBtn.className = isLast ? 'stgv-step-btn stgv-step-replay' : 'stgv-step-btn stgv-step-next';
-          nextBtn.innerHTML = isLast ? `${ICON_SVG.replay}<span>重看</span>` : '下一步';
+          nextBtn.innerHTML = isLast ? (isEnglish() ? `${ICON_SVG.replay}<span>Replay</span>` : `${ICON_SVG.replay}<span>重看</span>`) : tr('下一步', "Next");
           dotEls.forEach((d, i) => d.setAttribute('aria-selected', String(i === idx)));
         }
       };
@@ -709,7 +710,7 @@ export function mountDocumentVisuals(host, visuals, { docPath = '', onBookmark =
       takeawayEl.className = `stgv-takeaway${data.type === 'retell' ? ' stgv-takeaway-lit' : ''}`;
       const tag = doc.createElement('span');
       tag.className = 'stgv-takeaway-tag';
-      tag.textContent = data.type === 'retell' ? '记住这句' : '推一步';
+      tag.textContent = data.type === 'retell' ? tr('记住这句', "Remember this") : tr('推一步', "Next step");
       const txt = doc.createElement('span');
       txt.textContent = data.takeaway;
       takeawayEl.append(tag, txt);

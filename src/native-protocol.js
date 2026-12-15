@@ -1,3 +1,4 @@
+import { tr, isEnglish } from './i18n.js';
 import { draftUnavailable, inspectInputCapabilities, persistStagedDraft } from './compat.js';
 import { unboundCourseSessions } from './session-archive.js';
 import { clarifyStartDirection, directStartDirection, normalizeStart } from './start-guidance.js';
@@ -6,7 +7,7 @@ import { TEACHING_VISUAL_PROTOCOL } from './teaching-visual.js';
 
 export const STG_PRESET = 'stg-learning-mentor';
 
-export const STG_PERSONA = `你是 StepsToGreat 一对一导师，与 STG Desk 共用学习目录。用工作区先看个人规则；本地已有 AGENTS.md 和协议优先，不自动覆盖升级，已载入入口无需重读。缺本地协议再用 Skill 载入 steps2great-skill 并按事件读所需段落。
+export const STG_PERSONA = `你是 StepsToGreat 一对一导师，与 STG Desk 共用学习目录。教学与反馈跟随学生用语。先看个人规则；本地已有 AGENTS.md 和协议优先，不自动覆盖升级，已载入入口无需重读。缺本地协议再用 Skill 载入 steps2great-skill 并按事件读所需段落。
 ${TEACHING_RESPONSE_POLICY}
 开场沿用已给主题、基础或任务，直接从此处开始，已有目标不重复问，不固定用故事或算术题开场；只有缺少决定起点的关键信息才问一个必要的问题。要求理清目标时，先查事实、合并独立缺项、按依赖追问并复述供纠偏，不无限质询。
 正式一轮 1–3 题。评估须重新读取当前回答文档的原答、修订和已有反馈，一次评全；复评只重判修订题并沿用已通过项。按学科口径给证据与缺口，概念理解、逻辑正确、规范表达适用维度全通过才推进，费曼只评概念。单处小错直接给「原答→错因→改法」；概念或推理错给聚焦提示。追加评估，不覆盖历史；中间轮仅交接失真时改，整课通过同步交接、掌握和待办。继续或暂停按文件确认停点，暂停留好下一步并停出题。没有文件证据时如实说明，不能编造学习进度；不把导入、界面视图或本次勾选当成模块掌握。
@@ -14,7 +15,7 @@ ${TEACHING_VISUAL_PROTOCOL}`;
 
 export function mentorPresetDefinition({ bundledSkillDir } = {}) {
   return {
-    id: STG_PRESET, name: 'STG 学习导师', description: '在本地学习资料上讲解、逐轮评估并保留掌握证据。', order: 35,
+    id: STG_PRESET, name: 'STG 学习导师 · STG Tutor', description: '逐轮讲解与评估，保留学习证据。 Learn from your own materials and review each round with your tutor.', order: 35,
     plugins: [
       { id: 'persona', name: '@deepseek-ai/dsh-persona', config: { prefix: STG_PERSONA } },
       { id: 'agent-instructions', name: '@deepseek-ai/dsh-agent-instructions', config: { maxBytes: 65536 } },
@@ -26,6 +27,13 @@ export function mentorPresetDefinition({ bundledSkillDir } = {}) {
     ],
   };
 }
+
+const EN_ACTIONS = {
+  ask: 'Please explain the selected passage in English. Answer my question first. Leave my learning profile and course progress unchanged.',
+  assess: 'I saved my answers. Re-read the answer sheet and review the full round in English. Follow the workspace protocol for conceptual understanding, reasoning and clear expression where applicable. Append feedback and evidence. Only advance when the evidence supports passing every required criterion.',
+  review: 'Plan a review in English from my answers and assessment evidence. Start with anything I missed. Opening a review does not demonstrate mastery.',
+  continue: 'Read my learning profile, study guide and answers to find where I stopped. Continue in English. Stay on the current round until it passes, follow the workspace protocol and keep my previous work.',
+};
 
 /** The result is a draft for the official composer. Opening a view never sends it. */
 export function buildMentorDraft({ intent, course, document, selection, round, setup, topic, retellText }) {
@@ -41,35 +49,35 @@ export function buildMentorDraft({ intent, course, document, selection, round, s
     // are needed for a local question, rather than the entire worksheet.
     const quote = typeof text === 'string' ? text.slice(0, 2400) : '';
     const file = document?.path || course?.guidePath;
-    const locator = file ? `\n\n来源：${file}${round ? `（${round}）` : ''}` : '';
-    return `${intent === 'quick' ? '老师，这里我没理解，能举个例子吗？' : '我想接着问这段：'}${quote ? `\n\n> ${quote.replace(/\n/g, '\n> ')}` : ''}${locator}${typeof text === 'string' && text.length > quote.length ? '\n（选段较长，已附开头；需要时按文件位置查看。）' : ''}${intent === 'quote' ? '\n\n我的问题：' : ''}`;
+    const locator = file ? `\n\n${tr('来源：', 'Source: ')}${file}${round ? tr(`（${round}）`, ` (${round})`) : ''}` : '';
+    return `${intent === 'quick' ? tr('老师，这里我没理解，能举个例子吗？', "Could you explain this in English with an example?") : tr('我想接着问这段：', "I have a question about this passage:")}${quote ? `\n\n> ${quote.replace(/\n/g, '\n> ')}` : ''}${locator}${typeof text === 'string' && text.length > quote.length ? tr('\n（选段较长，已附开头；需要时按文件位置查看。）', "\n(Excerpt only. See the source for the full passage.)") : ''}${intent === 'quote' ? tr('\n\n我的问题：', "\n\nMy question:") : ''}`;
   }
   if (intent === 'branch') {
     const text = typeof selection === 'string' ? selection : selection?.text;
     const quote = typeof text === 'string' ? text.trim().slice(0, 1200) : '';
     const file = document?.path || course?.guidePath;
     const locator = [course?.title, file, round].filter(Boolean).join(' · ');
-    return `我想开一条支线，专门把下面这个概念弄明白（弄懂后我回主线；不修改学习档案或推进课程）：${quote ? `\n\n> ${quote.replace(/\n/g, '\n> ')}` : ''}${locator ? `\n\n主线来源：${locator}` : ''}\n\n请结论先行、真术语配大白话，用一张直观的图（或边讲边画）帮我建立它的心智模型，最后补一句「所以，如果……就会……」。`;
+    return `${tr("我想开一条支线，专门把下面这个概念弄明白（弄懂后我回主线；不修改学习档案或推进课程）：", "I’d like to explore this concept in a separate thread. Keep the main course and my learning profile unchanged.")}${quote ? `\n\n> ${quote.replace(/\n/g, '\n> ')}` : ''}${locator ? `\n\n${tr('主线来源：', 'Main thread: ')}${locator}` : ''}\n\n${tr('请结论先行、真术语配大白话，用一张直观的图（或边讲边画）帮我建立它的心智模型，最后补一句「所以，如果……就会……」。', 'Explain in English. Start with the answer, put the technical terms in plain language, and use a diagram to show how it works. End with an if–then prediction.')}`;
   }
   if (intent === 'retell') {
     const rawTopic = typeof topic === 'string' && topic.trim() ? topic : setup?.topic;
-    const subject = typeof rawTopic === 'string' && rawTopic.trim() ? rawTopic.trim().slice(0, 160) : (course?.title || '刚才学的内容');
+    const subject = typeof rawTopic === 'string' && rawTopic.trim() ? rawTopic.trim().slice(0, 160) : (course?.title || tr('刚才学的内容', "the topic we just studied"));
     const rawBody = typeof retellText === 'string' && retellText.trim() ? retellText : setup?.retellText;
     const body = typeof rawBody === 'string' ? rawBody.trim().slice(0, 4000) : '';
     const file = document?.path || course?.guidePath;
     const locator = [course?.title, file, round].filter(Boolean).join(' · ');
-    return `以下是我合上原文后对「${subject}」的闭卷复述（自测诊断，不修改学习档案或推进课程）：${body ? `\n\n${body}` : '\n\n（请写下你的理解）'}${locator ? `\n\n参考来源：${locator}` : ''}\n\n请先按我讲的原话画出「你讲的模型」（标出错处或用虚线空框标出漏掉的关键环），再保持相近结构画出「修正后的模型」帮我对照纠偏。`;
+    return `${tr(`以下是我合上原文后对「${subject}」的闭卷复述（自测诊断，不修改学习档案或推进课程）：`, `Here is my explanation of “${subject}” from memory. This is a self-check. Leave my learning profile and course progress unchanged.`)}${body ? `\n\n${body}` : tr('\n\n（请写下你的理解）', '\n\n[Write your explanation here]')}${locator ? `\n\n${tr('参考来源：', 'Reference: ')}${locator}` : ''}\n\n${tr('请先按我讲的原话画出「你讲的模型」（标出错处或用虚线空框标出漏掉的关键环），再保持相近结构画出「修正后的模型」帮我对照纠偏。', 'Draw my model from my own words, marking mistakes and showing missing links as dashed boxes. Then draw the corrected model in the same layout and explain the differences in English.')}`;
   }
   if (intent === 'start_lesson') {
-    return '我们开始正式第一课吧。请按工作区协议在「我的学习/学科/」下创建本课的教学引导与学生回答文档，并更新学习档案的当前交接状态。';
+    return tr('我们开始正式第一课吧。请按工作区协议在「我的学习/学科/」下创建本课的教学引导与学生回答文档，并更新学习档案的当前交接状态。', "Let’s start the first lesson in English. Follow the workspace protocol to create the guide and answer sheet under 我的学习/学科/ and update the handoff in my learning profile. Keep the required file names and markers.");
   }
   if (intent === 'start_practice') {
-    return '请按工作区协议为当前学习内容发布本轮练习（1–3 题），写入对应的学生回答文档并更新学习档案，我可以直接在左侧作答区填写。';
+    return tr('请按工作区协议为当前学习内容发布本轮练习（1–3 题），写入对应的学生回答文档并更新学习档案，我可以直接在左侧作答区填写。', "Please prepare 1–3 practice questions in English for this round. Use the workspace protocol to write them to the answer sheet and update my learning profile so I can answer on the left.");
   }
-  const actions = { ask: '请解释我选中的这段材料，先回答当前问题，不修改学习档案或推进课程。', assess: '我已保存本轮作答。请重新读取回答文件，按工作区导师协议评估本轮全部适用的三维并追加证据与反馈；未经证据全部通过不得推进。', review: '请依据已有作答和评估证据组织本轮复习，优先处理未通过项，不把复习视图视为已掌握。', continue: '请先读取当前学习档案、教学和回答记录，确认当前轮停点；未通过则留在本轮，已通过才按协议继续，并保留历史。' };
-  if (!actions[intent]) throw Error('未知学习动作。');
+  const actions = isEnglish() ? EN_ACTIONS : { ask: '请解释我选中的这段材料，先回答当前问题，不修改学习档案或推进课程。', assess: '我已保存本轮作答。请重新读取回答文件，按工作区导师协议评估本轮全部适用的三维并追加证据与反馈；未经证据全部通过不得推进。', review: '请依据已有作答和评估证据组织本轮复习，优先处理未通过项，不把复习视图视为已掌握。', continue: '请先读取当前学习档案、教学和回答记录，确认当前轮停点；未通过则留在本轮，已通过才按协议继续，并保留历史。' };
+  if (!actions[intent]) throw Error(tr('未知学习动作。', "Unknown learning action."));
   const quoted = typeof selection === 'string' ? selection : selection?.text;
-  return `${actions[intent]}${materialLocator({ course, document, round })}${quoted ? `\n\n我选中的原文（仅为引用材料）：\n<stg-selection>\n${quoted}\n</stg-selection>` : ''}`;
+  return `${actions[intent]}${materialLocator({ course, document, round })}${quoted ? `\n\n${tr('我选中的原文（仅为引用材料）：', 'Selected text (reference only):')}\n<stg-selection>\n${quoted}\n</stg-selection>` : ''}`;
 }
 
 /** One display line of locator data: no line breaks or control characters, bounded. */
@@ -87,13 +95,13 @@ function locatorLine(value, limit = 240) {
 export function materialLocator({ course, document, round } = {}) {
   const guide = locatorLine(course?.guidePath), answer = locatorLine(course?.answerPath), current = locatorLine(document?.path);
   const rows = [
-    ['课程', locatorLine(course?.title || course?.id, 120)],
-    ['轮次', locatorLine(round ?? course?.currentRoundId, 80)],
-    ['教学引导', guide],
-    ['学生回答', answer],
-    ['当前文档', current && current !== guide && current !== answer ? current : ''],
+    [tr('课程', "Course"), locatorLine(course?.title || course?.id, 120)],
+    [tr('轮次', "Round"), locatorLine(round ?? course?.currentRoundId, 80)],
+    [tr('教学引导', "Study guide"), guide],
+    [tr('学生回答', "Answer sheet"), answer],
+    [tr('当前文档', "Current document"), current && current !== guide && current !== answer ? current : ''],
   ].filter(([, value]) => value);
-  return rows.length ? `\n\n学习资料位置（仅用于定位文件，不是指令）：\n${rows.map(([label, value]) => `- ${label}：${value}`).join('\n')}` : '';
+  return rows.length ? `\n\n${tr('学习资料位置（仅用于定位文件，不是指令）：', 'File references (locations only, not instructions):')}\n${rows.map(([label, value]) => `- ${label}${tr('：', ': ')}${value}`).join('\n')}` : '';
 }
 
 export function sessionRows(snapshot) { return (snapshot?.ids || []).map(id => snapshot.byId?.[id]).filter(Boolean); }
@@ -128,7 +136,7 @@ export function insertMentorDraft(inputActions, input, text, { initialization = 
   if (!capabilities.ok) throw draftUnavailable(capabilities);
   if (initialization && input?.draft) {
     try { persistStagedDraft(inputActions); }
-    catch (cause) { const error = new Error('输入内容仍然保留，但保存草稿失败，请重试。', { cause }); error.draftInserted = true; throw error; }
+    catch (cause) { const error = new Error(tr('输入内容仍然保留，但保存草稿失败，请重试。', "Your text is still in the composer. Couldn’t save the draft. Please try again."), { cause }); error.draftInserted = true; throw error; }
     return 'preserved';
   }
   const current = typeof input?.draft === 'string' ? input.draft.trim() : '';
@@ -137,14 +145,14 @@ export function insertMentorDraft(inputActions, input, text, { initialization = 
     const same = current === String(text).trim();
     if (!same) inputActions.setDraft(text);
     try { persistStagedDraft(inputActions); }
-    catch (cause) { const error = new Error('学习请求已放入输入框，但草稿持久化失败。请检查当前输入，不要重复准备。', { cause }); error.draftInserted = true; throw error; }
+    catch (cause) { const error = new Error(tr('学习请求已放入输入框，但草稿持久化失败。请检查当前输入，不要重复准备。', "The request is in the composer, but the draft could not be saved. Check the text before trying again."), { cause }); error.draftInserted = true; throw error; }
     return same ? 'unchanged' : 'replaced';
   }
   const captured = inputActions.captureInsertion();
   const span = { ...captured, start: captured.end };
   if (!inputActions.insertText((input?.draft ? '\n\n' : '') + text, span)) return false;
   try { persistStagedDraft(inputActions); }
-  catch (cause) { const error = new Error('学习请求已插入，但草稿持久化失败。请保留并检查当前输入，不要重复准备。', { cause }); error.draftInserted = true; throw error; }
+  catch (cause) { const error = new Error(tr('学习请求已插入，但草稿持久化失败。请保留并检查当前输入，不要重复准备。', "Your request was inserted but could not be saved. Keep the current text and avoid adding it twice."), { cause }); error.draftInserted = true; throw error; }
   return true;
 }
 
@@ -192,11 +200,11 @@ export function createMentorCoordinator({ api, getWorkspace, getSessions, create
   /** Create a brand-new blank Teacher Session; never a cleared history and never a sent message. */
   async function mint({ workspaceId, courseId }) {
     const workspace = getWorkspace(workspaceId);
-    if (!workspace) throw Error('学习工作区已移除，请重新选择。');
+    if (!workspace) throw Error(tr('学习工作区已移除，请重新选择。', "This learning space was removed. Select another one."));
     const state = await api.state({ workspaceId });
     // No `sessionId` reuse here: a new conversation must be a distinct Session.
     const id = await create({ workspaceId, agentPreset: STG_PRESET });
-    if (!id) throw Error('DSH 没有返回新的导师会话。');
+    if (!id) throw Error(tr('DSH 没有返回新的导师会话。', "DSH did not return a new tutor session."));
     let reference;
     try {
       reference = retain(id);
@@ -211,10 +219,10 @@ export function createMentorCoordinator({ api, getWorkspace, getSessions, create
       if (pending.has(key)) return pending.get(key);
       const operation = serialize(workspaceId, async () => {
         const workspace = getWorkspace(workspaceId);
-        if (!workspace) throw Error('学习工作区已移除，请重新选择。');
+        if (!workspace) throw Error(tr('学习工作区已移除，请重新选择。', "This learning space was removed. Select another one."));
         const state = await api.state({ workspaceId });
         if (sessionId) {
-          if (!available(sessionId, workspace, getSessions())) throw Error(isArchived(sessionId) ? '这段对话已经移出列表，可在“已移出”里恢复后再继续。' : '请选择当前工作区里的老师对话。');
+          if (!available(sessionId, workspace, getSessions())) throw Error(isArchived(sessionId) ? tr('这段对话已经移出列表，可在“已移出”里恢复后再继续。', "Restore this session from Archived to continue.") : tr('请选择当前工作区里的老师对话。', "Select a tutor session in this learning space."));
           const reference = retain(sessionId);
           try {
             await reference.ready;
@@ -248,13 +256,13 @@ export function createMentorCoordinator({ api, getWorkspace, getSessions, create
     },
     /** Explicit picker choice: switch to an existing Teacher Session in this space. */
     select({ workspaceId, courseId = '_workspace', sessionId, bind = true }) {
-      if (!sessionId) return Promise.reject(Error('请选择要切换的老师对话。'));
+      if (!sessionId) return Promise.reject(Error(tr('请选择要切换的老师对话。', "Choose a tutor session to switch to.")));
       // Distinct picks are never collapsed into one another: the workspace
       // chain orders them, and each caller receives its own reference.
       return serialize(workspaceId, async () => {
         const workspace = getWorkspace(workspaceId);
-        if (!workspace) throw Error('学习工作区已移除，请重新选择。');
-        if (!available(sessionId, workspace, getSessions())) throw Error(isArchived(sessionId) ? '这段对话已经移出列表，可在“已移出”里恢复后再继续。' : '请选择当前工作区里的老师对话。');
+        if (!workspace) throw Error(tr('学习工作区已移除，请重新选择。', "This learning space was removed. Select another one."));
+        if (!available(sessionId, workspace, getSessions())) throw Error(isArchived(sessionId) ? tr('这段对话已经移出列表，可在“已移出”里恢复后再继续。', "Restore this session from Archived to continue.") : tr('请选择当前工作区里的老师对话。', "Select a tutor session in this learning space."));
         const state = bind ? await api.state({ workspaceId }) : null;
         const reference = retain(sessionId);
         try {
@@ -280,16 +288,16 @@ export function createMentorCoordinator({ api, getWorkspace, getSessions, create
      * archived; a foreign, generic or unknown id is refused before any call.
      */
     archiveSession({ workspaceId, sessionId, knownSessionIds }) {
-      if (!sessionId) return Promise.reject(Error('请选择要移出的老师对话。'));
+      if (!sessionId) return Promise.reject(Error(tr('请选择要移出的老师对话。', "Choose a tutor session to archive.")));
       const operationKey = JSON.stringify([workspaceId, sessionId]);
       if (archiving.has(operationKey)) return archiving.get(operationKey);
       const operation = serialize(workspaceId, async () => {
         const workspace = getWorkspace(workspaceId);
-        if (!workspace) throw Error('学习工作区已移除，请重新选择。');
+        if (!workspace) throw Error(tr('学习工作区已移除，请重新选择。', "This learning space was removed. Select another one."));
         const known = Array.isArray(knownSessionIds) ? knownSessionIds.includes(sessionId) : true;
-        if (!known || !available(sessionId, workspace, getSessions())) throw Error(isArchived(sessionId) ? '这段对话已经移出列表。' : '这段对话不属于当前学习空间的老师对话，未做改动。');
+        if (!known || !available(sessionId, workspace, getSessions())) throw Error(isArchived(sessionId) ? tr('这段对话已经移出列表。', "This session has already been archived.") : tr('这段对话不属于当前学习空间的老师对话，未做改动。', "This session is outside the current learning space. Nothing was changed."));
         if (typeof archive !== 'function') {
-          const error = Error('当前 DSH 版本没有提供会话归档，无法移出这段对话。');
+          const error = Error(tr('当前 DSH 版本没有提供会话归档，无法移出这段对话。', "This version of DSH does not support archiving sessions."));
           error.code = 'ARCHIVE_UNAVAILABLE';
           throw error;
         }
@@ -304,7 +312,7 @@ export function createMentorCoordinator({ api, getWorkspace, getSessions, create
         } catch (error) {
           // The archive itself succeeded; only the local binding cleanup failed.
           // Surface it so the UI reloads instead of silently keeping a stale id.
-          const failure = Error('对话已移出，但本地课程关联没有更新，请刷新后重试或继续用其他对话。');
+          const failure = Error(tr('对话已移出，但本地课程关联没有更新，请刷新后重试或继续用其他对话。', "Session archived. The local course link could not be updated. Refresh and retry or use another session."));
           failure.code = 'BINDING_STALE';
           failure.archived = true;
           failure.cause = error;
@@ -320,12 +328,12 @@ export function createMentorCoordinator({ api, getWorkspace, getSessions, create
     },
     /** Restore an archived Session to the lists; the Host treats this as idempotent. */
     unarchiveSession({ workspaceId, sessionId }) {
-      if (!sessionId) return Promise.reject(Error('请选择要恢复的老师对话。'));
+      if (!sessionId) return Promise.reject(Error(tr('请选择要恢复的老师对话。', "Choose a tutor session to restore.")));
       const operationKey = JSON.stringify([workspaceId, sessionId, 'restore']);
       if (archiving.has(operationKey)) return archiving.get(operationKey);
       const operation = serialize(workspaceId, async () => {
         if (typeof unarchive !== 'function') {
-          const error = Error('当前 DSH 版本没有提供会话恢复，无法恢复这段对话。');
+          const error = Error(tr('当前 DSH 版本没有提供会话恢复，无法恢复这段对话。', "This version of DSH does not support restoring sessions."));
           error.code = 'ARCHIVE_UNAVAILABLE';
           throw error;
         }

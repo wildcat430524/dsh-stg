@@ -1,9 +1,10 @@
+import { tr, isEnglish, uiLocale } from '../i18n.js';
 // Display and draft helpers. Learning facts are always read from workspace files.
 export const VIEWS = ['read', 'answer', 'review'];
 export const asText = value => typeof value === 'string' ? value : '';
 export const basename = value => asText(value).replace(/\\/g, '/').split('/').at(-1) || '';
 export const titleOf = value => basename(value).replace(/\.(?:md|markdown|txt)$/i, '');
-export const learningDocumentLabel = value => ({ '我的学习/00-学习档案.md': '学习档案', '我的学习/我的规则.md': '我的学习规则', '我的学习/我的规则.en.md': 'Learning rules · English', '我的学习/README.md': '学习目录说明', '资料/README.md': '资料使用说明' }[value] || titleOf(value));
+export const learningDocumentLabel = value => ({ '我的学习/00-学习档案.md': tr('学习档案', "Learning profile"), '我的学习/我的规则.md': tr('我的学习规则', "My learning preferences"), '我的学习/我的规则.en.md': 'Learning rules · English', '我的学习/README.md': tr('学习目录说明', "Learning folder guide"), '资料/README.md': tr('资料使用说明', "Resource guide") }[value] || titleOf(value));
 export function normalizeCourses(courses) {
   const seen = new Set();
   return (Array.isArray(courses) ? courses : []).filter(c => c && typeof c.id === 'string' && !seen.has(c.id) && seen.add(c.id)).map(c => {
@@ -19,7 +20,7 @@ export function normalizeCourses(courses) {
       rounds.push({ ...round, id, path: round.path, title: asText(round.title) || titleOf(round.path) });
     }
     return {
-      ...c, title: asText(c.title) || titleOf(c.directory) || '未命名课程', subject: asText(c.subject) || '课程',
+      ...c, title: asText(c.title) || titleOf(c.directory) || tr('未命名课程', "Untitled course"), subject: asText(c.subject) || tr('课程', "Course"),
       directory: asText(c.directory), guidePath: asText(c.guidePath), answerPath: asText(c.answerPath), rounds,
     };
   });
@@ -94,7 +95,7 @@ export function currentQuestions(snapshot) {
   if (!Array.isArray(input) || input.length < 1 || input.length > 3) return [];
   const ids = new Set();
   const valid = input.filter(q => q && (typeof q.id === 'string' || typeof q.id === 'number') && !ids.has(String(q.id)) && ids.add(String(q.id)) && typeof q.prompt === 'string');
-  return valid.length === input.length ? valid.map(q => ({ ...q, id: String(q.id), title: asText(q.title) || `问题 ${q.number || ''}`, answer: { value: asText(q.answer?.value), kind: asText(q.answer?.kind) } })) : [];
+  return valid.length === input.length ? valid.map(q => ({ ...q, id: String(q.id), title: asText(q.title) || (isEnglish() ? `Question ${q.number || ''}` : `问题 ${q.number || ''}`), answer: { value: asText(q.answer?.value), kind: asText(q.answer?.kind) } })) : [];
 }
 /**
  * The latest saved answer of one current question. The answer field starts
@@ -109,11 +110,11 @@ export function pendingAnswers(answers, snapshot) {
 export function answersToSave(answers, snapshot) {
   const questions = currentQuestions(snapshot), valid = new Set(questions.map(q => q.id));
   const filled = Object.entries(answers || {}).filter(([, text]) => typeof text === 'string' && text.trim()).map(([id, text]) => ({ id, text }));
-  if (!filled.length) throw Error('请先填写至少一道题的回答。');
-  if (!questions.length || filled.some(a => !valid.has(a.id))) throw Error('题目或轮次已变化。请先查看最新题目，原草稿已保留。');
+  if (!filled.length) throw Error(tr('请先填写至少一道题的回答。', "Answer at least one question first."));
+  if (!questions.length || filled.some(a => !valid.has(a.id))) throw Error(tr('题目或轮次已变化。请先查看最新题目，原草稿已保留。', "The questions or round changed. Check the latest questions. Your draft is safe."));
   const changed = new Set(pendingAnswers(answers, snapshot).map(([id]) => id));
   const submitted = filled.filter(a => changed.has(a.id));
-  if (!submitted.length) throw Error('回答和已保存的内容一样，不需要再次保存。');
+  if (!submitted.length) throw Error(tr('回答和已保存的内容一样，不需要再次保存。', "Your answer is already saved."));
   return submitted;
 }
 export function newDocumentEntry(snapshot) {
@@ -137,7 +138,7 @@ export function acceptSave(entry, request, snapshot) {
     if (original && text.trim() === original.answer.value.trim()) continue;
     const matches = original ? nextQuestions.filter(q => identity(q) === identity(original)) : [];
     if (matches.length === 1 && !Object.hasOwn(answers, matches[0].id)) answers[matches[0].id] = text;
-    else orphanAnswers.push({ title: original?.title || `问题 ${id}`, round: asText(original?.round), text });
+    else orphanAnswers.push({ title: original?.title || (isEnglish() ? `Question ${id}` : `问题 ${id}`), round: asText(original?.round), text });
   }
   return { ...entry, snapshot, content: entry.content === request.content ? snapshot.content : entry.content, answers, orphanAnswers, saving: false, error: '' };
 }
@@ -223,5 +224,5 @@ export function localDocumentPath(from, destination) {
 }
 export function readableDate(value) {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? asText(value) || '时间未知' : date.toLocaleString('zh-CN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return Number.isNaN(date.getTime()) ? asText(value) || tr('时间未知', "Unknown time") : date.toLocaleString(uiLocale(), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 }

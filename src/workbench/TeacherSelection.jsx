@@ -1,3 +1,4 @@
+import { tr } from '../i18n.js';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { SelectionToolbar } from './SelectionToolbar.jsx';
 import { readSelection } from './selection-anchor.js';
@@ -36,7 +37,7 @@ export function TeacherSelection({ children, sessionId, onAsk }) {
     if (pending.current || !anchor) return;
     pending.current = true; setAsking(true); setError('');
     try { await onAsk(intent, anchor.text); if (mounted.current) dismiss(); }
-    catch (failure) { if (mounted.current) setError(failure.message || '未能添加选段，请重试。'); }
+    catch (failure) { if (mounted.current) setError(failure.message || tr('未能添加选段，请重试。', "Couldn’t add the passage. Please try again.")); }
     finally { pending.current = false; if (mounted.current) setAsking(false); }
   }
   return <div className="stgt-quote-surface" ref={surface} onMouseUp={capture} onKeyUp={event => { if (event.key === 'Shift') capture(event); if (event.key === 'Escape' && anchor) { event.stopPropagation(); dismiss(); } }}>

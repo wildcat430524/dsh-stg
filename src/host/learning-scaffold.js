@@ -6,6 +6,21 @@ export function isDshProjectFile(file) {
   return (!root.startsWith('.') || root === '.dsh') && !OTHER_TOOL_ENTRIES.has(root);
 }
 
+export const ENGLISH_LEARNING_README = `# My learning space
+
+Open **Learn** in DSH and tell your tutor what you want to learn. Your first
+lesson will appear in the workbench when the tutor creates it.
+
+- **我的学习/** holds your profile, courses, answers and feedback.
+- **资料/** holds reference materials.
+- [Learning preferences](我的学习/我的规则.en.md) describes how to tell the tutor about your preferences.
+
+Your learning files stay on this computer. Keep the original folder names so
+DSH and STG Desk can open the same course. The remaining files support the
+StepsToGreat framework. See [Tutor instructions](AGENTS.en.md) and the
+[learning workflow](docs/learning-workflow.en.md) for details.
+`;
+
 export const LEARNING_README = `# 我的学习空间
 
 在 DSH 的“学习”中打开这个空间，和老师聊聊想学什么。

@@ -1,3 +1,5 @@
+import { tr, isEnglish } from '../i18n.js';
+import { progressLabel, roundLabel } from './learning-labels.js';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { SlidingIndicator } from './Motion.jsx';
 import { CoursePicker } from './CoursePicker.jsx';
@@ -12,18 +14,18 @@ export function LessonAccessBar({ courses, course, currentCourseId, path, view =
     ? (path === course?.guidePath || course?.rounds?.some(item => item.path === path))
     : view === 'read');
   const answerActive = !progressPage && (hasCourses ? path === course?.answerPath : view !== 'read');
-  return <nav className="stgw-document-access" aria-label="教学、回答、进度与思维模型页面">
-    <span className="stgw-access-label">学习页面</span>
+  return <nav className="stgw-document-access" aria-label={tr("教学、回答、进度与思维模型页面", "Study guide, answers, progress and mental models")}>
+    <span className="stgw-access-label">{tr("学习页面", "Learning pages")}</span>
     <div className="stgw-page-tabs">
       {course && <TeachingRoundPicker key={course.id} course={course} path={path} roundId={roundId} onSelect={onRound}/>}
-      {(!hasCourses || course?.guidePath || course?.rounds?.some(item => item.path !== course.answerPath)) && <button aria-pressed={!!teachingActive} onClick={onGuide}>教学引导</button>}
-      {(!hasCourses || course?.answerPath) && <button aria-pressed={!!answerActive} onClick={onAnswer}>学生回答</button>}
-      <button aria-pressed={progressPage === 'chapter'} onClick={() => onProgress('chapter')}>当前章节进度</button>
-      <button aria-pressed={progressPage === 'overall'} onClick={() => onProgress('overall')}>总体进度</button>
-      <button aria-pressed={progressPage === 'models'} onClick={() => onProgress('models')}>思维模型{modelCount > 0 ? <span className="stgw-tab-count" aria-hidden="true">{modelCount}</span> : null}</button>
+      {(!hasCourses || course?.guidePath || course?.rounds?.some(item => item.path !== course.answerPath)) && <button aria-pressed={!!teachingActive} onClick={onGuide}>{tr("教学引导", "Study guide")}</button>}
+      {(!hasCourses || course?.answerPath) && <button aria-pressed={!!answerActive} onClick={onAnswer}>{tr("学生回答", "Answers")}</button>}
+      <button aria-pressed={progressPage === 'chapter'} aria-label={tr('当前章节进度', 'Chapter progress')} onClick={() => onProgress('chapter')}>{isEnglish() ? <>Chapter<span className="stgw-tab-detail"> progress</span></> : '当前章节进度'}</button>
+      <button aria-pressed={progressPage === 'overall'} aria-label={tr('总体进度', 'Overall progress')} onClick={() => onProgress('overall')}>{isEnglish() ? <>Overall<span className="stgw-tab-detail"> progress</span></> : '总体进度'}</button>
+      <button aria-pressed={progressPage === 'models'} onClick={() => onProgress('models')}>{tr("思维模型", "Mental models")}{modelCount > 0 ? <span className="stgw-tab-count" aria-hidden="true">{modelCount}</span> : null}</button>
       <SlidingIndicator value={`${course?.id || 'empty'}|${hasCourses ? path : view}|${progressPage || ''}`} selector="[aria-pressed=true]"/>
     </div>
-    {courses.length > 1 ? <CoursePicker courses={courses} course={course} currentCourseId={currentCourseId} onSelect={onCourse}/> : !hasCourses ? <span className="stgw-empty-course-tag">待生成课程</span> : null}
+    {courses.length > 1 ? <CoursePicker courses={courses} course={course} currentCourseId={currentCourseId} onSelect={onCourse}/> : !hasCourses ? <span className="stgw-empty-course-tag">{tr("待生成课程", "Waiting for a course")}</span> : null}
   </nav>;
 }
 
@@ -82,14 +84,16 @@ export function TeachingRoundPicker({ course, path, roundId, onSelect }) {
     return () => { popup.removeEventListener('toggle', toggle); window.removeEventListener('resize', resize); document.removeEventListener('wheel', scroll, true); document.removeEventListener('touchmove', scroll, true); };
   }, [!!choices.length, menuId]);
   if (!choices.length) return null;
-  const items = [{ id: '', title: '教学总入口' }, ...choices];
+  const overview = tr('教学总入口', 'Course overview');
+  const items = [{ id: '', title: overview }, ...choices];
+  const selectedTitle = roundLabel(selected?.title) || overview;
   return <>
-    <button ref={trigger} type="button" className="stgw-round-trigger" aria-label="切换本课教学轮次" aria-haspopup="menu" aria-controls={menuId} aria-expanded={open}
-      title={selected?.title || '教学总入口'} aria-description={selected?.title || '教学总入口'}
+    <button ref={trigger} type="button" className="stgw-round-trigger" aria-label={tr("切换本课教学轮次", "Switch round")} aria-haspopup="menu" aria-controls={menuId} aria-expanded={open}
+      title={selectedTitle} aria-description={selectedTitle}
       onKeyDown={event => { if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); show(event.key === 'ArrowUp' ? 'last' : 'first'); } }}>
-      <span>{roundToken(selected?.title) || selected?.title || '教学总入口'}</span><svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/></svg>
+      <span>{roundLabel(roundToken(selected?.title)) || selectedTitle}</span><svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/></svg>
     </button>
-    <div ref={menu} id={menuId} popover="auto" role="menu" aria-label="本课教学轮次" className="stgw-round-menu"
+    <div ref={menu} id={menuId} popover="auto" role="menu" aria-label={tr("本课教学轮次", "Rounds in this course")} className="stgw-round-menu"
       onKeyDown={event => {
         if (event.isComposing) return;
         if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(true); return; }
@@ -99,11 +103,11 @@ export function TeachingRoundPicker({ course, path, roundId, onSelect }) {
         const next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : event.key === 'ArrowDown' ? (index + 1) % buttons.length : event.key === 'ArrowUp' ? (index - 1 + buttons.length) % buttons.length : null;
         if (next !== null) { event.preventDefault(); buttons[next]?.focus(); }
       }}>
-      <div className="stgw-round-menu-heading" role="presentation"><span>教学轮次</span><small>{course.title}</small></div>
+      <div className="stgw-round-menu-heading" role="presentation"><span>{tr("教学轮次", "Rounds")}</span><small>{course.title}</small></div>
       {items.map((item, index) => {
         const checked = (selected?.id || '') === item.id;
         return <React.Fragment key={item.id}>{index === 1 && <div role="separator" className="stgw-round-divider"/>}<button type="button" role="menuitemradio" aria-checked={checked} tabIndex={-1} onClick={() => { close(true); onSelect(item.id ? item : null); }}>
-          <span className="stgw-round-mark" aria-hidden="true"><Icon name={index ? "file" : "book"} size={13}/></span><span className="stgw-round-label">{item.title}</span><span className="stgw-round-check" aria-hidden="true">{checked && <Icon name="check" size={14}/>}</span>
+          <span className="stgw-round-mark" aria-hidden="true"><Icon name={index ? "file" : "book"} size={13}/></span><span className="stgw-round-label">{roundLabel(item.title)}</span><span className="stgw-round-check" aria-hidden="true">{checked && <Icon name="check" size={14}/>}</span>
         </button></React.Fragment>;
       })}
     </div>
@@ -130,16 +134,17 @@ function parseMasteryCount(status) {
 }
 
 export function LearningProgressPage({ kind, data, course, workspaceId, onOpenProfile, onNavigate }) {
-  const title = kind === 'chapter' ? '当前章节进度' : '总体进度';
+  const title = kind === 'chapter' ? tr('当前章节进度', "Chapter progress") : tr('总体进度', "Overall progress");
   const otherCourse = kind === 'chapter' && Boolean(course) && data?.current?.courseId !== course.id;
   const excerpt = otherCourse ? '' : progressExcerpt(data?.profile?.content, kind);
-  const statusText = otherCourse ? '非当前课程，具体记录请查看该课的教学与回答。' : data?.progress?.[kind] || '尚未记录';
-  const count = otherCourse ? null : parseMasteryCount(statusText);
+  const status = data?.progress?.[kind] || '尚未记录';
+  const count = otherCourse ? null : parseMasteryCount(status);
+  const statusText = otherCourse ? tr('非当前课程，具体记录请查看该课的教学与回答。', 'This course is not active. Open its guide and answers to see earlier work.') : progressLabel(status, count);
   return <section className="stgw-progress-page" aria-label={title}>
     <h1>{title}</h1>
     <section className="stgw-progress-card" data-progress-state={count ? 'counted' : 'unrecorded'} role="group" aria-label={title}>
       <div className="stgw-progress-card-head">
-        <span className="stgw-progress-card-label">{kind === 'chapter' ? (course?.title || '当前章节') : '已记录的学习进度'}</span>
+        <span className="stgw-progress-card-label">{kind === 'chapter' ? (course?.title || tr('当前章节', "Current chapter")) : tr('已记录的学习进度', "Recorded progress")}</span>
         <p className="stgw-progress-summary stgw-progress-card-status">{statusText}</p>
       </div>
       {count ? <>
@@ -149,15 +154,15 @@ export function LearningProgressPage({ kind, data, course, workspaceId, onOpenPr
         <div className="stgw-progress-meta">
           <p className="stgw-progress-figures">
             <span className="stgw-progress-value">{count.complete}</span>
-            <span className="stgw-progress-total">/ {count.total} {count.unit}</span>
+            <span className="stgw-progress-total">/ {count.total} {isEnglish() ? (count.unit === '课' ? (count.total === 1 ? 'lesson' : 'lessons') : (count.total === 1 ? 'item' : 'items')) : count.unit}</span>
           </p>
           <span className="stgw-progress-chip">{count.percentLabel}</span>
-          {count.pending != null && <span className="stgw-progress-pending">{count.pending} {count.pendingUnit}待记录</span>}
+          {count.pending != null && <span className="stgw-progress-pending">{count.pending} {tr(count.pendingUnit + '待记录', 'pending')}</span>}
         </div>
-      </> : <p className="stgw-progress-card-note">{kind === 'chapter' ? '学习档案中的当前轮次与状态。' : '导师更新学习档案后，这里会同步最新掌握记录。'}</p>}
+      </> : <p className="stgw-progress-card-note">{kind === 'chapter' ? tr('学习档案中的当前轮次与状态。', "Current round and status from your learning profile.") : tr('导师更新学习档案后，这里会同步最新掌握记录。', "Mastery records will appear when your tutor updates your learning profile.")}</p>}
     </section>
-    {excerpt ? <Markdown content={excerpt} path={data.profile.path} workspaceId={workspaceId} onOpenDocument={onNavigate}/> : <p className="stgw-muted">暂无更多进度记录，导师更新文件后会自动刷新。</p>}
-    {data?.profile?.path && <button className="stgw-outline-button" onClick={onOpenProfile}>打开完整学习档案</button>}
+    {excerpt ? <Markdown content={excerpt} path={data.profile.path} workspaceId={workspaceId} onOpenDocument={onNavigate}/> : <p className="stgw-muted">{tr("暂无更多进度记录，导师更新文件后会自动刷新。", "No more records yet. This view refreshes when your tutor updates the files.")}</p>}
+    {data?.profile?.path && <button className="stgw-outline-button" onClick={onOpenProfile}>{tr("打开完整学习档案", "Open full profile")}</button>}
   </section>;
 }
 

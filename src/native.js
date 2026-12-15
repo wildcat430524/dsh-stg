@@ -1,3 +1,5 @@
+import { tr } from './i18n.js';
+import { useLanguage } from './use-language.js';
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createWorkbenchApi } from './api.js';
 import { LearningLibrary } from './workbench/LearningLibrary.jsx';
@@ -89,7 +91,7 @@ function revealDraftEnd(dock, draft, inserted) {
 }
 
 /** Mounted above DSH's resident composer, including blank Sessions. No embedded composer exists. */
-function NativeLearningAction({ sessionId, useWorkspaces, useInput, inputActions, mailbox, api, onOpenLearning, getSessionSummary }) {
+function NativeLearningAction({ sessionId, useWorkspaces, useInput, inputActions, mailbox, api, onOpenLearning, getSessionSummary }) { useLanguage();
   const workspaces = useWorkspaces(identity), input = useInput(identity);
   const embedded = React.useContext(EmbeddedTeacher);
   const dock = useRef(null);
@@ -107,7 +109,7 @@ function NativeLearningAction({ sessionId, useWorkspaces, useInput, inputActions
   useEffect(() => {
     if (!request || applied.current.has(request.id)) return;
     if (request.intent !== 'initialize' && (input?.phase === 'submitting' || input?.phase === 'adjudicating' || input?.phase === 'claimed')) {
-      mailbox.fail(sessionId, request.id, Error('原生输入框正在处理消息或命令，未改动原草稿。请完成后重试。')); return;
+      mailbox.fail(sessionId, request.id, Error(tr('原生输入框正在处理消息或命令，未改动原草稿。请完成后重试。', "The composer is busy. Your draft is unchanged. Try again when it’s ready."))); return;
     }
     const attempt = () => {
       if (mailbox.getSnapshot().pending.get(sessionId)?.id !== request.id || applied.current.has(request.id) || !inputActions) return;
@@ -116,17 +118,17 @@ function NativeLearningAction({ sessionId, useWorkspaces, useInput, inputActions
         const initialization = request.intent === 'initialize';
         const summary = getSessionSummary(sessionId);
         if (initialization && typeof summary?.blank !== 'boolean') return;
-        if (!initialization && ['submitting', 'adjudicating', 'claimed'].includes(latest?.phase)) { mailbox.fail(sessionId, request.id, Error('原生输入框正在处理消息，未插入学习请求。请完成后重试。')); return; }
+        if (!initialization && ['submitting', 'adjudicating', 'claimed'].includes(latest?.phase)) { mailbox.fail(sessionId, request.id, Error(tr('原生输入框正在处理消息，未插入学习请求。请完成后重试。', "The composer is busy. Nothing was inserted. Try again when it’s ready."))); return; }
         // 「添加到提问」 adds to what is being written; every other request stands
         // alone and may replace an untouched request staged before it.
         const staged = request.intent === 'quote' ? '' : stagedRequests.get(sessionId);
         const result = insertMentorDraft(inputActions, latest, request.text, { initialization, started: summary?.blank === false, staged });
         if (!result) return;
         if (result === true || result === 'replaced' || result === 'unchanged') stagedRequests.set(sessionId, request.text);
-        const message = result === 'preserved' ? '已保留你输入的内容，没有重复添加开场。可以直接修改或发送。'
-          : result === 'resumed' ? '已回到老师对话，可以接着聊。'
-            : result === 'replaced' ? '已替换上一条未发送的学习请求，检查后再发送。'
-              : result === 'unchanged' ? '这条请求已经在输入框里，检查后发送即可。' : undefined;
+        const message = result === 'preserved' ? tr('已保留你输入的内容，没有重复添加开场。可以直接修改或发送。', "Your draft is intact. Edit it or send it when ready.")
+          : result === 'resumed' ? tr('已回到老师对话，可以接着聊。', "You can continue the conversation with your tutor.")
+            : result === 'replaced' ? tr('已替换上一条未发送的学习请求，检查后再发送。', "Previous unsent request replaced. Review before sending.")
+              : result === 'unchanged' ? tr('这条请求已经在输入框里，检查后发送即可。', "This request is already in the composer. Review it before sending.") : undefined;
         applied.current.add(request.id); mailbox.complete(sessionId, request.id, message); inputActions.focus?.();
         if (result === true || result === 'replaced') requestAnimationFrame(() => requestAnimationFrame(() => revealDraftEnd(dock.current, inputRef.current?.draft, request.text)));
       } catch (failure) {
@@ -138,9 +140,9 @@ function NativeLearningAction({ sessionId, useWorkspaces, useInput, inputActions
   }, [request?.id, inputActions, input?.phase, input?.draft]);
   if ((!validId || embedded) && !notice && !request) return null;
   return h('div', { ref: dock, className: 'stgw-native-tools' },
-    validId && !embedded && h('button', { className: 'stgw-native-return', onClick: () => onOpenLearning(validId, sessionId), title: '返回本学习空间的课程、作答和记录' }, h(BookIcon), '学习内容'),
-    (notice || request) && h('span', { className: 'stgw-native-handoff-note', role: notice?.error ? 'alert' : 'status', title: notice?.error || notice?.message || '正在准备学习请求…' }, notice?.error || notice?.message || '正在准备学习请求…'),
-    notice && h('button', { className: 'stgw-native-return', 'aria-label': '关闭学习请求提示', onClick: () => mailbox.dismiss(sessionId) }, '知道了'));
+    validId && !embedded && h('button', { className: 'stgw-native-return', onClick: () => onOpenLearning(validId, sessionId), title: tr('返回本学习空间的课程、作答和记录', "Return to your courses, answers and history") }, h(BookIcon), tr('学习内容', "Study materials")),
+    (notice || request) && h('span', { className: 'stgw-native-handoff-note', role: notice?.error ? 'alert' : 'status', title: notice?.error || notice?.message || tr('正在准备学习请求…', "Preparing your request…") }, notice?.error || notice?.message || tr('正在准备学习请求…', "Preparing your request…")),
+    notice && h('button', { className: 'stgw-native-return', 'aria-label': tr('关闭学习请求提示', "Dismiss request notice"), onClick: () => mailbox.dismiss(sessionId) }, tr('知道了', "Got it")));
 }
 
 function TeacherChatView(props) {
@@ -149,7 +151,7 @@ function TeacherChatView(props) {
     ? h(TeacherWelcome)
     : props.renderSlot('conversation.session', { view: 'chat' });
 }
-function TeacherConversation({ sessionId, useSession, useConversation, useSessions, useInput, inputActions, renderFactorySlot, mailbox, draftRegistry, branchBridge }) {
+function TeacherConversation({ sessionId, useSession, useConversation, useSessions, useInput, inputActions, renderFactorySlot, mailbox, draftRegistry, branchBridge }) { useLanguage();
   const session = useSession(identity), conversation = useConversation(identity);
   const input = useInput(identity);
   const summaryBlank = useSessions(s => s.byId[sessionId]?.blank);
@@ -224,8 +226,8 @@ function TeacherConversation({ sessionId, useSession, useConversation, useSessio
   // Use the official shared Conversation, including its real composer, tools,
   // permissions and streaming. There is no second chat implementation.
   return h(EmbeddedTeacher.Provider, { value: true }, h('div', { ref: own, className: 'stgt-conversation', 'data-session-id': sessionId },
-    restoreFailed && h('p', { className: 'stgt-restore-error', role: 'alert' }, '未发送的文字没能放回输入框，它仍然保存着。',
-      h('button', { type: 'button', onClick: () => setRestoreAttempt(value => value + 1) }, '重试')),
+    restoreFailed && h('p', { className: 'stgt-restore-error', role: 'alert' }, tr('未发送的文字没能放回输入框，它仍然保存着。', "Couldn’t restore the draft to the composer. It’s still saved."),
+      h('button', { type: 'button', onClick: () => setRestoreAttempt(value => value + 1) }, tr('重试', "Retry"))),
     h(TeacherSelection, {
       sessionId,
       onAsk: (intent, text) => intent === 'branch' && branchBridge?.current
@@ -236,7 +238,7 @@ function TeacherConversation({ sessionId, useSession, useConversation, useSessio
 }
 
 /** The learning page: courses and documents on the left, the native teacher on the right. */
-function NativeWorkbench({ useWorkspaces, api, mentorSessions, draftRegistry, openSession, mailbox, modelsBus, returnBus, branchBridge, selectPanel, renderDocumentEditor, onManageSessions, sessionsList, getArchivedSessionIds, SessionProvider, renderSlot }) {
+function NativeWorkbench({ useWorkspaces, api, mentorSessions, draftRegistry, openSession, mailbox, modelsBus, returnBus, branchBridge, selectPanel, renderDocumentEditor, onManageSessions, sessionsList, getArchivedSessionIds, SessionProvider, renderSlot }) { const lang = useLanguage();
   const workspaceSnapshot = useWorkspaces(identity);
   const sessionsSnapshot = useSyncExternalStore(sessionsList.subscribe, sessionsList.getSnapshot, sessionsList.getSnapshot);
   const [library, setLibrary] = useState([]), [loading, setLoading] = useState(true), [libraryError, setLibraryError] = useState(''), [refresh, setRefresh] = useState(0);
@@ -285,13 +287,13 @@ function NativeWorkbench({ useWorkspaces, api, mentorSessions, draftRegistry, op
     archivedSessionIds: archivedIds,
     includeSessionIds: [...(createdIds.current.get(workspace.workspaceId) || [])],
     currentSessionId: teacher?.id || '',
-  }), [sessionsSnapshot, workspace, teacher?.id, archivedKey]);
+  }), [sessionsSnapshot, workspace, teacher?.id, archivedKey, lang]);
   const archivedRows = useMemo(() => !workspace ? [] : teacherSessionRows(sessionsSnapshot, workspace, {
     archivedSessionIds: archivedIds,
     includeSessionIds: [...(createdIds.current.get(workspace.workspaceId) || [])],
     currentSessionId: teacher?.id || '',
     archivedOnly: true,
-  }), [sessionsSnapshot, workspace, teacher?.id, archivedKey]);
+  }), [sessionsSnapshot, workspace, teacher?.id, archivedKey, lang]);
   const startedRows = useMemo(() => sessionRows.filter(row => !row.blank || row.running), [sessionRows]);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; connectionGeneration.current++; switcher.current?.dispose(); for (const reference of retired.current.splice(0)) { try { reference.release(); } catch { /* Already released. */ } } teacherRef.current?.reference.release(); teacherRef.current = null; }; }, []);
   useEffect(() => {
@@ -380,9 +382,9 @@ function NativeWorkbench({ useWorkspaces, api, mentorSessions, draftRegistry, op
   async function connect(context = {}, { stage = false, inline = true, sessionId } = {}) {
     const generation = connectionGeneration.current, workspaceId = workspace?.workspaceId;
     return exclusive(async () => {
-      if (!workspaceId) throw Error('学习空间尚未就绪，请重新打开。');
-      if (!mounted.current || generation !== connectionGeneration.current || currentWorkspace.current !== workspaceId) throw Error('学习位置已经改变，请在当前课程重新提问。');
-      if (pending.current) throw Error('导师连接正在处理中，请稍候再试。');
+      if (!workspaceId) throw Error(tr('学习空间尚未就绪，请重新打开。', "Reopen this learning space to continue."));
+      if (!mounted.current || generation !== connectionGeneration.current || currentWorkspace.current !== workspaceId) throw Error(tr('学习位置已经改变，请在当前课程重新提问。', "The course changed. Ask again in the current course."));
+      if (pending.current) throw Error(tr('导师连接正在处理中，请稍候再试。', "Connecting to your tutor. Try again in a moment."));
       pending.current = true; setBusy(true); setError('');
       let retained, ticket, ownsReference = false;
       const courseId = context.course?.id || '_workspace';
@@ -390,7 +392,7 @@ function NativeWorkbench({ useWorkspaces, api, mentorSessions, draftRegistry, op
         if (sessionId) { retained = await mentorSessions.select({ workspaceId, courseId, sessionId, bind: false }); ownsReference = true; }
         else if (inline && teacherRef.current?.workspaceId === workspaceId && teacherRef.current?.courseId === courseId) retained = teacherRef.current;
         else { retained = await mentorSessions.acquire({ workspaceId, courseId }); ownsReference = true; }
-        if (!mounted.current || generation !== connectionGeneration.current || currentWorkspace.current !== workspaceId) throw Error('学习位置已经改变，请在当前课程重新提问。');
+        if (!mounted.current || generation !== connectionGeneration.current || currentWorkspace.current !== workspaceId) throw Error(tr('学习位置已经改变，请在当前课程重新提问。', "The course changed. Ask again in the current course."));
         if (inline) {
           if (teacherRef.current !== retained) { if (teacherRef.current) retired.current.push(teacherRef.current.reference); teacherRef.current = retained; setTeacher(retained); }
           ownsReference = false;
@@ -401,7 +403,7 @@ function NativeWorkbench({ useWorkspaces, api, mentorSessions, draftRegistry, op
         return retained.id;
       } catch (failure) {
         if (ticket) mailbox.fail(retained.id, ticket.id, failure);
-        if (mounted.current) setError(failure.message || '无法打开原生导师会话，请重试。');
+        if (mounted.current) setError(failure.message || tr('无法打开原生导师会话，请重试。', "Couldn’t open the tutor session. Please try again."));
         throw failure;
       } finally { if (ownsReference) retained?.reference.release(); pending.current = false; if (mounted.current) setBusy(false); }
     });
@@ -415,9 +417,9 @@ function NativeWorkbench({ useWorkspaces, api, mentorSessions, draftRegistry, op
   async function restart(context = {}) {
     const generation = connectionGeneration.current, workspaceId = workspace?.workspaceId;
     return exclusive(async () => {
-      if (!workspaceId) throw Error('学习空间尚未就绪，请重新打开。');
-      if (!mounted.current || generation !== connectionGeneration.current || currentWorkspace.current !== workspaceId) throw Error('学习位置已经改变，请在当前学习空间重新开始。');
-      if (pending.current) throw Error('导师连接正在处理中，请稍候再试。');
+      if (!workspaceId) throw Error(tr('学习空间尚未就绪，请重新打开。', "Reopen this learning space to continue."));
+      if (!mounted.current || generation !== connectionGeneration.current || currentWorkspace.current !== workspaceId) throw Error(tr('学习位置已经改变，请在当前学习空间重新开始。', "The learning space changed. Start again in the current space."));
+      if (pending.current) throw Error(tr('导师连接正在处理中，请稍候再试。', "Connecting to your tutor. Try again in a moment."));
       pending.current = true; setBusy(true); setError('');
       const courseId = context.course?.id || '_workspace';
       let retained, ticket;
@@ -426,7 +428,7 @@ function NativeWorkbench({ useWorkspaces, api, mentorSessions, draftRegistry, op
         try { if (teacherRef.current?.id) draftRegistry.persist(teacherRef.current.id); } catch { /* The conversation itself is untouched. */ }
         retained = await mentorSessions.createNew({ workspaceId, courseId });
         if (!mounted.current || generation !== connectionGeneration.current || currentWorkspace.current !== workspaceId) {
-          throw Error('学习位置已经改变，请在当前课程重新开始。');
+          throw Error(tr('学习位置已经改变，请在当前课程重新开始。', "The course changed. Start again in the current course."));
         }
         ticket = mailbox.enqueue(retained.id, buildMentorDraft(context), { intent: 'initialize' });
         ticket.ready.catch(() => {});
@@ -436,7 +438,7 @@ function NativeWorkbench({ useWorkspaces, api, mentorSessions, draftRegistry, op
         return retained.id;
       } catch (failure) {
         if (ticket && retained) mailbox.fail(retained.id, ticket.id, failure);
-        if (mounted.current) setError(failure.message || '无法新建导师对话，请重试。');
+        if (mounted.current) setError(failure.message || tr('无法新建导师对话，请重试。', "Couldn’t start a new tutor session. Please try again."));
         throw failure;
       } finally {
         try { retained?.reference?.release?.(); } catch { /* Already handed off to the main conversation. */ }
@@ -485,9 +487,9 @@ function NativeWorkbench({ useWorkspaces, api, mentorSessions, draftRegistry, op
   async function openBranch(request = {}) {
     const generation = connectionGeneration.current, workspaceId = workspace?.workspaceId;
     return exclusive(async () => {
-      if (!workspaceId) throw Error('学习空间尚未就绪，请重新打开。');
-      if (!mounted.current || generation !== connectionGeneration.current || currentWorkspace.current !== workspaceId) throw Error('学习位置已经改变，请重新发起支线深挖。');
-      if (pending.current) throw Error('导师连接正在处理中，请稍候再试。');
+      if (!workspaceId) throw Error(tr('学习空间尚未就绪，请重新打开。', "Reopen this learning space to continue."));
+      if (!mounted.current || generation !== connectionGeneration.current || currentWorkspace.current !== workspaceId) throw Error(tr('学习位置已经改变，请重新发起支线深挖。', "The learning context changed. Start a new branch."));
+      if (pending.current) throw Error(tr('导师连接正在处理中，请稍候再试。', "Connecting to your tutor. Try again in a moment."));
       pending.current = true; setBusy(true); setError('');
       const courseId = request.course?.id || teacherRef.current?.courseId || '_workspace';
       const parentId = request.parentSessionId || teacherRef.current?.id || '';
@@ -498,7 +500,7 @@ function NativeWorkbench({ useWorkspaces, api, mentorSessions, draftRegistry, op
         retained = await mentorSessions.createNew({ workspaceId, courseId });
         ownsReference = true;
         if (!mounted.current || generation !== connectionGeneration.current || currentWorkspace.current !== workspaceId) {
-          throw Error('学习位置已经改变，请重新发起支线深挖。');
+          throw Error(tr('学习位置已经改变，请重新发起支线深挖。', "The learning context changed. Start a new branch."));
         }
         const wired = { ...retained, courseId };
         createdIds.current.set(workspaceId, new Set([...(createdIds.current.get(workspaceId) || []), wired.id]));
@@ -529,7 +531,7 @@ function NativeWorkbench({ useWorkspaces, api, mentorSessions, draftRegistry, op
         return wired.id;
       } catch (failure) {
         if (ticket && retained) mailbox.fail(retained.id, ticket.id, failure);
-        if (mounted.current) setError(failure.message || '无法开启支线会话，请重试。');
+        if (mounted.current) setError(failure.message || tr('无法开启支线会话，请重试。', "Couldn’t start a branch. Please try again."));
         throw failure;
       } finally {
         if (ownsReference) retained?.reference?.release?.();
@@ -561,7 +563,7 @@ function NativeWorkbench({ useWorkspaces, api, mentorSessions, draftRegistry, op
       return false;
     }
   }
-  if (workspaceSnapshot.phase !== 'ready') return h('div', { className: 'stgw-native-status', role: 'status' }, '正在读取学习空间…');
+  if (workspaceSnapshot.phase !== 'ready') return h('div', { className: 'stgw-native-status', role: 'status' }, tr('正在读取学习空间…', "Loading learning spaces…"));
   if (!workspace) return h(LearningLibrary, { api, items: library, loading, error: libraryError, onReload: () => setRefresh(value => value + 1), onOpen: choose, onReady: item => { setLibrary(previous => [...previous.filter(row => row.workspaceId !== item.workspaceId), item]); choose(item.workspaceId); setRefresh(value => value + 1); try { storage()?.setItem(paneKey(item.workspaceId), 'conversation'); } catch { /* UI preference. */ } }, onBack: () => selectPanel(null) });
   const rowsById = Object.fromEntries(sessionRows.map(row => [row.id, row]));
   const currentTreeNode = teacher ? sessionTree[teacher.id] || null : null;
@@ -571,7 +573,7 @@ function NativeWorkbench({ useWorkspaces, api, mentorSessions, draftRegistry, op
     kind: currentTreeNode.kind || 'branch',
     anchorText: currentTreeNode.anchorText || '',
     parentLabel: parentAncestor?.row?.label || '',
-    backLabel: ancestors.length > 1 ? '回到上一级' : '回到主干',
+    backLabel: ancestors.length > 1 ? tr('回到上一级', "Back to parent") : tr('回到主干', "Back to main thread"),
     dotColor: TREE_COLORS.find(c => c.id === currentTreeNode.color)?.dot || '',
     onBack: parentAncestor ? () => { void switcher.current.select(parentAncestor.id); } : null,
     onCycleColor: () => cycleBranchColor(teacher.id),
@@ -620,7 +622,7 @@ function NativeWorkbench({ useWorkspaces, api, mentorSessions, draftRegistry, op
     onContinue: (context, sessionId) => connect(context, { inline: false, sessionId }),
     onRestart: restart,
   };
-  return h('div', { className: 'stgw-native' },
+  return h('div', { className: 'stgw-native', lang },
     h(TeacherFrame, {
       open: !!teacher, onClose: closeTeacher, onExpand: () => teacher && openSession(teacher.id),
       error: error || switchState.error, notice: switchState.status && !switchState.busy ? switchState.status : '',
@@ -677,7 +679,7 @@ export function applyNative(ctx, { renderDocumentEditor, onManageSessions } = {}
     create: async options => {
       const result = await ctx.sessions.create(options);
       if (typeof result === 'string' && result) return result;
-      if (!result?.ok || !result.value?.sessionId) throw Error(result?.error?.message || 'DSH 没有返回有效的导师会话标识。');
+      if (!result?.ok || !result.value?.sessionId) throw Error(result?.error?.message || tr('DSH 没有返回有效的导师会话标识。', "DSH did not return a valid tutor session ID."));
       return result.value.sessionId;
     },
     retain: id => ctx.sessions.retain(id, TEACHER_RETAIN_OPTIONS),
@@ -693,7 +695,7 @@ export function applyNative(ctx, { renderDocumentEditor, onManageSessions } = {}
   ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: PANEL, children: { 'stg.learning.teacher': { kind: 'single', scope: 'session' } }, inject: () => ({ api, mailbox, draftRegistry, modelsBus, returnBus, branchBridge, mentorSessions: { acquire: request => coordinator.acquire(request), select: request => coordinator.select(request), createNew: request => coordinator.createNew(request), archive: request => coordinator.archiveSession(request), restore: request => coordinator.unarchiveSession(request) }, sessionsList: ctx.sessions.list, getArchivedSessionIds: () => ctx.workspaces.list.getSnapshot().archivedSessionIds || [], openSession: id => ctx.uiWorkspace.openSession(id), selectPanel: id => ctx.layout.selectPanel(id), renderDocumentEditor, onManageSessions: onManageSessions || (() => ctx.layout.selectPanel('stg-learning-sessions')) }) }, NativeWorkbench));
   ctx.slots.inject('stg.learning.teacher', () => ctx.slots.register({ name: 'stg.learning.teacher', inject: () => ({ mailbox, draftRegistry, branchBridge }) }, TeacherConversation));
   ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({ name: 'conversation.input.dock', id: 'stg-learning-return', order: 20, inject: () => ({ api, mailbox, getSessionSummary: id => ctx.sessions.list.getSnapshot().byId[id], onOpenLearning: (id, sessionId) => { rememberWorkspace(id); try { storage()?.setItem(paneKey(id), 'documents'); } catch { /* UI preference only. */ } returnBus.notify({ workspaceId: id, sessionId: sessionId || '' }); ctx.layout.selectPanel(PANEL); } }) }, NativeLearningAction));
-  ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({ name: 'sidebar.panellist', id: PANEL, order: 35, label: () => '学习' }, BookIcon));
+  ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({ name: 'sidebar.panellist', id: PANEL, order: 35, label: () => tr('学习', "Learn") }, BookIcon));
   ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({ name: 'sidebar.footer.action', id: 'stg-learning-sidebar-policy', inject: () => ({ enterPolicy, toggleSidebar: () => ctx.layout.toggleSidebar() }) }, LearningSidebarPolicy));
   // The session manager page is a second surface over the same teacher list, so
   // it must reuse this coordinator instead of calling the Host archive directly;

@@ -1,3 +1,4 @@
+import { tr, isEnglish, subscribeLanguage } from '../../i18n.js';
 import {Editor,Extension,Node} from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import {Markdown,MarkdownManager} from '@tiptap/markdown';
@@ -42,7 +43,7 @@ export function createVisualEditor(element,content,onChange,options={}){
     const {html,error}=renderFormula(source,katex,{display:displayMode});
     if(error){
       host.textContent='';host.dataset.mathError=error;host.classList.add('edh-math-error');
-      host.textContent=`公式错误：${error}`;host.title=`${formulaBody(source)}\n${error}`;
+      host.textContent=(isEnglish() ? `Equation error: ${error}` : `公式错误：${error}`);host.title=`${formulaBody(source)}\n${error}`;
       return error;
     }
     delete host.dataset.mathError;host.classList.remove('edh-math-error');
@@ -52,8 +53,8 @@ export function createVisualEditor(element,content,onChange,options={}){
   };
   const Preserved=Node.create({
     name:'preservedBlock',group:'block',atom:true,selectable:true,
-    addAttributes(){return {source:{default:''},label:{default:'特殊内容'},preview:{default:''}};},
-    parseHTML(){return [{tag:'div[data-preserved-block]',getAttrs:el=>{const source=el.getAttribute('data-preserved-source')||'';return {source,label:'保留的 Markdown 内容',preview:render(source)};}}];},
+    addAttributes(){return {source:{default:''},label:{default:tr('特殊内容', "Special content")},preview:{default:''}};},
+    parseHTML(){return [{tag:'div[data-preserved-block]',getAttrs:el=>{const source=el.getAttribute('data-preserved-source')||'';return {source,label:tr('保留的 Markdown 内容', "Preserved Markdown"),preview:render(source)};}}];},
     renderHTML({node}){return ['div',{'data-preserved-block':'','data-preserved-source':node.attrs.source,class:'visual-preserved'},node.attrs.source];},
     renderText({node}){return node.attrs.source;},
     renderMarkdown(node){return node.attrs.source;},
@@ -78,12 +79,14 @@ export function createVisualEditor(element,content,onChange,options={}){
     renderText({node}){return node.attrs.source;},
     renderMarkdown(node){return node.attrs.source;},
     addNodeView(){return ({node,getPos,editor})=>{
-      const dom=document.createElement('span');dom.className='visual-math';dom.contentEditable='false';dom.title='双击编辑公式';
+      const dom=document.createElement('span');dom.className='visual-math';dom.contentEditable='false';
+      const label=()=>{dom.title=tr('双击编辑公式', 'Double-click to edit equation');};
+      label();
       paintFormula(dom,node.attrs.source,false);
       dom.addEventListener('dblclick',event=>{event.preventDefault();options.onMath?.({source:node.attrs.source,display:false,apply:value=>{
         const pos=getPos();if(typeof pos==='number')editor.commands.command(({tr,dispatch})=>{if(dispatch)tr.setNodeMarkup(pos,undefined,{...node.attrs,source:normalizeFormula(value,false)});return true;});
       }});});
-      return {dom,ignoreMutation:()=>true};
+      return {dom,ignoreMutation:()=>true,destroy:subscribeLanguage(label)};
     };}
   });
   // Display math is a block atom, so `$$...$$` on its own block renders as a
@@ -97,12 +100,14 @@ export function createVisualEditor(element,content,onChange,options={}){
     renderText({node}){return node.attrs.source;},
     renderMarkdown(node){return node.attrs.source;},
     addNodeView(){return ({node,getPos,editor})=>{
-      const dom=document.createElement('div');dom.className='visual-math-block edh-math-block';dom.contentEditable='false';dom.title='双击编辑公式块';
+      const dom=document.createElement('div');dom.className='visual-math-block edh-math-block';dom.contentEditable='false';
+      const label=()=>{dom.title=tr('双击编辑公式块', 'Double-click to edit equation block');};
+      label();
       paintFormula(dom,node.attrs.source,true);
       dom.addEventListener('dblclick',event=>{event.preventDefault();options.onMath?.({source:node.attrs.source,display:true,apply:value=>{
         const pos=getPos();if(typeof pos==='number')editor.commands.command(({tr,dispatch})=>{if(dispatch)tr.setNodeMarkup(pos,undefined,{...node.attrs,source:normalizeFormula(value,true)});return true;});
       }});});
-      return {dom,ignoreMutation:()=>true};
+      return {dom,ignoreMutation:()=>true,destroy:subscribeLanguage(label)};
     };}
   });
   const Origin=Extension.create({name:'sourceOrigins',addGlobalAttributes(){return [{types:['heading','paragraph','bulletList','orderedList','taskList','blockquote','codeBlock','table','horizontalRule','image','preservedBlock','mathBlock'],attributes:{sourceKey:{default:null,rendered:false}}}];}});
@@ -168,7 +173,7 @@ export function createVisualEditor(element,content,onChange,options={}){
       if(semantic(manager.serialize({type:'doc',content:[json]}))!==semantic(source))throw Error('unsupported round trip');
       }
     }catch{
-      const label=part.kind==='html_block'&&/^\s*<!--/.test(source)?'文档标记':part.special?'文档元数据':/\$/.test(source)?'公式与特殊内容':'保留的 Markdown 内容';
+      const label=part.kind==='html_block'&&/^\s*<!--/.test(source)?tr('文档标记', "Document marker"):part.special?tr('文档元数据', "Document metadata"):/\$/.test(source)?tr('公式与特殊内容', "Equations and special content"):tr('保留的 Markdown 内容', "Preserved Markdown");
       json={type:'preservedBlock',attrs:{source,label,preview:/^\s*<!--[\s\S]*?-->\s*$/.test(source)?'':render(source)}};
     }
     json.attrs={...json.attrs,sourceKey};nodes.push(json);ledger.set(sourceKey,{...part,json:null});
@@ -177,10 +182,16 @@ export function createVisualEditor(element,content,onChange,options={}){
     const json=visual.getJSON();if(JSON.stringify(json)===initialJSON)return content;
     return assembleSource(json.content||[],ledger,parts.tail,eol,node=>manager.serialize({type:'doc',content:[node]}));
   };
-  visual=new Editor({element,extensions,content:{type:'doc',content:nodes.length?nodes:[{type:'paragraph'}]},editorProps:{attributes:{class:'visual-document markdown-body','aria-label':'学习文档，所见即所得编辑',spellcheck:'false'}},onUpdate:()=>onChange(getSource()),onSelectionUpdate:()=>options.onSelection?.(visual)});
+  visual=new Editor({element,extensions,content:{type:'doc',content:nodes.length?nodes:[{type:'paragraph'}]},editorProps:{attributes:{class:'visual-document markdown-body','aria-label':tr('学习文档，所见即所得编辑', "Learning document, rich text editor"),spellcheck:'false'}},onUpdate:()=>onChange(getSource()),onSelectionUpdate:()=>options.onSelection?.(visual)});
   initialJSON=JSON.stringify(visual.getJSON());
   for(const node of visual.getJSON().content||[]){const entry=ledger.get(node.attrs?.sourceKey);if(entry)entry.json=JSON.stringify(withoutOrigins(node));}
   visual.getSource=getSource;
+  const stopLabels=subscribeLanguage(()=>{
+    const label=tr('学习文档，所见即所得编辑','Learning document, rich text editor');
+    visual.options.editorProps.attributes['aria-label']=label;
+    visual.view.dom.setAttribute('aria-label',label);
+  });
+  visual.on('destroy',stopLabels);
   // Force a decoration rebuild after the decorations are first mounted, so the
   // code toolbar and colours exist without waiting for the first edit.
   visual.view.dispatch(visual.state.tr.setMeta(richPluginKey,{rebuild:true}));

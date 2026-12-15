@@ -1,3 +1,4 @@
+import { tr, isEnglish } from '../../i18n.js';
 // Pure syntax-highlight helpers shared by the visual editor.
 //
 // The visual editor must never rewrite code text: highlight.js is used only to
@@ -92,7 +93,7 @@ export function emitterMatchesSource(result, code) {
 
 /** Curated languages offered in the code-block language picker. */
 export const LANGUAGE_CATALOG = [
-  { id: 'plaintext', label: '纯文本' },
+  { id: 'plaintext', get label() { return tr('纯文本', "Plain text"); } },
   { id: 'java', label: 'Java', focus: true },
   { id: 'python', label: 'Python', focus: true },
   { id: 'javascript', label: 'JavaScript', focus: true },
@@ -136,7 +137,7 @@ export function languageOptions(current, registry) {
   const active = resolveLanguage(current, registry) ?? (current ? String(current).toLowerCase() : '');
   const options = LANGUAGE_CATALOG.map(entry => ({ ...entry, active: entry.id === active }));
   if (active && !options.some(entry => entry.id === active)) {
-    options.splice(1, 0, { id: active, label: `${active}（当前）`, active: true });
+    options.splice(1, 0, { id: active, label: (isEnglish() ? `${active} (current)` : `${active}（当前）`), active: true });
   }
   if (!options.some(entry => entry.active)) options[0] = { ...options[0], active: true };
   return options;
@@ -145,7 +146,7 @@ export function languageOptions(current, registry) {
 /** Display label for a fence language, falling back to the raw string. */
 export function languageLabel(name) {
   const raw = String(name ?? '').trim();
-  if (!raw) return '纯文本';
+  if (!raw) return tr('纯文本', "Plain text");
   const entry = LANGUAGE_CATALOG.find(item => item.id === raw.toLowerCase());
   return entry ? entry.label : raw;
 }

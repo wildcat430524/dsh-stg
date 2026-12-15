@@ -1,3 +1,4 @@
+import { tr, isEnglish, uiLocale } from './i18n.js';
 import { STG_PRESET } from './native-protocol.js';
 import { archiveFailureMessage, archiveTitle } from './session-archive.js';
 
@@ -14,19 +15,19 @@ function cleanTitle(value) {
  * suffix rather than inventing a title.
  */
 export function teacherSessionLabel(row) {
-  if (!row) return TEACHER_SESSION_FALLBACK_LABEL;
-  if (row.blank) return NEW_TEACHER_SESSION_LABEL;
+  if (!row) return tr(TEACHER_SESSION_FALLBACK_LABEL, "Tutor session");
+  if (row.blank) return tr(NEW_TEACHER_SESSION_LABEL, "New session");
   const title = cleanTitle(row.title);
   if (title) return title;
-  return `${TEACHER_SESSION_FALLBACK_LABEL} · ${String(row.id).slice(-4)}`;
+  return `${tr(TEACHER_SESSION_FALLBACK_LABEL, "Tutor session")} · ${String(row.id).slice(-4)}`;
 }
 
 /** Time of day, or the date when it is not today; '' when the host has none. */
 function sessionWhen(updatedAt) {
   const date = new Date(Number(updatedAt));
   if (!Number.isFinite(date.getTime()) || date.getTime() <= 0) return '';
-  const time = date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
-  return date.toDateString() === new Date().toDateString() ? time : `${date.toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' })} ${time}`;
+  const time = date.toLocaleTimeString(uiLocale(), { hour: '2-digit', minute: '2-digit' });
+  return date.toDateString() === new Date().toDateString() ? time : `${date.toLocaleDateString(uiLocale(), { month: 'numeric', day: 'numeric' })} ${time}`;
 }
 
 /**
@@ -68,7 +69,7 @@ export function teacherSessionRows(snapshot, workspace, { archivedSessionIds = [
       updatedAt,
       current,
       label: teacherSessionLabel({ id, title: row?.title, blank }),
-      hint: blank ? (sessionWhen(updatedAt) ? `${sessionWhen(updatedAt)} · 空白` : '空白对话') : row?.running ? '正在回答' : sessionWhen(updatedAt),
+      hint: blank ? (sessionWhen(updatedAt) ? (isEnglish() ? `${sessionWhen(updatedAt)} · Empty` : `${sessionWhen(updatedAt)} · 空白`) : tr('空白对话', "Empty session")) : row?.running ? tr('正在回答', "Responding") : sessionWhen(updatedAt),
     });
   }
   rows.sort((left, right) => Number(right.current) - Number(left.current) || right.updatedAt - left.updatedAt || (left.id < right.id ? -1 : left.id > right.id ? 1 : 0));
@@ -186,7 +187,7 @@ export function createTeacherDraftRegistry({ storage = () => { try { return glob
 
 function failureMessage(error) {
   const message = typeof error?.message === 'string' ? error.message.trim() : '';
-  return message || '老师对话没有切换成功，当前对话未变，请重试。';
+  return message || tr('老师对话没有切换成功，当前对话未变，请重试。', "Couldn’t switch sessions. You’re still in the original session. Please try again.");
 }
 
 /**
@@ -212,17 +213,17 @@ export function createTeacherSessionSwitcher({
 
   async function execute(intent) {
     const target = getTarget?.();
-    if (!target || !target.workspaceId) { report({ error: '学习空间还没有就绪，请重新打开后再试。' }); return; }
+    if (!target || !target.workspaceId) { report({ error: tr('学习空间还没有就绪，请重新打开后再试。', "Reopen the learning space and try again.") }); return; }
     const current = getCurrent?.() || null;
     if (intent.kind === 'select') {
-      if (!intent.sessionId) { report({ error: '请选择要切换的老师对话。' }); return; }
-      if (current?.id === intent.sessionId) { report({ error: '', status: '当前已经是这段对话。' }); return; }
+      if (!intent.sessionId) { report({ error: tr('请选择要切换的老师对话。', "Select a tutor session.") }); return; }
+      if (current?.id === intent.sessionId) { report({ error: '', status: tr('当前已经是这段对话。', "You’re already in this session.") }); return; }
     } else if (current && current.id === createdId && isBlank?.(current) && !hasDraft?.(current.id)) {
-      report({ error: '', status: '当前已经是新对话，直接输入就好。' });
+      report({ error: '', status: tr('当前已经是新对话，直接输入就好。', "You’re in a new session. Start typing here.") });
       return;
     }
     try { await flush?.(current?.id); }
-    catch { report({ error: '当前输入还没保存，已留在原对话。请检查浏览器存储后重试。', status: '' }); return; }
+    catch { report({ error: tr('当前输入还没保存，已留在原对话。请检查浏览器存储后重试。', "Your unsaved draft is still in the original session. Check browser storage and try again."), status: '' }); return; }
     busy = true; report({ error: '', status: '' });
     const runEpoch = epoch;
     let next;
@@ -322,7 +323,7 @@ export function createTeacherArchiveController({
     ask(row) {
       if (disposed || busy) return;
       const sessionId = typeof row === 'string' ? row : row?.id;
-      if (!sessionId) { report({ error: '请选择要移出的老师对话。', status: '' }); return; }
+      if (!sessionId) { report({ error: tr('请选择要移出的老师对话。', "Choose a session to archive."), status: '' }); return; }
       // A page that can list several Workspaces resolves the owner per row, so
       // the request always names the space the conversation actually belongs to.
       const workspaceId = getWorkspaceId?.(row) || '';
@@ -341,14 +342,14 @@ export function createTeacherArchiveController({
       if (disposed) return Promise.resolve(false);
       if (running) return running;
       const target = request;
-      if (!target) { report({ error: '请选择要移出的老师对话。', status: '' }); return false; }
+      if (!target) { report({ error: tr('请选择要移出的老师对话。', "Choose a session to archive."), status: '' }); return false; }
       busy = true; report({ error: '', status: '' });
       running = (async () => {
         try {
           await archiveSession?.({ sessionId: target.sessionId, workspaceId: target.workspaceId });
           if (disposed || !isLive(target)) return false;
           request = null; busy = false;
-          report({ error: '', status: `已移出“${target.label}”，可在“已移出”里恢复。` });
+          report({ error: '', status: (isEnglish() ? `Archived “${target.label}”. Restore it from Archived.` : `已移出“${target.label}”，可在“已移出”里恢复。`) });
           onArchived?.(target.sessionId);
           return true;
         } catch (error) {
@@ -363,7 +364,7 @@ export function createTeacherArchiveController({
       if (disposed) return Promise.resolve(false);
       if (running) return running;
       const sessionId = typeof row === 'string' ? row : row?.id;
-      if (!sessionId) { report({ error: '请选择要恢复的老师对话。', status: '' }); return false; }
+      if (!sessionId) { report({ error: tr('请选择要恢复的老师对话。', "Choose a session to restore."), status: '' }); return false; }
       const workspaceId = getWorkspaceId?.(row) || '';
       const label = archiveTitle({ ...row, label: resolveTitle(row) });
       busy = true; report({ error: '', status: '' });
@@ -372,7 +373,7 @@ export function createTeacherArchiveController({
           await restoreSession?.({ sessionId, workspaceId });
           if (disposed || !isLive({ workspaceId })) return false;
           busy = false;
-          report({ error: '', status: `已恢复“${label}”。` });
+          report({ error: '', status: (isEnglish() ? `Restored “${label}”.` : `已恢复“${label}”。`) });
           onRestored?.(sessionId);
           return true;
         } catch (error) {

@@ -1,3 +1,4 @@
+import { tr } from '../i18n.js';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Icon } from './Navigation.jsx';
 import { studioThemeCSS } from './studio-theme.js';
@@ -63,7 +64,7 @@ export function BlindRetellModal({ open, defaultTopic = '', peekExcerpt = '', bu
   const trimmed = retellText.trim();
   async function handleSubmit(asBranch) {
     if (!trimmed || busy) return;
-    const ok = await onSubmit?.({ topic: topic.trim() || defaultTopic || '刚学的内容', retellText: trimmed, asBranch });
+    const ok = await onSubmit?.({ topic: topic.trim() || defaultTopic || tr('刚学的内容', "What you just studied"), retellText: trimmed, asBranch });
     if (ok !== false) {
       setRetellText('');
       dialogRef.current?.close();
@@ -77,49 +78,49 @@ export function BlindRetellModal({ open, defaultTopic = '', peekExcerpt = '', bu
         <div className="stgr-title-row">
           <span className="stgr-icon"><Icon name="retell" size={18}/></span>
           <div>
-            <span className="stgr-eyebrow">闭卷复述 · 原文已暂时遮罩</span>
-            <h1 id={titleId}>合上原文，用自己的话讲一遍</h1>
+            <span className="stgr-eyebrow">{tr("闭卷复述 · 原文已暂时遮罩", "Recall practice · Source hidden")}</span>
+            <h1 id={titleId}>{tr("合上原文，用自己的话讲一遍", "Explain it in your own words")}</h1>
           </div>
         </div>
-        <button type="button" className="stgr-close" aria-label="关闭闭卷复述" onClick={() => dialogRef.current?.close()}>
+        <button type="button" className="stgr-close" aria-label={tr("关闭闭卷复述", "Close recall practice")} onClick={() => dialogRef.current?.close()}>
           <Icon name="close" size={16}/>
         </button>
       </header>
       <div className="stgr-body">
         <label className="stgr-field">
-          <span>这次要复述的概念或主题</span>
+          <span>{tr("这次要复述的概念或主题", "Concept or topic")}</span>
           <input
             type="text"
             value={topic}
             maxLength={160}
-            placeholder="例如：Python 函数与调用、Java Stream 流水线……"
+            placeholder={tr("例如：Python 函数与调用、Java Stream 流水线……", "For example, Python function calls or Java streams")}
             onChange={event => setTopic(event.target.value)}
           />
         </label>
         <label className="stgr-field">
-          <span>凭记忆写下你脑子里的模型</span>
+          <span>{tr("凭记忆写下你脑子里的模型", "Describe your mental model from memory")}</span>
           <textarea
             ref={inputRef}
             rows={6}
             value={retellText}
             maxLength={4000}
-            placeholder="它是什么、由哪几样东西连起来、背后是哪条规律？不用背原句，讲卡壳的地方正是收获最大的地方。"
+            placeholder={tr("它是什么、由哪几样东西连起来、背后是哪条规律？不用背原句，讲卡壳的地方正是收获最大的地方。", "What are the main parts? How do they connect? What makes them work? Use your own words and flag anything you’re unsure about.")}
             onChange={event => setRetellText(event.target.value)}
           />
         </label>
         {peekExcerpt && <div className="stgr-peek">
           <button type="button" className="stgr-peek-toggle" aria-expanded={peeking} onClick={() => setPeeking(v => !v)}>
-            <Icon name="eye" size={14}/>{peeking ? '收起原文参考' : '实在想不起来？临时看一眼原文'}
+            <Icon name="eye" size={14}/>{peeking ? tr('收起原文参考', "Hide source") : tr('实在想不起来？临时看一眼原文', "Need a hint? Peek at the source")}
           </button>
           {peeking && <div className="stgr-peek-box">{peekExcerpt}</div>}
         </div>}
       </div>
       <footer className="stgr-foot">
-        <span className="stgr-note">仅放入老师输入框由你发送；属于心智模型自测诊断，不改学习档案或掌握状态。</span>
+        <span className="stgr-note">{tr("仅放入老师输入框由你发送；属于心智模型自测诊断，不改学习档案或掌握状态。", "Review the draft before sending. This self-check leaves your profile and mastery records unchanged.")}</span>
         <div className="stgr-actions">
-          <button type="button" className="stgr-secondary" disabled={!trimmed || busy} onClick={() => void handleSubmit(false)}>在当前对话复述</button>
+          <button type="button" className="stgr-secondary" disabled={!trimmed || busy} onClick={() => void handleSubmit(false)}>{tr("在当前对话复述", "Use this session")}</button>
           <button type="button" className="stgr-primary" disabled={!trimmed || busy} onClick={() => void handleSubmit(true)}>
-            <Icon name="branch" size={14}/>{busy ? '正在准备…' : '开独立复述支线'}
+            <Icon name="branch" size={14}/>{busy ? tr('正在准备…', "Preparing…") : tr('开独立复述支线', "Start a recall branch")}
           </button>
         </div>
       </footer>

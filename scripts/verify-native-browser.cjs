@@ -25,6 +25,10 @@ app.whenReady().then(async () => {
   };
   const shot = async name => { await js('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))'); await js("document.getAnimations().filter(a=>Number.isFinite(a.effect?.getTiming().iterations)).forEach(a=>a.finish())"); await js("(()=>{const s=document.createElement('style');s.id='stg-qa-settled-frame';s.textContent='.stgw-root *,.stgj-root *,.stgw-onboarding *{animation:none!important;transition:none!important}';document.head.append(s)})()"); await fs.writeFile(path.join(process.env.STG_NATIVE_OUTPUT, name + '.png'), (await w.webContents.capturePage(undefined,{stayAwake:true})).toPNG());await js("document.getElementById('stg-qa-settled-frame')?.remove()"); };
   w.webContents.on('console-message', event => { if (event.level === 'error' && !event.message.includes('favicon')) { const message = event.message.replace(/token=[^\s&]+/g, 'token=[redacted]'); errors.push(message); console.error('Renderer: ' + message); } });
+  const switchLanguage = async value => {
+    await js(`(() => { const select = document.querySelector('.stgs-language select'); select.value = ${JSON.stringify(value)}; select.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    await wait(`document.querySelector('.stgw-library,.stgj-root')?.lang === '${value === 'en' ? 'en' : 'zh'}'`);
+  };
   const deadline = setTimeout(() => { console.error('Native browser acceptance exceeded 120 seconds.'); app.exit(1); }, 120000);
   let ok = false;
   try {
@@ -47,6 +51,18 @@ app.whenReady().then(async () => {
     assert.equal(await js("document.querySelector('.stgw-library').textContent.includes('不应出现在学习页的代码仓库')"), false);
     checks.push('native learning home has exactly new/import setup paths and only recognized learning spaces');
     await shot('native-learning-library');
+    await switchLanguage('en');
+    assert.equal(await js("document.querySelector('.stgw-library h1').textContent"), 'What would you like to learn?');
+    assert.ok(await js("document.querySelector('.stgw-library').innerText.includes('Import existing')"));
+    await shot('english-library');
+    await click('New learning space');
+    await wait("!!document.querySelector('#stgw-learning-name')");
+    assert.equal(await js("document.querySelector('label[for=stgw-learning-name]').textContent"), 'Space name');
+    await shot('english-new-space');
+    await click('Back to spaces');
+    await wait("!!document.querySelector('.stgw-library')");
+    await switchLanguage('auto');
+    checks.push('English library and creation form work without registering a space and can return to the DSH language');
     await js("[...document.querySelectorAll('.stgw-learning-space')].find(e=>e.querySelector('strong')?.textContent==='STG 隔离验收').click()");
     await wait("!!document.querySelector('.stgj-root')");
     assert.equal(await js("!!document.querySelector('.stgw-mentor')"), false);
@@ -81,6 +97,15 @@ app.whenReady().then(async () => {
     await js("document.execCommand('insertText',false,' 原生就地编辑')");
     await wait("document.querySelector('.stgw-save-state')?.dataset.state==='dirty'");
     assert.equal(await js("window.__nativeEditor===document.querySelector('.visual-document')&&document.activeElement.classList.contains('visual-document')"),true);
+    await switchLanguage('en');
+    assert.ok(await js("window.__nativeEditor===document.querySelector('.visual-document') && window.__nativeEditor.textContent.includes('原生就地编辑')"));
+    assert.ok(await js("window.__nativeEditor.getAttribute('aria-label').startsWith('Learning document') && document.querySelector('.edh-code-copy')?.textContent === 'Copy code'"));
+    assert.deepEqual(await js("[...document.querySelectorAll('.stgw-page-tabs button[aria-pressed]')].map(e=>e.textContent)"), ['Study guide','Answers','Chapter progress','Overall progress','Mental models']);
+    assert.equal(await js("document.querySelector('.stgw-round-trigger').textContent.trim()"), 'Round 1');
+    assert.ok(await js("(()=>{const tabs=document.querySelector('.stgw-page-tabs');return tabs.scrollWidth<=tabs.clientWidth+1})()"), 'English tabs fit the native desktop pane');
+    await shot('english-workbench');
+    await switchLanguage('auto');
+    checks.push('live language change keeps the original dirty editor and labels the recorded round in English');
     await js("window.__nativeEditor.dispatchEvent(new KeyboardEvent('keydown',{key:'z',code:'KeyZ',ctrlKey:true,bubbles:true,cancelable:true}))");
     await wait("!document.querySelector('.visual-document').textContent.includes('原生就地编辑')");
     await js("document.execCommand('insertText',false,' 原生保存')");
@@ -140,6 +165,13 @@ app.whenReady().then(async () => {
     await click('作答');
     await wait("document.querySelectorAll('.stgw-question textarea').length===2");
     await js("[...document.querySelectorAll('.stgw-question textarea')].forEach((e,i)=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(e,i?'fruits[2:4] → 橙子、葡萄':'索引 1 是香蕉，2 是橙子；右边界 3 不包含。');e.dispatchEvent(new Event('input',{bubbles:true}));})");
+    await js("window.__answer=document.querySelector('.stgw-question textarea')");
+    await switchLanguage('en');
+    assert.ok(await js("document.querySelector('.stgw-root').innerText.includes('Save answers')"));
+    await shot('english-answers');
+    await switchLanguage('auto');
+    assert.ok(await js("window.__answer===document.querySelector('.stgw-question textarea') && window.__answer.value.includes('香蕉')"));
+    checks.push('English and Chinese answer forms preserve the original input and unsaved answer');
     await click('保存并请导师评估');
     // The request is staged in the teacher docked beside the answers, so the
     // learner keeps the round in view instead of being moved to another page.
@@ -258,9 +290,14 @@ app.whenReady().then(async () => {
     assert.equal(await js("!!document.querySelector('.stgw-lesson-title')"), false);
     checks.push('fresh learning starts with a calm guide instead of exposing the raw profile template');
     await shot('native-learning-start');
+    await switchLanguage('en');
+    await shot('english-start');
     const [contentWidth, contentHeight] = w.getContentSize();
     w.setContentSize(430, 760);
     await wait('window.innerWidth<=440');
+    assert.equal(await js("(()=>{const lane=document.querySelector('.stgj-welcome-scroll');return lane.scrollWidth<=lane.clientWidth+1})()"), true);
+    await shot('english-start-compact');
+    await switchLanguage('auto');
     assert.equal(await js("(()=>{const lane=document.querySelector('.stgj-welcome-scroll');return lane.scrollWidth<=lane.clientWidth+1})()"), true);
     await shot('native-learning-start-compact');
     w.setContentSize(contentWidth, contentHeight);

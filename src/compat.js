@@ -1,3 +1,4 @@
+import { isEnglish } from './i18n.js';
 /**
  * DSH host compatibility facts for this plugin build.
  *
@@ -70,7 +71,7 @@ export function inspectInputCapabilities(inputActions) {
 
 /** A permanent host limitation, distinct from a not-yet-ready composer. */
 export function draftUnavailable({ missing }) {
-  const error = new Error(`当前 DSH 版本缺少原生输入框插入能力（${missing.join('、')}），无法准备学习请求。请在原生输入框手动输入问题。`);
+  const error = new Error((isEnglish() ? `This version of DSH lacks composer support (${missing.join('、')}). Type your question in the composer.` : `当前 DSH 版本缺少原生输入框插入能力（${missing.join('、')}），无法准备学习请求。请在原生输入框手动输入问题。`));
   error.code = 'DRAFT_UNAVAILABLE';
   return error;
 }

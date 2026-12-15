@@ -1,8 +1,9 @@
+import { tr } from '../i18n.js';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Icon } from './Navigation.jsx';
 import { DiagramLightbox, TeachingVisualCard, ensureTeachingVisualsStyle } from './TeachingVisuals.jsx';
 
-const KIND_TEXT = { draw: '概念模型', walkthrough: '边讲边画', retell: '复述修正' };
+const KIND_TEXT = { get draw() { return tr('概念模型', "Concept map"); }, get walkthrough() { return tr('边讲边画', "Walkthrough"); }, get retell() { return tr('复述修正', "Recall correction"); } };
 
 function toVisualData(item) {
   if (item.kind === 'walkthrough' && Array.isArray(item.steps) && item.steps.length >= 2) {
@@ -58,38 +59,38 @@ export function MentalModelsPage({ items = [], loading = false, error = '', cour
     });
   }, [items, scope, course?.id, course?.directory, course?.title, query]);
 
-  return <section className="stgw-progress-page stgmm-page" aria-label="思维模型库">
+  return <section className="stgw-progress-page stgmm-page" aria-label={tr("思维模型库", "Mental models")}>
     <style>{mentalModelsCSS}</style>
     <header className="stgmm-head">
-      <h1>思维模型</h1>
+      <h1>{tr("思维模型", "Mental models")}</h1>
       {onStartRetell && <button type="button" className="stgmm-retell-btn" onClick={onStartRetell}>
-        <Icon name="retell" size={14}/>发起闭卷复述
+        <Icon name="retell" size={14}/>{tr("发起闭卷复述", "Practice recall")}
       </button>}
     </header>
 
     <div className="stgmm-bar">
-      <div className="stgmm-filters" role="group" aria-label="筛选思维模型">
-        <button type="button" aria-pressed={scope === 'all'} onClick={() => setScope('all')}>全部（{items.length}）</button>
-        {course && <button type="button" aria-pressed={scope === 'course'} onClick={() => setScope('course')}>当前课程</button>}
+      <div className="stgmm-filters" role="group" aria-label={tr("筛选思维模型", "Filter mental models")}>
+        <button type="button" aria-pressed={scope === 'all'} onClick={() => setScope('all')}>{tr("全部（", "All (")}{items.length}）</button>
+        {course && <button type="button" aria-pressed={scope === 'course'} onClick={() => setScope('course')}>{tr("当前课程", "Current course")}</button>}
       </div>
       <label className="stgmm-search">
         <Icon name="search" size={14}/>
-        <input type="search" aria-label="搜索思维模型" placeholder="搜索模型标题或规律…" value={query} onChange={event => setQuery(event.target.value)}/>
+        <input type="search" aria-label={tr("搜索思维模型", "Search mental models")} placeholder={tr("搜索模型标题或规律…", "Search by title or principle…")} value={query} onChange={event => setQuery(event.target.value)}/>
       </label>
     </div>
 
     {error && <p className="stgmm-error" role="alert">{error}</p>}
-    {loading ? <p className="stgw-muted">正在读取思维模型库…</p> : filtered.length ? <div className="stgmm-grid">
+    {loading ? <p className="stgw-muted">{tr("正在读取思维模型库…", "Loading mental models…")}</p> : filtered.length ? <div className="stgmm-grid">
       {filtered.map(item => <article key={item.id} className="stgmm-card">
         <div className="stgmm-card-meta">
-          <span className="stgmm-kind" data-kind={item.kind}>{KIND_TEXT[item.kind] || '概念模型'}</span>
+          <span className="stgmm-kind" data-kind={item.kind}>{KIND_TEXT[item.kind] || tr('概念模型', "Concept map")}</span>
           {item.courseTitle && <span className="stgmm-course">{item.courseTitle}</span>}
           <span className="stgmm-date">{readableDay(item.createdAt)}</span>
         </div>
         <TeachingVisualCard data={toVisualData(item)} identity={`gallery:${item.id}:`} compact allowZoom={false}/>
         <footer className="stgmm-card-foot">
-          <button type="button" className="stgmm-link" onClick={() => openZoom(item)}>放大查看</button>
-          {item.sourcePath && onOpenSource && <button type="button" className="stgmm-link" onClick={() => onOpenSource(item.sourcePath)}>回到原课</button>}
+          <button type="button" className="stgmm-link" onClick={() => openZoom(item)}>{tr("放大查看", "Zoom in")}</button>
+          {item.sourcePath && onOpenSource && <button type="button" className="stgmm-link" onClick={() => onOpenSource(item.sourcePath)}>{tr("回到原课", "Back to lesson")}</button>}
           <span className="stgmm-spacer"/>
           {onDelete && <button
             type="button"
@@ -98,13 +99,13 @@ export function MentalModelsPage({ items = [], loading = false, error = '', cour
               if (armedDelete === item.id) { setArmedDelete(''); onDelete(item.id); }
               else setArmedDelete(item.id);
             }}
-          >{armedDelete === item.id ? '确定移出' : '移出'}</button>}
+          >{armedDelete === item.id ? tr('确定移出', "Confirm removal") : tr('移出', "Remove")}</button>}
         </footer>
       </article>)}
     </div> : <div className="stgmm-empty">
       <div className="stgmm-empty-icon"><Icon name="bookmark" size={24}/></div>
-      <h2>{items.length ? '没有匹配的思维模型' : '这里还没有收藏的模型'}</h2>
-      <p>{items.length ? '换个关键词试试，或切换到「全部」。' : '在老师画出的概念图、边讲边画或复述修正图右上角点「收进思维模型」，真正想通的模型就会沉淀在这里。'}</p>
+      <h2>{items.length ? tr('没有匹配的思维模型', "No matching models") : tr('这里还没有收藏的模型', "No saved models yet")}</h2>
+      <p>{items.length ? tr('换个关键词试试，或切换到「全部」。', "Try another keyword or select All.") : tr('在老师画出的概念图、边讲边画或复述修正图右上角点「收进思维模型」，真正想通的模型就会沉淀在这里。', "Choose Save model on a tutor diagram, walkthrough or recall correction to keep it here.")}</p>
     </div>}
 
     <DiagramLightbox

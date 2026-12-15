@@ -1,3 +1,4 @@
+import { subscribeLanguage, tr } from '../../i18n.js';
 // Rich rendering for the visual editor, implemented with ProseMirror *decorations*.
 //
 // Why decorations:
@@ -53,11 +54,11 @@ const CACHE_LIMIT = 200;
 const COPY_FEEDBACK_MS = 1400;
 
 const defaultLabels = {
-  copy: '复制代码',
-  copied: '已复制',
-  copyFailed: '复制失败',
-  language: '代码语言',
-  tools: '代码块工具',
+  get copy() { return tr('复制代码', "Copy code"); },
+  get copied() { return tr('已复制', "Copied"); },
+  get copyFailed() { return tr('复制失败', "Copy failed"); },
+  get language() { return tr('代码语言', "Code language"); },
+  get tools() { return tr('代码块工具', "Code block tools"); },
 };
 
 /**
@@ -88,6 +89,7 @@ export function buildDecorations(doc, rangesFor, config) {
         // The language is part of the key so changing it rebuilds the widget
         // with the new selected option instead of reusing the old DOM.
         key: `edh-code-tools:${language ?? ''}`,
+        destroy: dom => dom.stopLanguageUpdates?.(),
         side: -1,
         stopEvent: () => true,
       }));
@@ -125,17 +127,13 @@ export function toolsWidget(config) {
     bar.className = 'edh-code-tools';
     bar.contentEditable = 'false';
     bar.setAttribute('role', 'group');
-    bar.setAttribute('aria-label', labels.tools);
     bar.dataset.language = current().node?.attrs?.language ?? '';
 
     const tag = document.createElement('span');
     tag.className = 'edh-code-language-label';
-    tag.textContent = languageLabel(current().node?.attrs?.language ?? null);
 
     const select = document.createElement('select');
     select.className = 'edh-code-language';
-    select.setAttribute('aria-label', labels.language);
-    select.title = labels.language;
     for (const option of languageOptions(current().node?.attrs?.language ?? null, registry)) {
       const item = document.createElement('option');
       item.value = option.id;
@@ -153,9 +151,23 @@ export function toolsWidget(config) {
     const copy = document.createElement('button');
     copy.type = 'button';
     copy.className = 'edh-code-copy';
-    copy.textContent = labels.copy;
-    copy.title = labels.copy;
-    copy.setAttribute('aria-label', labels.copy);
+    // Relabel the existing widget without a ProseMirror transaction. Even an
+    // in-progress composition must survive a switch in the host settings.
+    const relabel = () => {
+      bar.setAttribute('aria-label', labels.tools);
+      const name = current().node?.attrs?.language ?? null;
+      tag.textContent = languageLabel(name);
+      select.setAttribute('aria-label', labels.language);
+      select.title = labels.language;
+      languageOptions(name, registry).forEach((option, i) => {
+        if (select.options[i]) select.options[i].textContent = option.label;
+      });
+      copy.textContent = copy.dataset.state === 'copied' ? labels.copied : copy.dataset.state === 'failed' ? labels.copyFailed : labels.copy;
+      copy.title = labels.copy;
+      copy.setAttribute('aria-label', labels.copy);
+    };
+    relabel();
+    bar.stopLanguageUpdates = subscribeLanguage(relabel);
     copy.addEventListener('mousedown', event => event.stopPropagation());
     copy.addEventListener('click', async event => {
       event.preventDefault();
@@ -213,7 +225,8 @@ export async function copyText(text, options = {}) {
 }
 
 export function createRichPlugin(options = {}) {
-  const labels = { ...defaultLabels, ...(options.labels ?? {}) };
+  // Preserve the live getters for any labels the caller did not override.
+  const labels = Object.create(defaultLabels, Object.getOwnPropertyDescriptors(options.labels ?? {}));
   const registry = options.registry ?? (() => null);
   const highlight = options.highlight;
   const cache = new Map();

@@ -1,3 +1,5 @@
+import { isEnglish, tr } from './i18n.js';
+
 /**
  * Opening copy shared by the guide and the staged native draft.
  *
@@ -20,12 +22,12 @@ export const SAVED_RESTART_EMPTY = '不写主题也可以：老师会先问一�
 /** Trim the learner's own words; fall back only when they truly wrote nothing. */
 export function normalizeStart(setup) {
   const brief = typeof setup?.brief === 'string' ? setup.brief.trim().slice(0, 2000) : '';
-  return { brief, text: brief || EMPTY_START_BRIEF };
+  return { brief, text: brief || tr(EMPTY_START_BRIEF, 'I’d like to start learning, but I haven’t chosen a goal yet.') };
 }
 
 /** The explicit "help me clarify" option stays its own path. */
 export function clarifyStartDirection() {
-  return '请帮我理清目标，一次聊一个问题，给我建议，由我决定。';
+  return tr('请帮我理清目标，一次聊一个问题，给我建议，由我决定。', 'Help me clarify my goal in English. Ask one question at a time, offer a recommendation and let me decide.');
 }
 
 /**
@@ -35,6 +37,9 @@ export function clarifyStartDirection() {
  * for information that actually decides where to begin.
  */
 export function directStartDirection(brief) {
+  if (isEnglish()) return brief
+    ? 'Start in English from what I wrote above. Answer a specific question first, give the first step for a task, or start teaching the topic at my level. Use examples when helpful. Skip the opening quiz and ask just one question if you need it to decide where to begin.'
+    : 'Ask me one question in English to find a starting point. Once you have enough information, show me the first step.';
   return brief
     ? '请直接接着上面的内容开始，不用再确认。有具体问题先解答，有任务先给出第一步，只给了主题就结合我说的基础讲合适的第一步；需要时再举例，不要固定用故事或算术题开场，也不用先考我。只有缺少决定从哪里开始的信息时，才问我一个必要的问题。'
     : '请先问我一个最要紧的问题，帮我确定从哪里开始；如果已经能从我的回答看出方向，就直接给出第一步。';

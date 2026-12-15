@@ -1,3 +1,4 @@
+import { tr, isEnglish } from '../i18n.js';
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Icon } from './Navigation.jsx';
 import { ArchiveConfirm } from './ArchiveConfirm.jsx';
@@ -60,15 +61,15 @@ export function TeacherSessionSwitcher({
   useEffect(() => { if (archiveRequest) close(); }, [archiveRequest]);
   const choose = (action, value) => { close(true); action?.(value); };
   return <>
-    <button ref={trigger} type="button" className="stgt-session-trigger" data-session={currentId || undefined} aria-label={currentId ? '切换老师对话，或开始新对话' : '老师对话'} aria-haspopup="menu" aria-controls={menuId} aria-expanded={open}
-      title="切换老师对话，或开始新对话" onKeyDown={event => {
+    <button ref={trigger} type="button" className="stgt-session-trigger" data-session={currentId || undefined} aria-label={currentId ? tr('切换老师对话，或开始新对话', "Switch tutor sessions or start a new one") : tr('老师对话', "Tutor session")} aria-haspopup="menu" aria-controls={menuId} aria-expanded={open}
+      title={tr("切换老师对话，或开始新对话", "Switch tutor sessions or start a new one")} onKeyDown={event => {
         if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
         event.preventDefault();
         if (popup.current?.matches(':popover-open')) firstItem.current?.focus({ preventScroll: true }); else trigger.current.click();
       }}>
-      <span className="stgt-teacher-mark" aria-hidden="true">DS</span><strong>老师</strong><svg className="stgt-session-caret" width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+      <span className="stgt-teacher-mark" aria-hidden="true">DS</span><strong>{tr("老师", "Tutor")}</strong><svg className="stgt-session-caret" width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
     </button>
-    <div ref={popup} id={menuId} className="stgt-session-menu" popover="auto" role="menu" aria-label="老师对话" aria-busy={busy || undefined} onKeyDown={event => {
+    <div ref={popup} id={menuId} className="stgt-session-menu" popover="auto" role="menu" aria-label={tr("老师对话", "Tutor session")} aria-busy={busy || undefined} onKeyDown={event => {
       if (event.isComposing) return;
       if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(true); return; }
       if (event.key === 'Tab') { close(); return; }
@@ -78,15 +79,15 @@ export function TeacherSessionSwitcher({
       if (next !== null && items.length) { event.preventDefault(); items[next]?.focus({ preventScroll: true }); }
     }}>
       <div className="stgt-session-heading">
-        <div><span>老师对话</span><small>只显示当前学习空间</small></div>
-        {onOpenMap && <button type="button" role="menuitem" className="stgt-session-map-btn" onClick={() => choose(onOpenMap)}><Icon name="map" size={12}/>理解地图</button>}
+        <div><span>{tr("老师对话", "Tutor session")}</span><small>{tr("只显示当前学习空间", "Current space only")}</small></div>
+        {onOpenMap && <button type="button" role="menuitem" className="stgt-session-map-btn" onClick={() => choose(onOpenMap)}><Icon name="map" size={12}/>{tr("理解地图", "Conversation map")}</button>}
       </div>
       <button ref={firstItem} type="button" role="menuitem" className="stgt-session-new" disabled={busy} onClick={() => choose(onNew)}>
         <span className="stgt-session-mark" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M8 3v10M3 8h10"/></svg></span>
-        <span className="stgt-session-labels"><span>新对话</span><small>另开一段空白对话，旧对话保留</small></span>
+        <span className="stgt-session-labels"><span>{tr("新对话", "New session")}</span><small>{tr("另开一段空白对话，旧对话保留", "Start a new session and keep your existing ones")}</small></span>
       </button>
       <div role="separator" className="stgt-session-divider"/>
-      <div className="stgt-session-list" role="group" aria-label="当前学习空间的老师对话">
+      <div className="stgt-session-list" role="group" aria-label={tr("当前学习空间的老师对话", "Tutor sessions in this space")}>
         {orderedSessions.map(row => {
           const depth = Math.min(row.depth || 0, 4);
           const color = row.node?.color ? COLOR_BY_ID.get(row.node.color) : null;
@@ -101,36 +102,36 @@ export function TeacherSessionSwitcher({
                 <span className="stgt-session-titleline">
                   {color && <i className="stgt-session-dot" style={{ background: color.dot }} aria-hidden="true"/>}
                   <span className="stgt-session-name">{row.label}</span>
-                  {kind && <em className="stgt-session-kind" data-kind={kind}>{kind === 'retell' ? '复述' : '支线'}</em>}
+                  {kind && <em className="stgt-session-kind" data-kind={kind}>{kind === 'retell' ? tr('复述', "Recall") : tr('支线', "Branch")}</em>}
                 </span>
                 <small>{sub}</small>
               </span>
               <span className="stgt-session-check" aria-hidden="true">{row.id === currentId && <Icon name="check" size={14}/>}</span>
             </button>
-            <button type="button" role="menuitem" className="stgt-session-remove" aria-label={`移出对话：${archiveTitle(row)}`} title={`移出“${archiveTitle(row)}”（可恢复）`} disabled={busy || archiveBusy} onClick={() => { close(); onArchive?.(row); }}>
+            <button type="button" role="menuitem" className="stgt-session-remove" aria-label={(isEnglish() ? `Archive session: ${archiveTitle(row)}` : `移出对话：${archiveTitle(row)}`)} title={(isEnglish() ? `Archive “${archiveTitle(row)}” (recoverable)` : `移出“${archiveTitle(row)}”（可恢复）`)} disabled={busy || archiveBusy} onClick={() => { close(); onArchive?.(row); }}>
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/></svg>
             </button>
           </div>;
         })}
-        {!orderedSessions.length && <p className="stgt-session-empty" role="status">这个学习空间还没有老师对话，先点“新对话”。</p>}
+        {!orderedSessions.length && <p className="stgt-session-empty" role="status">{tr("这个学习空间还没有老师对话，先点“新对话”。", "No tutor sessions yet. Choose New session to start.")}</p>}
       </div>
       <div role="separator" className="stgt-session-divider"/>
       <button type="button" role="menuitem" className="stgt-session-archived-toggle" aria-expanded={showArchived} onClick={() => setShowArchived(value => !value)}>
         <span className="stgt-session-mark" aria-hidden="true"><Icon name="history" size={13}/></span>
-        <span className="stgt-session-labels"><span>已移出{archivedSessions.length ? `（${archivedSessions.length}）` : ''}</span><small>移出的对话仍保留，可在这里恢复</small></span>
+        <span className="stgt-session-labels"><span>{tr("已移出", "Archived")}{archivedSessions.length ? `（${archivedSessions.length}）` : ''}</span><small>{tr("移出的对话仍保留，可在这里恢复", "Restore archived sessions here")}</small></span>
         <svg className="stgt-session-caret" width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true" style={{ rotate: showArchived ? '180deg' : undefined }}><path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
       </button>
-      {showArchived && <div className="stgt-session-list stgt-session-archived" role="group" aria-label="已移出的老师对话">
+      {showArchived && <div className="stgt-session-list stgt-session-archived" role="group" aria-label={tr("已移出的老师对话", "Archived tutor sessions")}>
         {archivedSessions.map(row => <div key={row.id} className="stgt-session-row">
           <span className="stgt-session-labels" aria-hidden="true"><span>{row.label}</span><small>{row.hint}</small></span>
-          <button type="button" role="menuitem" className="stgt-session-restore" aria-label={`恢复对话：${archiveTitle(row)}`} title={`恢复“${archiveTitle(row)}”`} disabled={busy || archiveBusy} onClick={() => { close(); onRestore?.(row); }}>恢复</button>
+          <button type="button" role="menuitem" className="stgt-session-restore" aria-label={(isEnglish() ? `Restore session: ${archiveTitle(row)}` : `恢复对话：${archiveTitle(row)}`)} title={(isEnglish() ? `Restore “${archiveTitle(row)}”` : `恢复“${archiveTitle(row)}”`)} disabled={busy || archiveBusy} onClick={() => { close(); onRestore?.(row); }}>{tr("恢复", "Restore")}</button>
         </div>)}
-        {!archivedSessions.length && <p className="stgt-session-empty" role="status">没有已移出的对话。移出后可在这里恢复。</p>}
+        {!archivedSessions.length && <p className="stgt-session-empty" role="status">{tr("没有已移出的对话。移出后可在这里恢复。", "No archived sessions. You can restore them here after archiving.")}</p>}
       </div>}
-      {(error || status || busy || archiveError) && <div className={'stgt-session-foot' + (error || archiveError ? ' stgt-session-foot-error' : '')} role={error || archiveError ? 'alert' : 'status'}>{error || archiveError || (busy ? '正在切换，请稍候…' : status)}</div>}
+      {(error || status || busy || archiveError) && <div className={'stgt-session-foot' + (error || archiveError ? ' stgt-session-foot-error' : '')} role={error || archiveError ? 'alert' : 'status'}>{error || archiveError || (busy ? tr('正在切换，请稍候…', "Switching…") : status)}</div>}
     </div>
     {archiveRequest && <ArchiveConfirm request={archiveRequest} busy={archiveBusy} error={archiveError} onCancel={onArchiveCancel} onConfirm={onArchiveConfirm}/>}
-    <span className="stgt-sr" role="status" aria-live="polite">{busy ? '正在切换老师对话' : archiveBusy ? '正在移出老师对话' : archiveError || status}</span>
+    <span className="stgt-sr" role="status" aria-live="polite">{busy ? tr('正在切换老师对话', "Switching tutor sessions") : archiveBusy ? tr('正在移出老师对话', "Archiving session") : archiveError || status}</span>
   </>;
 }
 

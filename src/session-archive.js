@@ -1,3 +1,4 @@
+import { tr } from './i18n.js';
 /**
  * Honest names and messages for the Host's recoverable session archive.
  *
@@ -11,7 +12,7 @@ export const ARCHIVE_ACTIVE_NOTE = '这段对话还在回答。移出前需要�
 
 export function archiveTitle(row) {
   const title = typeof row?.label === 'string' && row.label.trim() ? row.label.trim() : typeof row?.title === 'string' ? row.title.trim() : '';
-  return title || '这段老师对话';
+  return title || tr('这段老师对话', "this tutor session");
 }
 
 export function archiveErrorCode(error) {
@@ -21,11 +22,11 @@ export function archiveErrorCode(error) {
 /** A user-facing message for every archive/restore failure; never claims success. */
 export function archiveFailureMessage(error) {
   const code = archiveErrorCode(error);
-  if (code === 'workspace/session-active' || code === 'SESSION_ACTIVE') return '这段对话还在回答，等它结束后再移出；对话和草稿没有改动。';
-  if (code === 'session/not-found' || code === 'SESSION_MISSING') return '宿主里已经找不到这段对话，可能已在别处删除；没有改动其他对话。';
-  if (code === 'ARCHIVE_UNAVAILABLE') return ARCHIVE_UNAVAILABLE;
+  if (code === 'workspace/session-active' || code === 'SESSION_ACTIVE') return tr('这段对话还在回答，等它结束后再移出；对话和草稿没有改动。', "Wait for the response to finish before archiving. Your session and draft are unchanged.");
+  if (code === 'session/not-found' || code === 'SESSION_MISSING') return tr('宿主里已经找不到这段对话，可能已在别处删除；没有改动其他对话。', "DSH can no longer find this session. Other sessions are unchanged.");
+  if (code === 'ARCHIVE_UNAVAILABLE') return tr(ARCHIVE_UNAVAILABLE, "This DSH version does not support recoverable archives.");
   const message = typeof error?.message === 'string' ? error.message.trim() : '';
-  if (!message || /^workspace session archive failed:/.test(message)) return '没有移出这段对话，当前对话和草稿未变，请重试。';
+  if (!message || /^workspace session archive failed:/.test(message)) return tr('没有移出这段对话，当前对话和草稿未变，请重试。', "Archiving failed. Your session and draft are unchanged. Please try again.");
   return message;
 }
 

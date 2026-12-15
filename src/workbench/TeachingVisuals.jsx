@@ -1,3 +1,4 @@
+import { tr, isEnglish } from '../i18n.js';
 import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import DOMPurify from 'dompurify';
 import { extractTeachingVisuals } from '../teaching-visual.js';
@@ -43,7 +44,7 @@ export function visualBookmarkPayload(data, meta = {}) {
     if (!panel?.svg) return null;
     return {
       kind: 'retell',
-      title: panel.title && panel.title !== '修正后的模型' ? panel.title : data.title,
+      title: panel.title && panel.title !== tr('修正后的模型', "Corrected model") ? panel.title : data.title,
       summary: data.summary || data.takeaway || panel.alt || data.title,
       alt: panel.alt || data.summary || data.title,
       takeaway: data.takeaway || '',
@@ -157,22 +158,22 @@ export function SafeSvgStage({
     applySvgSizing(container, root, { compact, expanded, zoom });
   }, [cleanSvg, compact, expanded, zoom]);
 
-  if (!cleanSvg) return <p className="stgt-diagram-fallback">图示未能通过安全校验，正文说明不受影响。</p>;
+  if (!cleanSvg) return <p className="stgt-diagram-fallback">{tr("图示未能通过安全校验，正文说明不受影响。", "Diagram unavailable after validation. You can still read the explanation.")}</p>;
   return <div
     className={`stgv-stage${compact ? ' stgv-stage-compact' : ''}${expanded ? ' stgv-stage-expanded' : ''}${onZoom ? ' stgv-stage-zoomable' : ''}`}
     data-has-say={hasEmbeddedSay ? 'true' : 'false'}
     role="img"
-    aria-label={label || '教学示意图'}
-    title={onZoom ? '双击放大细看' : undefined}
+    aria-label={label || tr('教学示意图', "Lesson diagram")}
+    title={onZoom ? tr('双击放大细看', "Double-click to zoom") : undefined}
     onDoubleClick={onZoom || undefined}
     ref={host}
   />;
 }
 
 const RETELL_BADGE = {
-  exact: { label: '全部讲对', tone: 'ok' },
-  'right-with-gap': { label: '思路对 · 补齐缺口', tone: 'warn' },
-  misconception: { label: '已标出误区与修正', tone: 'danger' },
+  exact: { get label() { return tr('全部讲对', "All correct"); }, tone: 'ok' },
+  'right-with-gap': { get label() { return tr('思路对 · 补齐缺口', "On track · Fill in the gaps"); }, tone: 'warn' },
+  misconception: { get label() { return tr('已标出误区与修正', "Mistakes and corrections marked"); }, tone: 'danger' },
 };
 
 function stepZoomLevel(current, delta) {
@@ -238,31 +239,31 @@ export function DiagramLightbox({ open, onClose, title, zoom = 1, onZoomChange =
       <header className="stgv-lightbox-head">
         <h2 id={titleId}>{title}</h2>
         <div className="stgv-lightbox-tools">
-          {onZoomChange && <div className="stgv-zoom-controls" role="group" aria-label="缩放图解">
+          {onZoomChange && <div className="stgv-zoom-controls" role="group" aria-label={tr("缩放图解", "Diagram zoom")}>
             <button
               type="button"
               className="stgv-zoom-btn"
-              aria-label="缩小图解"
-              title="缩小 (-)"
+              aria-label={tr("缩小图解", "Zoom out")}
+              title={tr("缩小 (-)", "Zoom out (-)")}
               disabled={zoom <= ZOOM_LEVELS[0]}
               onClick={() => onZoomChange(stepZoomLevel(zoom, -1))}
             >−</button>
             <button
               type="button"
               className="stgv-zoom-readout"
-              title="点击恢复适应窗口 (0)"
+              title={tr("点击恢复适应窗口 (0)", "Fit to window (0)")}
               onClick={() => onZoomChange(1)}
             >{Math.round(zoom * 100)}%</button>
             <button
               type="button"
               className="stgv-zoom-btn"
-              aria-label="放大图解"
-              title="放大 (+)"
+              aria-label={tr("放大图解", "Zoom in")}
+              title={tr("放大 (+)", "Zoom in (+)")}
               disabled={zoom >= ZOOM_LEVELS[ZOOM_LEVELS.length - 1]}
               onClick={() => onZoomChange(stepZoomLevel(zoom, 1))}
             >+</button>
           </div>}
-          <button type="button" className="stgv-lightbox-close" aria-label="关闭大图" onClick={onClose}>
+          <button type="button" className="stgv-lightbox-close" aria-label={tr("关闭大图", "Close viewer")} onClick={onClose}>
             <CloseIcon/>
           </button>
         </div>
@@ -309,11 +310,11 @@ export function TeachingVisualCard({
   const canBookmark = Boolean(onBookmark && isSvgVisual);
 
   const actions = (canZoom || canBookmark) && <div className="stgv-card-actions">
-    {canZoom && <button type="button" className="stgv-action-btn" title="放大细看" onClick={openZoom}>
-      <ZoomIcon/><span>放大</span>
+    {canZoom && <button type="button" className="stgv-action-btn" title={tr("放大细看", "View larger")} onClick={openZoom}>
+      <ZoomIcon/><span>{tr("放大", "Zoom")}</span>
     </button>}
-    {canBookmark && <button type="button" className="stgv-bookmark" aria-pressed={saved} disabled={saving} title={saved ? '已收进思维模型（点击取消）' : '收进思维模型'} onClick={() => onBookmark(data)}>
-      <BookmarkIcon saved={saved}/><span>{saving ? '保存中…' : saved ? '已收藏' : '收藏'}</span>
+    {canBookmark && <button type="button" className="stgv-bookmark" aria-pressed={saved} disabled={saving} title={saved ? tr('已收进思维模型（点击取消）', "Saved to mental models (click to remove)") : tr('收进思维模型', "Save model")} onClick={() => onBookmark(data)}>
+      <BookmarkIcon saved={saved}/><span>{saving ? tr('保存中…', "Saving…") : saved ? tr('已收藏', "Saved") : tr('收藏', "Save")}</span>
     </button>}
   </div>;
 
@@ -323,7 +324,7 @@ export function TeachingVisualCard({
     if (data.type === 'draw') {
       return <>
         <SafeSvgStage svg={data.svg} label={data.alt || data.title} compact={compact && !isExpanded} expanded={isExpanded} zoom={activeZoom} onZoom={stageZoom}/>
-        {data.takeaway && <p className="stgv-takeaway"><span className="stgv-takeaway-tag">推一步</span><span>{data.takeaway}</span></p>}
+        {data.takeaway && <p className="stgv-takeaway"><span className="stgv-takeaway-tag">{tr("推一步", "Next step")}</span><span>{data.takeaway}</span></p>}
       </>;
     }
 
@@ -348,41 +349,41 @@ export function TeachingVisualCard({
           <span className="stgv-walk-badge">{selected + 1} / {data.steps.length}</span>
           <span>{current?.label ? <b>{current.label}：</b> : null}{captionText}</span>
         </p>}
-        <nav className="stgv-stepper" aria-label="步骤控制">
-          <button type="button" className="stgv-step-btn" disabled={selected === 0} onClick={() => select(selected - 1)}>上一步</button>
-          <div className="stgv-dots" role="tablist" aria-label="选择步骤">
-            {data.steps.map((step, i) => <button key={i} type="button" role="tab" aria-selected={selected === i} className="stgv-dot" title={step.label || step.say || `第 ${i + 1} 步`} aria-label={`第 ${i + 1} 步${step.label ? `：${step.label}` : ''}`} onClick={() => select(i)}/>)}
+        <nav className="stgv-stepper" aria-label={tr("步骤控制", "Step controls")}>
+          <button type="button" className="stgv-step-btn" disabled={selected === 0} onClick={() => select(selected - 1)}>{tr("上一步", "Previous")}</button>
+          <div className="stgv-dots" role="tablist" aria-label={tr("选择步骤", "Choose step")}>
+            {data.steps.map((step, i) => <button key={i} type="button" role="tab" aria-selected={selected === i} className="stgv-dot" title={step.label || step.say || (isEnglish() ? `Step ${i + 1}` : `第 ${i + 1} 步`)} aria-label={(isEnglish() ? `Step ${i + 1}${step.label ? `：${step.label}` : ''}` : `第 ${i + 1} 步${step.label ? `：${step.label}` : ''}`)} onClick={() => select(i)}/>)}
           </div>
-          {isLast ? <button type="button" className="stgv-step-btn stgv-step-replay" title="从第 1 步重新播放" onClick={() => select(0)}>
-            <ReplayIcon/><span>重看</span>
-          </button> : <button type="button" className="stgv-step-btn stgv-step-next" onClick={() => select(selected + 1)}>下一步</button>}
+          {isLast ? <button type="button" className="stgv-step-btn stgv-step-replay" title={tr("从第 1 步重新播放", "Replay from step 1")} onClick={() => select(0)}>
+            <ReplayIcon/><span>{tr("重看", "Replay")}</span>
+          </button> : <button type="button" className="stgv-step-btn stgv-step-next" onClick={() => select(selected + 1)}>{tr("下一步", "Next")}</button>}
         </nav>
-        {data.takeaway && <p className={`stgv-takeaway${isLast ? ' stgv-takeaway-lit' : ''}`}><span className="stgv-takeaway-tag">推一步</span><span>{data.takeaway}</span></p>}
+        {data.takeaway && <p className={`stgv-takeaway${isLast ? ' stgv-takeaway-lit' : ''}`}><span className="stgv-takeaway-tag">{tr("推一步", "Next step")}</span><span>{data.takeaway}</span></p>}
       </>;
     }
 
     if (data.type === 'retell') {
       return <>
-        {!!data.highlights?.length && <ul className="stgv-highlights" aria-label="复述对照要点">
+        {!!data.highlights?.length && <ul className="stgv-highlights" aria-label={tr("复述对照要点", "Recall highlights")}>
           {data.highlights.map((line, i) => <li key={i}>{line}</li>)}
         </ul>}
         <div className={`stgv-retell-grid${data.corrected ? ' stgv-retell-pair' : ''}`}>
-          <section className="stgv-retell-panel stgv-retell-yours" aria-label={data.yours.title || '你讲的模型'}>
+          <section className="stgv-retell-panel stgv-retell-yours" aria-label={data.yours.title || tr('你讲的模型', "Your model")}>
             <header className="stgv-panel-bar">
-              <span className="stgv-panel-label"><span className="stgv-dot-mark stgv-dot-danger" aria-hidden="true"/>{data.yours.title || '你讲的模型'}</span>
-              <small>按原话还原</small>
+              <span className="stgv-panel-label"><span className="stgv-dot-mark stgv-dot-danger" aria-hidden="true"/>{data.yours.title || tr('你讲的模型', "Your model")}</span>
+              <small>{tr("按原话还原", "Your explanation")}</small>
             </header>
             <SafeSvgStage svg={data.yours.svg} label={data.yours.alt || data.yours.title} compact={compact && !isExpanded} expanded={isExpanded} zoom={activeZoom} onZoom={stageZoom}/>
           </section>
-          {data.corrected && <section className="stgv-retell-panel stgv-retell-corrected" aria-label={data.corrected.title || '修正后的模型'}>
+          {data.corrected && <section className="stgv-retell-panel stgv-retell-corrected" aria-label={data.corrected.title || tr('修正后的模型', "Corrected model")}>
             <header className="stgv-panel-bar">
-              <span className="stgv-panel-label"><span className="stgv-dot-mark stgv-dot-ok" aria-hidden="true"/>{data.corrected.title || '修正后的模型'}</span>
-              <small>同结构修正</small>
+              <span className="stgv-panel-label"><span className="stgv-dot-mark stgv-dot-ok" aria-hidden="true"/>{data.corrected.title || tr('修正后的模型', "Corrected model")}</span>
+              <small>{tr("同结构修正", "Corrected version")}</small>
             </header>
             <SafeSvgStage svg={data.corrected.svg} label={data.corrected.alt || data.corrected.title} compact={compact && !isExpanded} expanded={isExpanded} zoom={activeZoom} onZoom={stageZoom}/>
           </section>}
         </div>
-        {data.takeaway && <p className="stgv-takeaway stgv-takeaway-lit"><span className="stgv-takeaway-tag">记住这句</span><span>{data.takeaway}</span></p>}
+        {data.takeaway && <p className="stgv-takeaway stgv-takeaway-lit"><span className="stgv-takeaway-tag">{tr("记住这句", "Remember this")}</span><span>{data.takeaway}</span></p>}
       </>;
     }
     return null;
@@ -402,7 +403,7 @@ export function TeachingVisualCard({
         <div className="stgt-diagram-title-block">
           <div className="stgt-diagram-title-row">
             <strong>{data.title}</strong>
-            <span className="stgv-pill stgv-pill-muted" title="这张图没能画出来，先按文字列出要点">文字版</span>
+            <span className="stgv-pill stgv-pill-muted" title={tr("这张图没能画出来，先按文字列出要点", "Here are the main points in text while the diagram is unavailable")}>{tr("文字版", "Text view")}</span>
           </div>
           {data.summary && <p>{data.summary}</p>}
         </div>
@@ -410,7 +411,7 @@ export function TeachingVisualCard({
       {!!data.points?.length && <ul className="stgv-fallback-points">
         {data.points.map((point, i) => <li key={i}>{point}</li>)}
       </ul>}
-      {data.takeaway && <p className="stgv-takeaway"><span className="stgv-takeaway-tag">推一步</span><span>{data.takeaway}</span></p>}
+      {data.takeaway && <p className="stgv-takeaway"><span className="stgv-takeaway-tag">{tr("推一步", "Next step")}</span><span>{data.takeaway}</span></p>}
     </figure>;
   }
 
@@ -498,7 +499,7 @@ export function TeachingVisualCard({
         <table className="stgv-compare-table">
           <thead>
             <tr>
-              <th scope="col" className="stgv-cmp-aspect">{data.aspectHeader || '维度'}</th>
+              <th scope="col" className="stgv-cmp-aspect">{data.aspectHeader || tr('维度', "Dimension")}</th>
               {data.columns.map((col, i) => <th key={i} scope="col" data-tone={col.tone || ''}>
                 <span className="stgv-cmp-col-title">{col.label}</span>
                 {col.sub && <span className="stgv-cmp-col-sub">{col.sub}</span>}
@@ -513,7 +514,7 @@ export function TeachingVisualCard({
           </tbody>
         </table>
       </div>
-      {data.takeaway && <p className="stgv-takeaway"><span className="stgv-takeaway-tag">推一步</span><span>{data.takeaway}</span></p>}
+      {data.takeaway && <p className="stgv-takeaway"><span className="stgv-takeaway-tag">{tr("推一步", "Next step")}</span><span>{data.takeaway}</span></p>}
     </figure>;
   }
 
@@ -529,7 +530,7 @@ export function TeachingVisualCard({
         {data.summary && <p>{data.summary}</p>}
       </div>
     </figcaption>
-    <div className="stgt-diagram-items" role="group" aria-label="选择查看说明">
+    <div className="stgt-diagram-items" role="group" aria-label={tr("选择查看说明", "Select for details")}>
       {data.items.map((item, i) => {
         const ratio = data.type === 'bars' ? (item.value / max) * 100 : 0;
         return <button key={i} type="button" aria-pressed={selected === i} onClick={() => select(i)}>
@@ -547,14 +548,14 @@ export function TeachingVisualCard({
       })}
     </div>
     <p className="stgt-diagram-detail" aria-live="polite">{data.items[selected].detail}</p>
-    {data.type === 'steps' && <nav className="stgv-stepper" aria-label="图解步骤">
-      <button type="button" className="stgv-step-btn" disabled={selected === 0} onClick={() => select(selected - 1)}>上一步</button>
-      <div className="stgv-dots" role="tablist" aria-label="选择步骤">
-        {data.items.map((item, i) => <button key={i} type="button" role="tab" aria-selected={selected === i} className="stgv-dot" title={item.label} aria-label={`第 ${i + 1} 步：${item.label}`} onClick={() => select(i)}/>)}
+    {data.type === 'steps' && <nav className="stgv-stepper" aria-label={tr("图解步骤", "Diagram steps")}>
+      <button type="button" className="stgv-step-btn" disabled={selected === 0} onClick={() => select(selected - 1)}>{tr("上一步", "Previous")}</button>
+      <div className="stgv-dots" role="tablist" aria-label={tr("选择步骤", "Choose step")}>
+        {data.items.map((item, i) => <button key={i} type="button" role="tab" aria-selected={selected === i} className="stgv-dot" title={item.label} aria-label={(isEnglish() ? `Step ${i + 1}: ${item.label}` : `第 ${i + 1} 步：${item.label}`)} onClick={() => select(i)}/>)}
       </div>
       {selected === data.items.length - 1
-        ? <button type="button" className="stgv-step-btn stgv-step-replay" onClick={() => select(0)}><ReplayIcon/><span>重看</span></button>
-        : <button type="button" className="stgv-step-btn stgv-step-next" onClick={() => select(selected + 1)}>下一步</button>}
+        ? <button type="button" className="stgv-step-btn stgv-step-replay" onClick={() => select(0)}><ReplayIcon/><span>{tr("重看", "Replay")}</span></button>
+        : <button type="button" className="stgv-step-btn stgv-step-next" onClick={() => select(selected + 1)}>{tr("下一步", "Next")}</button>}
     </nav>}
     {data.source && <small className="stgt-diagram-source">{data.source}</small>}
   </figure>;
@@ -594,7 +595,7 @@ export function TeachingVisuals({ turn, seq, sessionId, api = null, resolveWorks
   async function toggleBookmark(data, key) {
     if (!api?.saveModel || !resolveWorkspaceId) return;
     const workspaceId = resolveWorkspaceId(sessionId);
-    if (!workspaceId) { setBookmarkError('当前会话未绑定学习空间，暂无法收藏模型。'); return; }
+    if (!workspaceId) { setBookmarkError(tr('当前会话未绑定学习空间，暂无法收藏模型。', "Link this session to a learning space before saving a model.")); return; }
     const payload = visualBookmarkPayload(data);
     if (!payload) return;
     setSavingKey(key); setBookmarkError('');
@@ -609,7 +610,7 @@ export function TeachingVisuals({ turn, seq, sessionId, api = null, resolveWorks
       }
       onModelChange?.(workspaceId);
     } catch (error) {
-      setBookmarkError(error?.message || '收藏思维模型失败，请重试。');
+      setBookmarkError(error?.message || tr('收藏思维模型失败，请重试。', "Couldn’t save this model. Please try again."));
     } finally {
       setSavingKey('');
     }
