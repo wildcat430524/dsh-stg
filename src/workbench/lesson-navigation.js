@@ -36,7 +36,7 @@ export function answerRoundMarkdown(snapshot, key) {
 /** Extract original evidence sections; never manufacture a progress record. */
 export function progressExcerpt(content, kind) {
   if (typeof content !== 'string' || !content) return '';
-  const lines = content.split('\n'), headings = [], match = kind === 'chapter' ? /🚦|当前交接|^Current handoff\b/i : /📊|掌握|📚|课次.*索引|\bmastery\b|\blesson index\b/i;
+  const lines = content.split('\n'), headings = [], match = kind === 'chapter' ? /🚦|当前交接|^(?:Current handoff|Handoff status)\b/i : /📊|掌握|📚|课次.*索引|\bmastery\b|\blesson index\b/i;
   const tokens = parser.parse(content, {});
   for (let i = 0; i < tokens.length; i++) if (tokens[i].type === 'heading_open' && tokens[i].level === 0 && tokens[i].map) headings.push({ line: tokens[i].map[0], level: Number(tokens[i].tag.slice(1)), title: tokens[i + 1]?.content || '' });
   const ranges = [];

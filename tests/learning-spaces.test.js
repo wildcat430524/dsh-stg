@@ -11,6 +11,7 @@ import { buildMentorDraft } from '../src/native-protocol.js';
 import { isDshProjectFile, LEARNING_README } from '../src/host/learning-scaffold.js';
 import { STG_PERSONA } from '../src/native-protocol.js';
 import { hash } from '../src/host/files.js';
+import { englishApiError } from '../src/api-errors.js';
 
 const skill = fileURLToPath(new URL('../skills/stg-mentor/', import.meta.url));
 const profile = '我的学习/00-学习档案.md';
@@ -78,6 +79,12 @@ test('new learning builds a verified DSH teaching framework and pristine profile
   assert.deepEqual(await fs.readFile(path.join(root, profile)), await fs.readFile(path.join(skill, 'assets/project/模板/学习档案模板.md')));
   const anchor = JSON.parse(await fs.readFile(path.join(root, '.steps2great.json'), 'utf8'));
   assert.equal(anchor.workspaceMode, 'standalone'); assert.equal(anchor.skill, 'steps2great');
+  const overview = await createWorkbenchService({ resolveWorkspace: f.service.resolveWorkspace, learningOnly: true })
+    .workspace({ workspaceId: first.workspace.workspaceId });
+  assert.equal(overview.current.subject, null);
+  assert.equal(overview.current.status, null);
+  assert.deepEqual(overview.courses, []);
+  assert.deepEqual(overview.warnings, ['学习档案尚未开始（🚦 交接状态为空模板）。']);
   assert.deepEqual(anchor.projectFiles, selected); assert.equal(anchor.scaffold, 'dsh');
   assert.deepEqual(await fs.readdir(path.join(root, '我的学习/学科')), []);
   assert.deepEqual((await f.service.library()).items, [first.workspace]);
@@ -119,6 +126,42 @@ test('import validates an existing root, preserves every byte and reuses registr
   assert.equal(first.workspace.workspaceId, second.workspace.workspaceId); assert.equal(f.entries.length, 1);
   assert.deepEqual(await fs.readFile(path.join(f.root, profile)), before);
   assert.deepEqual((await fs.readdir(f.root)).sort(), ['AGENTS.md', '协议', '我的学习'].sort());
+});
+
+test('import diagnoses the selected folder without registering its parent or repairing files', async t => {
+  let selected;
+  const f = await fixture(t, { picker: () => selected });
+  await seed(f.root);
+  const marker = path.join(f.root, '.steps2great.json');
+  const original = await fs.readFile(marker, 'utf8');
+  const expectFailure = async (reason, zh, en) => {
+    await assert.rejects(f.service.importLearning({ operationId: reason }), error => {
+      assert.equal(error.code, 'NOT_STG_WORKSPACE');
+      assert.deepEqual(error.details, { reason });
+      assert.match(error.message, zh);
+      assert.match(englishApiError(error), en);
+      return true;
+    });
+    assert.equal(f.entries.length, 0);
+  };
+  selected = path.join(f.root, '我的学习');
+  await expectFailure('innerFolder', /上一级/, /up one level/);
+  selected = f.root;
+  await fs.writeFile(marker, '{');
+  await expectFailure('invalidMarker', /恢复标记/, /original marker/);
+  assert.equal(await fs.readFile(marker, 'utf8'), '{');
+  await fs.unlink(marker);
+  await expectFailure('missingFramework', /AGENTS/, /AGENTS/);
+  await fs.writeFile(marker, '\uFEFF' + original);
+  assert.equal((await inspectLearningSpace(selected)).mode, 'skill');
+  await fs.writeFile(path.join(f.root, profile), Buffer.from([255]));
+  await expectFailure('unreadableProfile', /UTF-8/, /UTF-8/);
+  await fs.unlink(path.join(f.root, profile));
+  await expectFailure('missingProfile', /解压/, /extract/);
+  await fs.writeFile(path.join(f.root, '.stg-initializing'), 'pending');
+  await expectFailure('incomplete', /初始化/, /setup/);
+  selected = path.join(f.root, 'missing');
+  await expectFailure('unavailable', /权限/, /read it/);
 });
 
 test('ordinary code repositories, nested roots and marker-only folders cannot be imported', async t => {

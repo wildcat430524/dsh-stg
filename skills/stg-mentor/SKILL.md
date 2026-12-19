@@ -35,5 +35,5 @@ license: "MIT（代码）/ CC BY 4.0（文档）。见 LICENSE、LICENSE-DOCS。
 
 ## 4. 初始化与按需工具
 
-- **初始化**：有落档需求时默认执行轻量初始化 `node "$SKILL/scripts/init-workspace.mjs" --root <工作区>`（仅当学生明确需要脱离 skill 独立迁移或供 STG Desk 直接打开时才加 `--standalone`；无 Node 时按 `templates/workspace/` 复制并保留已有学生文件）。仅在用户授权后运行 `scripts/update.mjs --root <工作区>`。
+- **初始化**：已有学习目录沿用其档案和规则。需要新建时默认执行轻量初始化 `node "$SKILL/scripts/init-workspace.mjs" --root <工作区>`，STG Desk 可直接打开。仅在学生明确需要自带教学协议的独立项目时加 `--standalone`。无 Node 时按 `templates/workspace/` 复制并保留已有学生文件。仅在用户授权后运行 `scripts/update.mjs --root <工作区>`。
 - **按需脚本**：`scripts/materials.mjs`（资料检索）、`scripts/render-progress.mjs`（`K/T` 变化时生成进度图）、`scripts/validate-state.mjs --root <工作区>`（核对工作区[状态机](references/协议/04_状态机.md)；`scripts/check.mjs` 仅用于自检 skill 仓库）。

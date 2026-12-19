@@ -14,7 +14,7 @@ function completion(s){
   const value=statusText(s);
   if(!concrete(value))return null;
   if(/^(?:mastered|completed|all passed)$/i.test(value))return true;
-  if(/^(?:not mastered|not started|in progress|not assessed|awaiting (?:review|answers)|paused)$/i.test(value))return false;
+  if(/^(?:not mastered|partially mastered|not started|in progress|not assessed|awaiting (?:review|answers?)|paused)$/i.test(value))return false;
   if(/^(?:已掌握|已完成|全部通过)(?:$|[\s，。；（(·])/.test(value))return true;
   if(/^(?:未掌握|未完成|未评估|待评估|未开始|进行中|部分掌握|待作答|尚未作答|暂停|挂起|待复评)/.test(value))return false;
   return null;
@@ -38,14 +38,14 @@ function inspect(content){
 function tableUnits(table){
   const [header,...rows]=table.rows;if(!header)return [];
   const status=header.findIndex(h=>/^(?:状态|掌握状态|完成状态|Status|Mastery status|Completion status)$/i.test(h));
-  const identity=header.findIndex(h=>/^(?:课次|课程|课名|章节|单元|知识点|Lesson|Course|Chapter|Unit|Knowledge point)$/i.test(h));
+  const identity=header.findIndex(h=>/^(?:课次|课程|课名|章节|单元|知识点|Lesson|Course|Chapter|Unit|Knowledge point|Topic)$/i.test(h));
   if(status<0||identity<0)return [];
   return rows.filter(r=>concrete(r[identity])).map(r=>({name:r[identity],complete:completion(r[status])}));
 }
 function routeUnits(doc){
   const units=new Map();
   for(const h of doc.headings){
-    const m=h.title.match(/^#?(\d+)\s+(.+?)(?:[（(]状态[：:]\s*(.+?)[）)])?$/);
+    const m=h.title.match(/^#?(\d+)\s+(.+?)(?:[（(](?:状态|Status)[：:]\s*(.+?)[）)])?$/i);
     if(!m||!concrete(m[2]))continue;
     units.set(m[1],{name:m[2],complete:completion(m[3])});
   }
@@ -66,7 +66,7 @@ async function getLearningProgress(workspace,{learning,guidePath,answerPath,rout
   let round=null,status=null;
   for(const doc of [guide,answer].filter(Boolean)){
     for(const h of doc.headings){const match=h.title.match(ROUND);if(match)round=match[0];}
-    for(const table of doc.tables)for(const row of table.rows){if(/^(?:课程状态|本课状态|当前进度|当前状态)$/.test(row[0])&&concrete(row[1]))status=row[1];}
+    for(const table of doc.tables)for(const row of table.rows){if(/^(?:课程状态|本课状态|当前进度|当前状态|Course status|Lesson status|Current progress|Current status)$/i.test(row[0])&&concrete(row[1]))status=row[1];}
   }
   if(current){round=learning.round||round;status=learning.status||status;}
   const chapter=[round,status].filter(Boolean).join(' · ')||'尚未记录';
@@ -78,7 +78,7 @@ async function getLearningProgress(workspace,{learning,guidePath,answerPath,rout
   const mastery=profile?.tables.filter(t=>/掌握|\bmastery\b/i.test(t.section))||[];
   // The profile can contain several subjects; explicitly label the aggregate scope.
   const recorded=mastery.flatMap(tableUnits);
-  const knowledge=mastery.some(t=>t.rows[0]?.some(name=>/^(知识点|Knowledge point)$/i.test(name)));
+  const knowledge=mastery.some(t=>t.rows[0]?.some(name=>/^(知识点|Knowledge point|Topic)$/i.test(name)));
   return {chapter,overall:display(recorded,'学习档案',knowledge?'项':'课')};
 }
 module.exports={getLearningProgress};

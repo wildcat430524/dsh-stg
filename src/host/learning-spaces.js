@@ -9,28 +9,50 @@ const SKILL = fileURLToPath(new URL('../../skills/stg-mentor/', import.meta.url)
 const PROFILE = '我的学习/00-学习档案.md';
 const canonicalKey = value => process.platform === 'win32' ? value.toLowerCase() : value;
 
-/** Recognition reads only a few known files; never crawl unrelated DSH roots. */
-export async function inspectLearningSpace(directory) {
+// Never scan siblings or try to register a parent without an explicit selection.
+async function inspectFolder(directory) {
+  let reason = 'unavailable';
   try {
     const root = await fs.realpath(directory);
-    if (!(await fs.stat(root)).isDirectory()) return null;
-    try { await fs.lstat(path.join(root, '.stg-initializing')); return null; }
+    if (!(await fs.stat(root)).isDirectory()) return { reason };
+    try { await fs.lstat(path.join(root, '.stg-initializing')); return { reason: 'incomplete' }; }
     catch (error) { if (error.code !== 'ENOENT') throw error; }
-    await textAt(root, PROFILE);
-    let mode;
-    try {
-      const anchor = JSON.parse((await textAt(root, '.steps2great.json', { internal: true, limit: 1024 * 1024 })).content);
-      if (anchor.version === 1 && anchor.skill === 'steps2great') mode = anchor.workspaceMode === 'standalone' ? 'standalone' : 'skill';
-    } catch { /* An original standalone StepsToGreat folder need not have an anchor. */ }
-    if (!mode) {
-      const agents = await textAt(root, 'AGENTS.md');
-      if (!/Steps(?:To|2)Great/i.test(agents.content)) return null;
-      await textAt(root, '协议/00_导师协议.md');
-      mode = 'standalone';
+    try { await textAt(root, PROFILE); }
+    catch (error) {
+      if (error.code !== 'ENOENT') return { reason: 'unreadableProfile' };
+      return { reason: path.basename(root) === '我的学习' ? 'innerFolder' : 'missingProfile' };
     }
-    return { path: root, mode };
-  } catch { return null; }
+    reason = 'missingFramework';
+    try {
+      const marker = await textAt(root, '.steps2great.json', { internal: true, limit: 1024 * 1024 });
+      const anchor = JSON.parse(marker.content.replace(/^\uFEFF/, ''));
+      if (anchor?.version === 1 && anchor.skill === 'steps2great') {
+        return { space: { path: root, mode: anchor.workspaceMode === 'standalone' ? 'standalone' : 'skill' } };
+      } else reason = 'invalidMarker';
+    } catch (error) {
+      if (error.code !== 'ENOENT') reason = 'invalidMarker';
+    }
+    const agents = await textAt(root, 'AGENTS.md');
+    if (!/Steps(?:To|2)Great/i.test(agents.content)) return { reason };
+    await textAt(root, '协议/00_导师协议.md');
+    return { space: { path: root, mode: 'standalone' } };
+  } catch { return { reason }; }
 }
+
+/** Recognition reads only a few known files; never crawl unrelated DSH roots. */
+export async function inspectLearningSpace(directory) {
+  return (await inspectFolder(directory)).space || null;
+}
+
+const importHints = {
+  unavailable: '无法读取所选目录。请检查文件夹是否仍在原处，以及是否有读取权限。',
+  incomplete: '这个文件夹仍有 .stg-initializing 标记。请等待初始化完成。若上次创建中断，请保留原目录并检查文件是否齐全。',
+  innerFolder: '你选中了「我的学习」。请返回上一级，选择包含它的学习文件夹。',
+  missingProfile: '请选择 StepsToGreat 根目录。所选文件夹中没有「我的学习/00-学习档案.md」。如果刚下载了 ZIP，请先解压并打开里面的项目文件夹。',
+  unreadableProfile: '无法安全读取「我的学习/00-学习档案.md」。请检查文件权限、链接目标和 UTF-8 编码。',
+  missingFramework: '找到了学习档案。请检查独立项目的 AGENTS.md 和「协议/00_导师协议.md」，或确认轻量目录带有 .steps2great.json。',
+  invalidMarker: '找到了学习档案，但无法识别 .steps2great.json。请从原学习文件夹恢复标记，或导入带有完整导师协议的独立项目。',
+};
 
 function validateInput(input, creating) {
   if (!input || typeof input !== 'object' || Array.isArray(input)
@@ -92,8 +114,8 @@ export function createLearningSpacesService({ registry, pickDirectory, skill = S
     return view({ ...item, id: workspaceId }, inspected);
   }
   async function register(directory) {
-    const inspected = await inspectLearningSpace(directory);
-    if (!inspected) fail('NOT_STG_WORKSPACE', 400, '请选择 StepsToGreat 学习文件夹根目录（包含 我的学习/00-学习档案.md，以及导师协议或 Steps2Great 初始化标记）。未修改或登记该文件夹。');
+    const { space: inspected, reason } = await inspectFolder(directory);
+    if (!inspected) fail('NOT_STG_WORKSPACE', 400, importHints[reason] + ' 未修改或登记该文件夹。', { reason });
     for (const item of registered()) {
       const existing = await fs.realpath(item.path).catch(() => null);
       if (existing && canonicalKey(existing) === canonicalKey(inspected.path)) return view(item, inspected);

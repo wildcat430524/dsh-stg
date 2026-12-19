@@ -4,7 +4,7 @@
 
 <h1>STG Learning Workbench</h1>
 
-<p><strong>DeepSeek Harness（DSH）原生学习插件：在熟悉的对话界面里同屏读课、划词问导师、逐题留档原答、构建交互思维模型并页内完成评估。</strong></p>
+<p><strong>用 dsh-stg 在 DeepSeek Harness（DSH）里学 <a href="https://github.com/wildcat430524/StepsToGreat">StepsToGreat</a> 课程。读到哪里有疑问，就选中那句话问导师。</strong></p>
 
 <p>
   <a href="https://github.com/wildcat430524/dsh-stg/releases/latest"><img src="https://img.shields.io/github/v/release/wildcat430524/dsh-stg?style=flat-square&label=release&color=148A80" alt="GitHub Release"></a>
@@ -15,11 +15,12 @@
 </p>
 
 <p>
-  <strong><a href="https://github.com/wildcat430524/dsh-stg/releases/latest">下载最新公开版</a></strong> ·
-  <a href="#原生学习闭环">学习闭环</a> ·
-  <a href="#界面功能全景">界面全景</a> ·
-  <a href="#安装并开始学习">快速安装</a> ·
-  <a href="#stepstogreat-开源生态">生态全家桶</a> ·
+  <strong><a href="https://github.com/wildcat430524/dsh-stg/releases/latest">下载插件包 (.tgz)</a></strong> ·
+  <a href="#安装并开始学习">安装开课</a> ·
+  <a href="#原生学习闭环">一轮怎么学</a> ·
+  <a href="#界面功能全景">界面截图</a> ·
+  <a href="#文件保存在哪里">数据保存</a> ·
+  <a href="#stepstogreat-开源生态">四种入口怎么选</a> ·
   <a href="#项目文档">项目文档</a>
 </p>
 
@@ -29,7 +30,9 @@
 
 ---
 
-**在 DeepSeek Harness（DSH）里原生学习 StepsToGreat 课程。** 从你真正想解决的问题起步，左侧进入学习空间、中间沉浸式阅读与逐题作答、右侧连接完整 DSH 导师会话；课程、原答、评估证据与思维模型全部保存在你自己的本地学习目录中。
+打开「学习」，写下一个具体问题，比如「我知道 Python 的 `-2` 是倒数第二个，为什么 `items[-2:]` 会取出两个元素？」课程和导师对话并排显示。你可以边看例子边答题，改完再回看最初的想法。
+
+> **0.5.27 换工具续学** 保存后，在学习空间复制目录路径，用 STG Desk 打开同一目录继续学习。
 
 > **0.5.26 中英文工作台** 默认跟随 DSH。点学习空间或课程页面右上角的地球图标，可选择「简体中文」「English」或「跟随 DSH」。切换时保留当前草稿，不更改宿主设置、课程正文和文件名。英文课件支持 `Round 1`、`Question 1`、`My answer` 等英文模板标记。评估请求仍需本人确认发送。
 
@@ -45,14 +48,16 @@
   </picture>
 </p>
 
-- **学习页内完成评估，不擅自代发**：所有开场请求、划词提问与评估指令都以清晰可读的定位清单放进 DSH 输入框，由你检查后再发送；点击「保存并请导师评估 / 请导师评估」直接留在当前轮、在右侧内嵌老师栏完成批改，连续准备未发送请求会自动替换而不堆叠。
-- **交互图解、本地安全 SVG、理解地图与闭卷复述**：内置声明式图解编译器（支持 5 种布局、步进讲解、灯箱放大、快速模型宽容解析与流式占位遮罩）及 Mermaid 流程图/时序图自动渲染，并支持安全渲染标准 Markdown 引用的本地 `.svg` 图解与进度条；正文内嵌图解可一键收藏至共享思维模型库（`.stg-desk/mental-models.json`），配套树状支线深挖「理解地图」与闭卷复述同坐标双图纠偏。
-- **连贯的阅读与作答体验**：记住各文档与轮次的阅读滚动位置、避免跳过教学正文；作答框直接回填已保存答案并支持撤回修改（再次保存追加新尝试、原答完整保留）；新空间发出第一句后直达双栏空工作台引导，提供暖纸浅色与夜间光学补偿配色。
-- **按需读取课件**：内置 Skill 先区分日常答疑、支线深挖、提示、正式批改与续学，再读取所需内容，完整保留原答与修订记录。
+1. **从一个问题开始。** 插件已内置导师 Skill。可以直接问一个概念，也可以请导师按你的目标安排练习。
+2. **卡住就选中原文。** 选中一段文字或代码提问，输入框会带上引用和出处。想单独深挖时，可以另开支线，再从「理解地图」回到主线。
+3. **先保存，再请导师评估。** 「保存作答」把答案写进本地 Markdown。修改后再保存会追加新尝试，保留原答。点「请导师评估」后，核对右侧输入框里的请求并亲自发送。
+4. **回看反馈，试着自己讲。** 在「复习」里对照原题、作答和导师反馈。遇到教学图可以逐步查看、放大或收藏，下次从「思维模型」里找出来做闭卷复述。
 
 ---
 
 ## 界面功能全景
+
+下方中文截图取自早期版本。另可查看 0.5.26 的[英文开课界面](docs/screenshots/english-start-0.5.26.png)、[导师草稿](docs/screenshots/english-tutor-0.5.26.png)、[课程阅读](docs/screenshots/english-course-0.5.26.png)和[已保存作答](docs/screenshots/english-saved-0.5.26.png)。
 
 <table>
   <tr>
@@ -62,7 +67,7 @@
     </td>
     <td width="50%" valign="top">
       <img src="docs/screenshots/learning-start-v0.5.17.png" alt="首次进入学习空间的开场界面"><br>
-      <sub><strong>两种自然开场方式。</strong>已有明确疑问选「直接开始」直接切入第一步；方向还模糊选「帮我理清目标」，导师每次只问一个必要问题帮你定起点。</sub>
+      <sub><strong>两种开场方式。</strong>有具体问题就从这个问题学起。还没想清楚学什么，可以让导师先帮你缩小范围。</sub>
     </td>
   </tr>
   <tr>
@@ -103,9 +108,9 @@
 
 ## 安装并开始学习
 
-1. **安装插件**：从 [GitHub Releases](https://github.com/wildcat430524/dsh-stg/releases/latest) 下载插件包（`dsh-stg-*.tgz`），打开 DSH 的「插件」页选择从本地文件安装并启用（若提示重启，保存当前工作后重启 DSH）。
-2. **打开学习空间**：从左侧边栏进入「学习」——新用户选 **「新学习」** 创建空白档案与目录；已有 StepsToGreat 目录选 **「导入已有 StepsToGreat 文件夹」** 并选中根目录。
-3. **写下目标或直接开课**：首次开场可填写主题或眼前的具体卡点，选「直接开始」或「帮我理清目标」，点「和老师聊聊」检查草稿后发送；发出第一句后即可直接进入双栏学习工作台。
+1. 从 [GitHub Releases](https://github.com/wildcat430524/dsh-stg/releases/latest) 下载 `dsh-stg-*.tgz`。打开 DSH 的「插件」页，从本地文件安装并启用。若提示重启，请先保存当前工作。
+2. 从侧边栏进入「学习」。第一次用可选「新学习」，已有课程就选「导入已有 StepsToGreat 文件夹」，打开项目根目录。
+3. 写下主题或具体问题，选择「按主题学」或「帮我理清目标」，点「和老师聊聊」。检查草稿后发送，等导师写好第一课。
 
 <details>
 <summary><strong>使用 DSH CLI 命令行安装</strong></summary>
@@ -133,7 +138,9 @@ dsh plugin --profile desktop add /absolute/path/dsh-stg-<version>.tgz
 
 ## StepsToGreat 开源生态
 
-插件与桌面工作台、独立文件夹和 Agent Skill 共享同一套本地学习目录——例如在 DSH 插件里和导师完成一轮评估、收藏思维模型后，可直接用 **STG Desk** 打开同一个目录做所见即所得精读与离线作答：
+**已经在用 DSH？** 安装本插件即可新建学习空间，内置的导师 Skill 无需另装。想离线复习时，可以用 STG Desk 打开同一目录，查看之前的作答和收藏的教学图。
+
+在「学习空间」找到原来的文件夹，展开「换工具续学」。点「复制路径」可以在 Desk 打开同一目录。点「复制续学提示」只复制给新导师的提问，里面不含电脑路径、原答或聊天记录。回到插件时用「导入已有」选择包含「我的学习」的文件夹。
 
 <p align="center">
   <picture>
@@ -143,12 +150,14 @@ dsh plugin --profile desktop add /absolute/path/dsh-stg-<version>.tgz
   </picture>
 </p>
 
-| 项目 | 定位 | 与本插件关系 |
+| 入口 | 使用场景 | 第一步 |
 | :--- | :--- | :--- |
-| [StepsToGreat](https://github.com/wildcat430524/StepsToGreat) | 开放教学协议与文件夹框架 | 定义学习目录、轮次规范与档案结构，可 [下载学习框架 ZIP](https://github.com/wildcat430524/StepsToGreat/archive/refs/heads/main.zip) |
-| [Steps2Great-skill](https://github.com/wildcat430524/Steps2Great-skill) | Agent Skill (`npx skills add`) | 提供工作台内置的导师教学协议、图解规范与状态校验 |
-| [STG-Desk](https://github.com/wildcat430524/STG-Desk) | Windows 独立桌面工作台 | 可与本插件直接打开同一个学习文件夹，共用 Markdown 与思维模型库 |
-| **dsh-stg**（本仓库） | DeepSeek Harness 原生插件 | 在 DSH 内部集成课程工作台、交互图解、划词提问与可恢复导师会话管理 |
+| [StepsToGreat](https://github.com/wildcat430524/StepsToGreat) | 用能读写本地文件的 AI 直接开课 | [下载 ZIP](https://github.com/wildcat430524/StepsToGreat/archive/refs/heads/main.zip)，解压后用 AI 打开整个文件夹 |
+| [Steps2Great-skill](https://github.com/wildcat430524/Steps2Great-skill) | 在支持 Agent Skills 的客户端里随时请教导师 | 在学习目录运行 `npx skills add wildcat430524/Steps2Great-skill` |
+| [STG Desk](https://github.com/wildcat430524/STG-Desk) | 在 Windows 上离线读课、做题和复习 | [下载便携版](https://github.com/wildcat430524/STG-Desk/releases/latest)，打开学习文件夹或先试用演示 |
+| **[dsh-stg](#安装并开始学习)** | 留在 DeepSeek Harness 里边读边问 | [下载插件包](https://github.com/wildcat430524/dsh-stg/releases/latest)，在 DSH 安装后进入「学习」 |
+
+**换工具前先保存。** 用另一款工具打开同一学习目录，就能接着看 Markdown 里的课程、作答和已写入的反馈。复制文件夹不会带走未保存的草稿或 DSH 对话。
 
 ---
 
@@ -157,7 +166,7 @@ dsh plugin --profile desktop add /absolute/path/dsh-stg-<version>.tgz
 <details>
 <summary><strong>「保存作答」和「保存并请导师评估」有什么区别？</strong></summary>
 
-点 **「保存作答」** 只把答案写入本地学生回答文档；已保存的答案会留在作答框里，可直接继续修改（修改后再保存会追加为新的一次作答，原答完整保留）。需要导师按三维标准复核时，点 **「保存并请导师评估」**（已保存时显示为 **「请导师评估」**），评估请求会直接放入学习页右侧老师输入框，页面停留在当前轮，由你核对后发送。
+**「保存作答」** 只写入本地回答文档。**「保存并请导师评估」** 会先保存，再把评估请求放进老师输入框。答案已保存时，按钮显示「请导师评估」。请检查并发送请求，评估结果以导师实际给出的反馈为准。
 
 </details>
 
@@ -183,6 +192,7 @@ dsh plugin --profile desktop add /absolute/path/dsh-stg-<version>.tgz
 | :--- | :--- |
 | [学习空间说明](docs/LEARNING-SPACES.md) | 新建、导入、旧目录识别及学习目录组成 |
 | [原生会话集成](docs/NATIVE.md) | 插件如何连接 DSH 原生导师会话、预填草稿与返回学习页 |
+| [生态与内置 Skill](docs/ECOSYSTEM.md) | 各项目的职责、内置版本与学习目录的关系 |
 | [宿主文件接口](docs/HOST.md) | 文件读写、版本校验与文档恢复契约 |
 | [验收记录](VERIFICATION.md) | 已验证的 DSH 宿主版本、测试范围与验收命令 |
 

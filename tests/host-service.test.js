@@ -5,6 +5,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { createHash, randomUUID } from 'node:crypto';
 import { createWorkbenchService } from '../src/host/service.js';
+import { progressExcerpt } from '../src/workbench/lesson-navigation.js';
 
 // Committed MIT STG Desk demo/StepsToGreat fixture (6b047b17...), copied as text for portable tests.
 const COURSE = '我的学习/学科/Python/01-认识变量';
@@ -102,6 +103,32 @@ test('English handoff links keep spaces in course folder names', async t => {
   const overview = await service.workspace({workspaceId: 'registered'});
   assert.equal(overview.current.guidePath, link(GUIDE));
   assert.equal(overview.current.answerPath, link(ANSWER));
+});
+
+test('the protocol handoff and mastery table exclude examples, placeholders and partial mastery', async t => {
+  const content = [
+    '~~~markdown', '## 🚦 Current handoff', '| Current subject | Wrong |', '~~~',
+    '<!--', '## Current handoff', '| Current round | Round 42 |', '-->',
+    '## Handoff Status', '| Item | Current state |', '| --- | --- |',
+    '| **Current subject** | Python |', '| Other active subjects | Math |',
+    '| Teaching guide | [Guide](./学科/Python/01-认识变量/01_教学引导.md) |',
+    '| Answer document | [Sheet](./学科/Python/01-认识变量/01_学生回答.md) |',
+    '| Current progress | Awaiting answer |',
+    '## Mastery table', '| Topic | Status | Assessed | Notes |', '| --- | --- | --- | --- |',
+    '| Variables | ✅ Mastered | 2026-12-01 | Verified |',
+    '| Names | ⚠️ Partially mastered | — | — |',
+    '| Values | ⏳ Awaiting answer | — | — |',
+    '| <topic> | ✅ Mastered | — | — |',
+  ].join('\n');
+  const { service } = await fixture(t, { [PROFILE]: content });
+  const overview = await service.workspace({ workspaceId: 'registered' });
+  assert.equal(overview.current.subject, 'Python');
+  assert.equal(overview.current.answerPath, ANSWER);
+  assert.equal(overview.current.guidePath, GUIDE);
+  assert.equal(overview.progress.overall, '学习档案 · 1 / 3 项已掌握');
+  const excerpt = progressExcerpt(content, 'chapter');
+  assert.match(excerpt, /Handoff Status/);
+  assert.doesNotMatch(excerpt, /Wrong|Round 42|Mastery table/);
 });
 
 test('English template links, rounds, answers and tutor sections survive save and reopen', async t => {

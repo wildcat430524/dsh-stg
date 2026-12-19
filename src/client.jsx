@@ -9,6 +9,7 @@ import { createWorkbenchApi } from './api.js';
 import { createTeacherArchiveController } from './teacher-sessions.js';
 import { STG_PRESET } from './native-protocol.js';
 import { ArchiveConfirm, archiveConfirmCSS } from './workbench/ArchiveConfirm.jsx';
+import { Icon } from './workbench/Navigation.jsx';
 import { motionCSS, tokensCSS } from './workbench/design-tokens.js';
 import { archiveFailureMessage, archiveTitle } from './session-archive.js';
 import 'katex/dist/katex.css';
@@ -20,10 +21,49 @@ const LEGACY_APP_KEY = 'dsh-stg-learning.app.v1';
 const WORKSPACE_KEY = 'stg-learning.space.v2';
 const STG_PROJECT = 'https://github.com/wildcat430524/STG-Desk';
 const STEPS_PROJECT = 'https://github.com/wildcat430524/StepsToGreat';
+const SKILL_PROJECT = 'https://github.com/wildcat430524/Steps2Great-skill';
+const PLUGIN_PROJECT = 'https://github.com/wildcat430524/dsh-stg';
 function ProjectLink({ href, children, ...props }) {
   // Keep host click handlers from treating an external link as an internal route.
   // The browser/Electron still performs the anchor's normal new-window action.
   return <a {...props} href={href} target="_blank" rel="noopener noreferrer" onClick={event => event.stopPropagation()}>{children}</a>;
+}
+function ProjectCard({ icon, name, role, description, href, children }) {
+  return <article className="stgl-resource">
+    <div className="stgl-resource-heading"><Icon name={icon}/><h2>{name}</h2><span>{role}</span></div>
+    <p>{description}</p>
+    <div className="stgl-resource-links">
+      {children}
+      <ProjectLink href={href} aria-label={name + tr(' 项目主页', ' project home')}>{tr('项目主页 ↗', 'Project home ↗')}</ProjectLink>
+    </div>
+  </article>;
+}
+function LearningProjects() {
+  return <details className="stgl-projects">
+    <summary>
+      <Icon name="arrow" size={14}/>
+      <strong>{tr('StepsToGreat 项目与下载', 'StepsToGreat projects and downloads')}</strong>
+      <span>{tr('当前插件已内置导师 Skill', 'Tutoring Skill included with this plugin')}</span>
+    </summary>
+    <div className="stgl-resources">
+      <ProjectCard icon="book" name="StepsToGreat" role={tr('学习文件夹', 'Study folder')} href={STEPS_PROJECT}
+        description={tr('解压后用能读写文件的 AI 打开整个目录，按自己的目标开始学习。', 'Unzip the folder and open it in an AI client that can read and write local files.')}>
+        <ProjectLink href={`${STEPS_PROJECT}/archive/refs/heads/main.zip`}>{tr('下载 StepsToGreat ZIP ↓', 'Download StepsToGreat ZIP ↓')}</ProjectLink>
+      </ProjectCard>
+      <ProjectCard icon="branch" name="Steps2Great-skill" role={tr('其他 AI 客户端', 'Other AI clients')} href={SKILL_PROJECT}
+        description={tr('想在其他支持 Agent Skills 的客户端使用导师时，再单独安装。', 'Install separately to use the tutor in another client that supports Agent Skills.')}>
+        <ProjectLink href={SKILL_PROJECT + tr('/blob/main/README.md#一行命令安装', '/blob/main/README.en.md#one-command-install')}>{tr('查看安装说明 ↗', 'Installation guide ↗')}</ProjectLink>
+      </ProjectCard>
+      <ProjectCard icon="chat" name="dsh-stg" role={tr('当前插件', 'This plugin')} href={PLUGIN_PROJECT}
+        description={tr('在 DSH 里选中原文提问，逐题保存作答。请导师评估时，先核对请求再发送。', 'Ask about a passage in DSH and save each answer. Check the review request before sending it.')}>
+        <ProjectLink href={`${PLUGIN_PROJECT}/releases/latest`}>{tr('查看插件版本 ↗', 'Latest release ↗')}</ProjectLink>
+      </ProjectCard>
+      <ProjectCard icon="panel" name="STG Desk" role={tr('Windows 工作台', 'Windows app')} href={STG_PROJECT}
+        description={tr('保存后用桌面版打开同一文件夹。离线也能读课、答题、回看反馈。', 'Open the same folder on Windows to read lessons, answer questions and review saved feedback offline.')}>
+        <ProjectLink href={`${STG_PROJECT}/releases/latest`}>{tr('下载 Windows 便携版 ↗', 'Download for Windows ↗')}</ProjectLink>
+      </ProjectCard>
+    </div>
+  </details>;
 }
 function readMetadata() { try { return normalizeMetadata(JSON.parse(localStorage.getItem(KEY) ?? localStorage.getItem(LEGACY_KEY))); } catch { return normalizeMetadata(null); } }
 function useSource(source) {
@@ -125,10 +165,7 @@ export function LearningPanel({ services }) {
   return <section className="stgl-page" aria-label={tr("STG 学习管理", "STG learning manager")}><div className="stgl-inner">
     <header className="stgl-heading"><div><div className="stgl-eyebrow"><BookIcon size={15}/> STG LEARNING</div><h1>{tr("学习会话", "Sessions")}</h1><p className="stgl-subtitle">{tr("整理课程与对话，从上次的进度继续。", "Organize your courses and pick up where you left off.")}</p></div><div className="stgl-heading-actions"><ProjectLink className="stgl-download" href={STG_PROJECT} title={tr("打开 STG Desk 项目主页，查看介绍和下载", "View STG Desk and downloads")}>{tr("STG Desk 项目 ↗", "STG Desk ↗")}</ProjectLink><button aria-expanded={showCollab} aria-controls="stgl-collab" onClick={()=>setShowCollab(!showCollab)}>{tr("STG 协作 ↗", "STG tools ↗")}</button><button onClick={()=>services.layout.selectPanel(null)}>{tr("返回对话", "Back to chat")}</button></div></header>
     {notice && <div role="status" className="stgl-notice">{notice}</div>}
-    <section className="stgl-resources" aria-label={tr("项目与下载", "Projects and downloads")}>
-      <article className="stgl-resource"><div className="stgl-resource-heading"><BookIcon/><h2>StepsToGreat</h2><span>{tr("学习文件夹", "Learning folder")}</span></div><p>{tr("下载导师协议，解压后在 DSH 中添加这个文件夹，开始学习。", "Download and unzip the tutor framework, then add the folder to DSH.")}</p><div className="stgl-resource-links"><ProjectLink href={`${STEPS_PROJECT}/archive/refs/heads/main.zip`}>{tr("下载 StepsToGreat ZIP ↓", "Download StepsToGreat ZIP ↓")}</ProjectLink><ProjectLink href={STEPS_PROJECT}>{tr("项目主页 ↗", "Project home ↗")}</ProjectLink></div></article>
-      <article className="stgl-resource"><div className="stgl-resource-heading"><BookIcon/><h2>STG Desk</h2><span>{tr("Windows 工作台", "Windows app")}</span></div><p>{tr("阅读教学、编辑文档和作答。下载便携版后，导入同一个学习文件夹。", "Read, edit and answer questions. Download the portable app and import the same folder.")}</p><div className="stgl-resource-links"><ProjectLink href={`${STG_PROJECT}/releases/latest`}>{tr("下载 Windows 便携版 ↗", "Download for Windows ↗")}</ProjectLink><ProjectLink href={STG_PROJECT}>{tr("项目主页 ↗", "Project home ↗")}</ProjectLink></div></article>
-    </section>
+    <LearningProjects/>
     {showCollab&&<section id="stgl-collab" className="stgl-config"><h2>{tr("与 STG Desk 一起学习", "Learn with STG Desk")}</h2><p>{tr("在 STG 中导入相同文件夹并选择同一个 DSH 会话，即可继续同步对话。", "Import the same folder and select the same DSH session in STG Desk to continue your conversation.")}</p><label className="stgl-time" htmlFor="stgl-app">{tr("STG Desk 应用路径（可选）", "STG Desk path (optional)")}</label><div className="stgl-toolbar"><input id="stgl-app" placeholder={tr("STG Desk.exe 的完整路径", "Full path to STG Desk.exe")} value={app} onChange={e=>setApp(e.target.value)} onBlur={()=>{try{localStorage.setItem(APP_KEY,app.trim());}catch{setNotice(tr('应用路径未保存。', "Couldn’t save the app path."));}}}/><button disabled={busy||!app.trim()} onClick={launch}>{tr("打开 STG Desk ↗", "Open STG Desk ↗")}</button></div></section>}
     <section className="stgl-controls" aria-label={tr("会话筛选", "Session filters")}><div className="stgl-toolbar"><span className="stgl-workspace-label">{workspace?.title || tr('请先打开一个学习空间', "Open a learning space first")}</span><button onClick={()=>services.layout.selectPanel('stg-learning')}>{tr("返回学习工作台", "Back to Learn")}</button><input className="stgl-search" aria-label={tr("搜索学习会话", "Search sessions")} placeholder={tr("搜索会话或课程…", "Search sessions or courses…")} value={query} onChange={e=>setQuery(e.target.value)}/><button className="stgl-primary" disabled={busy||!workspace} onClick={create}>{tr("＋ 新会话", "＋ New session")}</button></div>
     {workspace&&<div className="stgl-workspace-meta"><span className="stgl-time" title={workspace.path}>{workspace.path}</span><span>{tr("StepsToGreat 学习空间", "StepsToGreat learning spaces")}</span></div>}</section>

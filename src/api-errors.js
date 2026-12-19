@@ -37,7 +37,20 @@ const messages = new Map(Object.entries({
   WORKSPACE_NOT_FOUND: 'Learning space unavailable. Select the folder again or import it.',
 }));
 
+const importHints = new Map(Object.entries({
+  unavailable: 'Check that the folder still exists and that you can read it.',
+  incomplete: 'This folder still contains .stg-initializing. Wait for setup to finish. If it stopped, keep the folder and check its contents.',
+  innerFolder: 'You selected 我的学习. Go up one level and select the folder containing it.',
+  missingProfile: 'This folder has no 我的学习/00-学习档案.md. If you downloaded a ZIP, extract it and choose the project folder inside.',
+  unreadableProfile: 'Couldn’t read 我的学习/00-学习档案.md safely. Check permissions, link targets and UTF-8 encoding.',
+  missingFramework: 'Profile found. Check for AGENTS.md and 协议/00_导师协议.md in a standalone project, or .steps2great.json in a Skill folder.',
+  invalidMarker: 'Profile found, but .steps2great.json is unreadable or invalid. Restore the original marker or import a standalone project with its tutor instructions.',
+}));
+
 export function englishApiError(error) {
+  if (error?.code === 'NOT_STG_WORKSPACE' && importHints.has(error.details?.reason)) {
+    return importHints.get(error.details.reason) + ' The folder was left unchanged and was not registered.';
+  }
   if (messages.has(error?.code)) return messages.get(error.code);
   const message = error?.message;
   return typeof message === 'string' && message && !/\p{Script=Han}/u.test(message)

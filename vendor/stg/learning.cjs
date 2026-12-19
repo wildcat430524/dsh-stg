@@ -4,6 +4,7 @@
 // 本模块只读、不写、不引用 AI；路径必须真实存在于工作区内。
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const md = require('markdown-it')({ html: true });
 
 const POSIX = path.posix;
 
@@ -130,12 +131,18 @@ function isPlaceholderCell(cell) {
 // 只切出 🚦 区块：其他区块（📊 掌握表 / 📚 索引 / 引言里的模板链接）一律不参与判断。
 function handoffSection(content) {
   const lines = String(content == null ? '' : content).split(/\r?\n/);
+  // A sample profile inside a code fence or comment is not a live handoff.
+  for (const token of md.parse(lines.join('\n'), {})) {
+    if (token.map && ['fence', 'code_block', 'html_block'].includes(token.type)) {
+      lines.fill('', token.map[0], token.map[1]);
+    }
+  }
   let start = -1;
   let level = 0;
   for (let i = 0; i < lines.length; i++) {
     const match = lines[i].match(HEADING);
     if (!match) continue;
-    if (/🚦|当前交接状态|当前交接|^Current handoff\b/i.test(match[2])) { start = i; level = match[1].length; break; }
+    if (/🚦|当前交接|^(?:Current handoff|Handoff status)\b/i.test(match[2])) { start = i; level = match[1].length; break; }
   }
   if (start < 0) return null;
   let end = lines.length;
@@ -201,7 +208,7 @@ function readFields(section) {
 function cleanValue(raw) {
   if (raw == null) return null;
   const text = String(raw).replace(/`/g, '').replace(/^\*+|\*+$/g, '').trim();
-  if (!text || isBlankText(text)) return null;
+  if (!text || isBlankText(text) || /^(?:#NN(?:[+-]\d+)?\s*)?<[^>]*>$/i.test(text)) return null;
   return text;
 }
 
@@ -318,7 +325,8 @@ async function resolveRole(workspace, cell, role, baseDir, warnings, started) {
     if (started) warnings.push(`${label}一栏为空。`);
     return null;
   }
-  const targets = extractTargets(cell);
+  const placeholder = /^<(?:路径|path)>$/i.test(cell.replace(/`/g, '').trim());
+  const targets = placeholder ? [] : extractTargets(cell);
   if (!targets.length) {
     if (started) {
       if (isPlaceholderCell(cell)) warnings.push(`${label}暂未提供路径（占位内容：${truncate(cell)}）。`);

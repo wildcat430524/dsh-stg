@@ -35,16 +35,24 @@ export const css = `
 .stgl-page input,.stgl-page select{min-width:0;padding:0 12px;height:34px;border:0;border-radius:var(--stg-r-ctl,8px);background:var(--stg-s-elev,#fff);color:inherit;font-size:13px;line-height:1.5;outline:none;box-shadow:var(--stg-composer-ring,0 0 0 1px rgba(26,25,22,.1));transition:box-shadow var(--stg-dur-2,150ms)}
 .stgl-page input::placeholder{color:var(--stg-ink-faint,#716f68)}
 .stgl-page :is(input,select):focus{box-shadow:var(--stg-composer-ring-focus,0 0 0 2px #d97757)}
-.stgl-page :is(button,a):focus-visible{outline:2px solid var(--stg-focus,#bd5f42);outline-offset:2px}
+.stgl-page :is(button,a,summary):focus-visible{outline:2px solid var(--stg-focus,#bd5f42);outline-offset:2px}
 .stgl-page :is(input,select):focus-visible{outline:0}
 
 /* Resources */
-.stgl-resources{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:22px}
-.stgl-resource{min-width:0;padding:18px 20px;border:0;border-radius:var(--stg-r-panel,14px);background:var(--stgl-panel);box-shadow:var(--stg-card-shadow,0 0 0 1px rgba(26,25,22,.055))}
+.stgl-projects{margin-bottom:18px}
+.stgl-projects summary{display:flex;align-items:center;flex-wrap:wrap;gap:2px 9px;list-style:none;cursor:pointer;padding:11px 14px;border-radius:var(--stg-r-inner,10px);background:var(--stgl-soft);color:var(--stg-ink-heading,#1a1916)}
+.stgl-projects summary:hover{background:var(--stgl-panel)}
+.stgl-projects summary::-webkit-details-marker{display:none}
+.stgl-projects summary svg{color:var(--stg-accent-text,#984b33)}
+.stgl-projects[open] summary svg{transform:rotate(90deg)}
+.stgl-projects summary strong{font-weight:600}
+.stgl-projects summary span{margin-left:auto;font-size:12px;color:var(--stgl-muted)}
+.stgl-resources{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.stgl-resource{display:flex;flex-direction:column;min-width:0;padding:14px 16px;border:0;border-radius:var(--stg-r-panel,14px);background:var(--stgl-panel);box-shadow:var(--stg-card-shadow,0 0 0 1px rgba(26,25,22,.055))}
 .stgl-resource-heading{display:flex;align-items:center;gap:9px;flex-wrap:wrap;color:var(--stg-accent-text,#984b33)}
 .stgl-resource h2{margin:0;font-size:14px;font-weight:600;color:var(--stg-ink-heading,#1a1916)}
 .stgl-resource-heading>span{margin-left:auto;font-size:11.5px;color:var(--stg-ink-faint,#716f68)}
-.stgl-resource p{margin:8px 0 12px;font-size:12.5px;line-height:1.75;color:var(--stgl-muted)}
+.stgl-resource p{flex:1;margin:6px 0 8px;font-size:12.5px;line-height:1.6;color:var(--stgl-muted)}
 .stgl-resource-links{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px}
 .stgl-resource-links a{font-size:12.5px;font-weight:500;line-height:1.8;color:var(--stg-accent-text,#984b33);text-decoration:underline;text-decoration-color:var(--stg-accent-border,rgba(217,119,87,.28));text-underline-offset:3px}
 .stgl-resource-links a:hover{text-decoration-color:currentColor}
@@ -135,7 +143,7 @@ export const css = `
 .stgl-archived-list li>button:hover:not(:disabled){background:var(--stgl-soft)}
 
 @media(max-width:780px){.stgl-page{padding:24px 20px 40px}.stgl-heading{align-items:flex-start}.stgl-workspace-label{max-width:100%;flex:1}.stgl-workspace{width:100%;max-width:none}.stgl-page input.stgl-search{flex-basis:100%;order:3}.stgl-heading-actions{gap:5px}.stgl-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))}}
-@media(max-width:680px){.stgl-resources{grid-template-columns:1fr}.stgl-resource-heading>span{margin-left:0}}
+@media(max-width:680px){.stgl-resources{grid-template-columns:1fr}.stgl-resource-heading>span{margin-left:0}.stgl-projects summary span{width:100%;padding-left:23px}}
 @media(max-width:480px){.stgl-page{padding:18px 14px 32px}.stgl-heading{flex-direction:column;gap:14px}.stgl-heading h1{font-size:25px}.stgl-heading-actions{align-self:stretch}.stgl-filterbar{flex-wrap:wrap;align-items:flex-start}.stgl-count>span{display:none}.stgl-controls{padding:12px}.stgl-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.stgl-page *,.stgl-page *::before,.stgl-page *::after{animation:none!important;transition:none!important}}
 @media(forced-colors:active){.stgl-card,.stgl-resource,.stgl-controls,.stgl-archived-list li{border:1px solid CanvasText}.stgl-tabs button.active{outline:1px solid Highlight}}

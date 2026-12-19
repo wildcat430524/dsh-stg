@@ -219,6 +219,21 @@ app.whenReady().then(async()=>{
     assert.equal(await js("document.querySelectorAll('.stgw-library-options article').length"),2);assert.equal(await js("!!document.querySelector('.stgw-workspace-select')"),false);
     assert.equal(await js("document.body.textContent.includes('不应显示的普通工作区')"),false);checks.push('library shows exactly new/import setup paths and excludes generic workspaces');
     await js("document.documentElement.dataset.theme='light'");await shot('learning-library-light');
+    assert.equal(await js("!!document.querySelector('.stgw-transfer')"),false);
+    await js("document.querySelector('.stgw-transfer-toggle').click()");
+    await wait("document.querySelector('.stgw-transfer')?.innerText.includes('steps2great-skill')");
+    // Simulate clipboard permission both ways without touching the system clipboard.
+    await js("Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.lastCopy=text}}})");
+    await click('复制路径');await wait("document.querySelector('.stgw-transfer [role=status]')?.innerText.includes('已复制文件夹路径')");
+    assert.equal(await js('window.lastCopy'),await fs.realpath(fixture.root));
+    await click('复制续学提示');await wait("document.querySelector('.stgw-transfer [role=status]')?.innerText.includes('已复制续学提示')");
+    assert.equal(await js('window.lastCopy'),await js("document.querySelector('.stgw-transfer span.stgw-transfer-text').textContent"));
+    assert.ok(!(await js('window.lastCopy')).includes(fixture.root));
+    await shot('transfer-skill-zh');
+    await js("navigator.clipboard.writeText=async()=>{throw Error('denied')};void 0");
+    await click('复制路径');await wait("document.querySelector('.stgw-transfer [role=status]')?.innerText.includes('手动复制')");
+    await js("delete navigator.clipboard; delete window.lastCopy; document.querySelector('.stgw-transfer-toggle').click()");
+    checks.push('Skill handoff opens separately and copies either the root or a path-free prompt, with manual fallback');
     await click('新学习');await wait("!!document.querySelector('.stgw-onboarding')");assert.equal(await js("document.querySelectorAll('.stgw-onboarding input').length"),1);assert.equal(await js("!!document.querySelector('.stgw-library')"),false);checks.push('new learning opens a dedicated calm page with just one required name field');
     await click('选择位置并创建学习空间');await wait("document.querySelector('#stgw-learning-name-error')?.textContent.includes('请填写')");assert.equal(fixture.entries.length,2);
     await input('#stgw-learning-name','CON');await click('选择位置并创建学习空间');await wait("document.querySelector('#stgw-learning-name-error')?.textContent.includes('保留名称')");checks.push('new-learning page explains empty or reserved names without reaching the host picker');
@@ -278,11 +293,23 @@ app.whenReady().then(async()=>{
     w.setSize(1320,920);await js("document.documentElement.dataset.theme='light'");
     checks.push('after sending the first message, learning enters the dual-pane workbench directly with designed empty states, existing workspace docs and light/dark/narrow safety');
     await click('学习空间');await wait("document.querySelectorAll('.stgw-learning-space').length===2");
+    fixture.choices.push(path.join(fixture.root,'我的学习'));await click('导入已有 StepsToGreat 文件夹');
+    await wait("document.querySelector('[role=alert]')?.textContent.includes('上一级')");assert.equal(fixture.entries.length,3);
+    checks.push('selecting the inner study folder gives actionable guidance and does not import the parent');
     fixture.choices.push(fixture.empty);await click('导入已有 StepsToGreat 文件夹');await wait("document.querySelector('[role=alert]')?.textContent.includes('请选择 StepsToGreat')");assert.equal(fixture.entries.length,3);checks.push('invalid import stays on library and does not register arbitrary folders');
     fixture.choices.push(null);await click('导入已有 StepsToGreat 文件夹');await wait("document.body.textContent.includes('已取消')");assert.equal(fixture.entries.length,3);checks.push('cancelled import preserves existing learning spaces');
     fixture.choices.push(fixture.root);await click('导入已有 StepsToGreat 文件夹');await wait("!!document.querySelector('.stgw-lesson-title')");assert.equal(fixture.entries.length,3);checks.push('import reuses existing learning identity and restores its saved course');
     await click('学习空间');await wait("document.querySelectorAll('.stgw-learning-space').length===2");
     await js("document.documentElement.dataset.theme='dark'");await shot('learning-library-dark');w.setSize(420,860);await new Promise(r=>setTimeout(r,250));assert.equal(await js("document.documentElement.scrollWidth>document.documentElement.clientWidth"),false);await shot('learning-library-narrow');checks.push('learning library supports dark theme and narrow layout without overflow');
+    await js("[...document.querySelectorAll('.stgw-space-row')].find(row=>row.querySelector('strong').textContent==='浏览器新学习').querySelector('.stgw-transfer-toggle').click()");
+    await wait("document.querySelector('.stgw-transfer')?.innerText.includes('AGENTS.md')");
+    await js("document.querySelector('.stgw-transfer').scrollIntoView({block:'center'})");
+    await shot('transfer-standalone-zh-narrow');
+    await js("const lang=document.querySelector('.stgs-language select');lang.value='en';lang.dispatchEvent(new Event('change',{bubbles:true}))");
+    await wait("document.querySelector('.stgw-transfer')?.innerText.includes('AGENTS.en.md')");
+    assert.ok(await js("document.querySelector('.stgw-library').scrollWidth<=document.querySelector('.stgw-library').clientWidth"));
+    await shot('transfer-standalone-en-narrow');
+    checks.push('standalone handoff keeps its place across language changes and fits narrow dark workspaces');
     assert.equal(errors.length,0,errors.join('\n'));
     await fs.writeFile(path.join(output,'browser-verification.json'),JSON.stringify({ok:true,checks,errors},null,2));console.log(JSON.stringify({ok:true,checks}));
   }catch(error){failed=true;await shot('workbench-failure').catch(()=>{});await fs.writeFile(path.join(output,'browser-verification.json'),JSON.stringify({ok:false,checks,errors,error:error.stack},null,2));console.error(error);}

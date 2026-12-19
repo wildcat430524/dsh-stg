@@ -4,7 +4,7 @@
 
 <h1>STG Learning Workbench</h1>
 
-<p><strong>Native DeepSeek Harness (DSH) plugin for StepsToGreat: read lessons, highlight-to-ask your tutor, build interactive mental models, save original answers per round, and evaluate right inside the study page.</strong></p>
+<p><strong>Study <a href="https://github.com/wildcat430524/StepsToGreat/blob/main/README.en.md">StepsToGreat</a> lessons inside DeepSeek Harness (DSH) with dsh-stg. Select a sentence to ask your tutor about it.</strong></p>
 
 <p>
   <a href="https://github.com/wildcat430524/dsh-stg/releases/latest"><img src="https://img.shields.io/github/v/release/wildcat430524/dsh-stg?style=flat-square&label=release&color=148A80" alt="GitHub Release"></a>
@@ -15,11 +15,12 @@
 </p>
 
 <p>
-  <strong><a href="https://github.com/wildcat430524/dsh-stg/releases/latest">Latest public release (.tgz)</a></strong> ·
-  <a href="#native-study-flow">Study Flow</a> ·
-  <a href="#feature-gallery">Screenshots</a> ·
+  <strong><a href="https://github.com/wildcat430524/dsh-stg/releases/latest">Download plugin (.tgz)</a></strong> ·
   <a href="#install-and-start-learning">Install</a> ·
-  <a href="#stepstogreat-ecosystem">Ecosystem</a> ·
+  <a href="#native-study-flow">How it works</a> ·
+  <a href="#feature-gallery">Screenshots</a> ·
+  <a href="#where-your-files-live">Storage</a> ·
+  <a href="#stepstogreat-ecosystem">Compare tools</a> ·
   <a href="#documentation">Docs</a>
 </p>
 
@@ -29,7 +30,9 @@
 
 ---
 
-**Study StepsToGreat courses natively inside DeepSeek Harness (DSH).** Pick your learning space in the sidebar, read and answer round-by-round in the center workbench, and talk to your tutor in DSH's native session pane—all lessons, original answers, assessments, and bookmarked mental models stay inside your local study folder.
+Open **Learn** and start with a question like “If `-2` means second from the end in Python, why does `items[-2:]` give me two items?” The lesson opens beside your DSH conversation. Work through an example, write your answer and compare later revisions with your first attempt.
+
+> **Continue in another tool with 0.5.27** Save your answers, copy the folder path in Learning Spaces and open that folder in STG Desk.
 
 > **English and Chinese in 0.5.26** · The workbench follows DSH by default. Open the globe next to the palette in the top right and choose **English**, **简体中文** or **Match DSH**. The choice is local to STG. Switching preserves your drafts and leaves your documents in their original language.
 
@@ -45,10 +48,10 @@
   </picture>
 </p>
 
-- **In-page evaluation & zero hidden messages**: kickoff prompts, highlighted quotes, and evaluation requests are staged as readable plain-text locators in the DSH composer for you to review and send. Requesting evaluation keeps you on the active round and opens the docked tutor pane beside your answers, replacing untouched unsent requests instead of stacking them.
-- **Interactive diagrams, safe local SVG, Inquiry Map & Blind Retell**: ships a deterministic declarative diagram compiler (5 layouts, step-by-step walkthroughs, zoom lightbox, forgiving `<!--stg-visual-->` shorthand/JSON repair, and streaming placeholder masking), automatic Mermaid `flowchart`/`sequenceDiagram` rendering, and sandboxed local `.svg` image rendering alongside a shared Mental Models library (`.stg-desk/mental-models.json`), branching deep-dive Inquiry Map, and side-by-side Blind Retell diagnostics.
-- **Continuity across reading & answering**: remembers scroll positions per document and round start without skipping lesson explanations; pre-fills saved answers for direct revision with one-click undo (new saves append while preserving original attempts); enters a guided dual-pane empty workbench right after your first kickoff message.
-- **On-demand context**: the bundled tutoring Skill routes ordinary Q&A, deep-dive branches, hints, formal grading, and resuming separately while preserving every raw answer and revision.
+1. **Start with a question.** The plugin includes the tutoring Skill. Ask about a concept or have the tutor build exercises around your goal.
+2. **Point to the part that trips you up.** Select text or code to put the passage and its source in the message box. Start a separate discussion if you like, then use the Inquiry Map to return to the main thread.
+3. **Save, then request feedback.** **Save answers** writes your work to a local Markdown file. A revision adds a new attempt and keeps the original. Choose **Ask tutor to review**, check the draft in the tutor panel and send it yourself.
+4. **Review and recall.** Compare the questions, your answers and the tutor’s feedback. Step through a diagram, zoom in or bookmark it in Mental Models. Try explaining it from memory the next time you study.
 
 ---
 
@@ -131,7 +134,7 @@ The screenshots use sample lessons and isolated DSH profiles.
 
 ## Install and Start Learning
 
-1. Open **Plugins** in DSH and install `dsh-stg-0.5.26.tgz` from a local file. Enable the plugin. If DSH prompts you to restart, save your work first.
+1. [Download the plugin package](https://github.com/wildcat430524/dsh-stg/releases/latest) (`dsh-stg-*.tgz`). In DSH, open **Plugins**, install from a local file and enable the plugin. If DSH asks you to restart, save your work first.
 2. Choose **Learn** in the sidebar. Select **New learning space** to create a folder or **Import a StepsToGreat folder** to continue an existing course.
 3. Enter a topic or question. Choose **Teach this topic** or **Help me set a goal**, then **Talk to tutor**. Review the draft and send it when you are ready.
 
@@ -163,7 +166,9 @@ dsh plugin --profile desktop add /absolute/path/dsh-stg-<version>.tgz
 
 ## StepsToGreat Ecosystem
 
-This plugin shares the exact same local Markdown folder and mental models library with the portable framework, Agent Skill, and Windows desktop workbench—switch freely between DSH and STG Desk on the same files:
+**Already using DSH?** Install this plugin to create a learning space. The tutoring Skill comes with it. For offline review, open the same folder in STG Desk to see your saved answers and bookmarked diagrams.
+
+Under **Learning spaces**, expand **Continue elsewhere** next to your folder. **Copy path** gives you the folder to open in Desk. **Copy prompt** copies a question for your next tutor without your computer’s path, answers or chat history. When you return, use **Import existing** and select the folder containing `我的学习/`.
 
 <p align="center">
   <picture>
@@ -173,21 +178,23 @@ This plugin shares the exact same local Markdown folder and mental models librar
   </picture>
 </p>
 
-| Repository | Role | How It Connects |
+| Entry point | Choose it if you want to… | First step |
 | :--- | :--- | :--- |
-| [StepsToGreat](https://github.com/wildcat430524/StepsToGreat/blob/main/README.en.md) | Open protocol & folder format | Defines lessons, rounds, and profile structure ([Download ZIP](https://github.com/wildcat430524/StepsToGreat/archive/refs/heads/main.zip)) |
-| [Steps2Great-skill](https://github.com/wildcat430524/Steps2Great-skill/blob/main/README.en.md) | Agent Skill (`npx skills add`) | Supplies the bundled tutoring rules, diagram guidelines, and state checks used here |
-| [STG-Desk](https://github.com/wildcat430524/STG-Desk/blob/main/README.en.md) | Windows desktop workbench | Opens the exact same local study folder and mental models library for offline WYSIWYG reading & answering |
-| **dsh-stg** (this repo) | DeepSeek Harness plugin | Embeds the workbench, interactive diagrams, quote-to-ask & session organizer natively inside DSH |
+| [StepsToGreat](https://github.com/wildcat430524/StepsToGreat/blob/main/README.en.md) | Study with an AI client that can read and write local files | [Download the ZIP](https://github.com/wildcat430524/StepsToGreat/archive/refs/heads/main.zip), unzip it and open the folder in your client. |
+| [Steps2Great-skill](https://github.com/wildcat430524/Steps2Great-skill/blob/main/README.en.md) | Use a tutor in a client that supports Agent Skills | Run `npx skills add wildcat430524/Steps2Great-skill` in your study folder. |
+| [STG Desk](https://github.com/wildcat430524/STG-Desk/blob/main/README.en.md) | Read, write answers and review offline on Windows | [Download the portable app](https://github.com/wildcat430524/STG-Desk/releases/latest) and open a folder or try the demo. |
+| **[dsh-stg](#install-and-start-learning)** | Ask questions beside the lesson inside DeepSeek Harness | [Download the plugin](https://github.com/wildcat430524/dsh-stg/releases/latest), install it in DSH and open **Learn**. |
+
+**Save before switching tools.** Open the same study folder to pick up your lessons, answers and feedback saved in Markdown. Unsaved drafts and DSH conversations stay outside the folder.
 
 ---
 
 ## FAQ
 
 <details>
-<summary><strong>What is the difference between "Save Answer" and "Save & Request Tutor Evaluation"?</strong></summary>
+<summary><strong>What’s the difference between “Save answers” and “Save and request review”?</strong></summary>
 
-**Save Answer** writes your work only to the local student Markdown file. Saved answers remain in the editor so you can revise them directly (subsequent saves append a new attempt while preserving your original answer). **Save & Request Tutor Evaluation** (shown as **Request Tutor Evaluation** once saved) stages the evaluation request right in the docked tutor composer beside your answers without leaving the current round.
+**Save answers** writes your work to the local answer sheet. **Save and request review** also prepares a message for the tutor. If your answers are already saved, the button reads **Ask tutor to review**. Check and send the draft to request feedback. The tutor’s reply provides the assessment.
 
 </details>
 
@@ -213,6 +220,7 @@ Choose the **StepsToGreat root directory** that contains `我的学习/00-学习
 | :--- | :--- |
 | [LEARNING-SPACES.md](docs/LEARNING-SPACES.md) | Creating, importing, legacy directory detection & folder anatomy |
 | [NATIVE.md](docs/NATIVE.md) | Native DSH tutor session wiring, draft prefill & navigation |
+| [ECOSYSTEM.md](docs/ECOSYSTEM.md) | Project roles and how the bundled Skill works with a study folder (Chinese) |
 | [HOST.md](docs/HOST.md) | Host file read/write, version checks & document recovery contract |
 | [VERIFICATION.md](VERIFICATION.md) | Verified DSH versions, test commands & coverage |
 

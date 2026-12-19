@@ -15,7 +15,7 @@
 ## 来源与许可
 
 - `vendor/stg/` 的解析核心和 `src/editor/stg/` 的编辑器源于 STG Desk 提交 `6b047b17a99d8e467a238b20500698df12d1a5a6`，保留 MIT 许可及各自的 `PROVENANCE.md`。
-- `skills/stg-mentor/` 固定为 Steps2Great-skill 1.3.0，分发清单中的 333 个文件已逐一核对 Git blob 哈希。[上游提交 46f5da4](https://github.com/wildcat430524/Steps2Great-skill/tree/46f5da475827522376199873581e430e69bd4df9)
+- 插件固定使用 [Steps2Great-skill 1.3.2](https://github.com/wildcat430524/Steps2Great-skill/tree/7732733a2513370707ee2f0a02113b1ccd4fb715)，包含跨客户端升级保护与中英文档案校验。启动时不会下载或改写学生目录。
 - Skill 的代码与文档分别保留原有 `LICENSE` 和 `LICENSE-DOCS`；引用和再分发应同时保留这些文本及来源，不以插件根目录的 MIT 标签覆盖教学文档许可。
 - StudyMate、WorkDSH、思源只用于架构和交互研究，未复制思源主项目实现。
 
@@ -40,4 +40,17 @@ Host 入口在注册 `stg-learning-mentor` 时，计算安装包内 `skills/` �
 
 Skill 已集成 grill-me 风格的需求澄清，不需要安装外部 Skill。先读已有事实，不重复问；无依赖的缺口可合并问，有依赖的选择分轮问，关键决定由学生确认。正常开始只补必要背景；“帮我想清楚”明确选择更深入的澄清。确定目标后按对话导入协议，从场景与当前一个低门槛问题开始，必要时做正式摸底，依据原答制定路线与首课。每轮导学、原答与反馈按协议落档，界面不将存在文件视作能力通过。
 
-导入已有目录不自动升级框架、覆盖 AGENTS 或重置学习记录。打包源通过 Git blob 哈希逐文件核对；同步工具拒绝本地修改，来源清单见 artifacts/teaching-skill-source.json。
+导入已有目录不自动升级框架、覆盖 AGENTS 或重置学习记录。维护者运行同步脚本后，`artifacts/teaching-skill-source.json` 记录每个文件的 Git blob 哈希。工作树模式的 `baseCommit` 只说明基线，核对实际内容时应使用逐文件指纹。
+
+## 换工具续学
+
+先保存当前轮的作答，再回到学习空间，在原文件夹旁展开「换工具续学」。路径和续学提示分别复制。提示只说明新导师应该核对哪些文件，不包含绝对路径、原答、聊天记录或学生个人信息。复制不会发送消息。
+
+| 文件夹来源 | 其他客户端如何继续 |
+| --- | --- |
+| 独立 StepsToGreat 项目或 Skill 导出的独立项目 | 用能读写本地文件的 AI 打开根目录，按 AGENTS.md 或 AGENTS.en.md 续学 |
+| Steps2Great-skill 轻量目录 | 保留隐藏的 .steps2great.json，在支持 Skill 的客户端打开并启用导师 |
+| 插件新建的空间 | 打开原目录即可。独立 Skill 更新框架时保留此空间的本地首页和客户端入口范围 |
+| STG Desk 已打开的上述目录 | 保存并退出当前编辑，再在插件中导入同一目录，选择包含「我的学习」的那一层 |
+
+英文课件和中文课件共用原有路径名。两端会读取档案中的当前课、教学文档、回答文档和轮次。示例代码、注释以及学生答案里的复评示例不作为掌握证据。
