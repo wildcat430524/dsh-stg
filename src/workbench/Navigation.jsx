@@ -1,9 +1,12 @@
 import { tr } from '../i18n.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { SlidingIndicator } from './Motion.jsx';
 import { basename, flattenFiles, learningDocumentLabel } from './model.js';
 
 const paths = {
+  list: <path d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5"/>,
+  chapter: <><path d="M5 5h14M5 12h14M5 19h14"/><circle cx="9" cy="5" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="11" cy="19" r="2" fill="currentColor"/></>,
+  progress: <><path d="M4 19V5m0 14h16M8 15v-4m5 4V6m5 9V9"/></>,
+  folder: <path d="M3 7V5a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Zm0 3h18"/> ,
   book: <><path d="M12 6C9 4 5 4 3 5v14c3-1 6-1 9 1m0-14c3-2 7-2 9-1v14c-3-1-6-1-9 1V6Z"/></>,
   panel: <><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></>,
   chat: <path d="M20 11.5a8.5 8.5 0 0 1-11 8L4 21l1.5-5A8.5 8.5 0 1 1 20 11.5Z"/>,
@@ -85,12 +88,3 @@ export function Resizer({ label, value, min, max, direction = 1, onChange }) {
 }
 
 export function Empty({ title, children, actions, icon = 'book' }) { return <div className="stgw-empty"><div className="stgw-empty-icon"><Icon name={icon} size={23}/></div><h2>{title}</h2><p>{children}</p>{actions && <div className="stgw-empty-actions">{actions}</div>}</div>; }
-
-export function ViewTabs({ view, onChange }) {
-  const tabs = [['read', tr('阅读', "Read")], ['answer', tr('作答', "Answers")], ['review', tr('复习', "Review")]];
-  return <div className="stgw-tabs" role="tablist" aria-label={tr("学习视图", "Study views")}>{tabs.map(([id, title], index) => <button key={id} role="tab" aria-selected={view === id} aria-controls="stgw-view-panel" id={`stgw-view-${id}`} tabIndex={view === id ? 0 : -1} onClick={() => onChange(id)} onKeyDown={event => {
-    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-    event.preventDefault(); const next = event.key === 'Home' ? 0 : event.key === 'End' ? 2 : (index + (event.key === 'ArrowRight' ? 1 : -1) + 3) % 3;
-    onChange(tabs[next][0]); event.currentTarget.parentNode.children[next]?.focus();
-  }}>{title}</button>)}<SlidingIndicator value={view} selector="[role=tab][aria-selected=true]" variant="pill"/></div>;
-}

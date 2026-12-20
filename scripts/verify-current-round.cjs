@@ -65,13 +65,13 @@ app.whenReady().then(async () => {
     await wait("document.querySelector('.stgw-file-label')?.textContent.includes('01_教学引导.md')");
     await wait("!!document.querySelector('.stgw-rich .visual-document')");
     assert.equal(await js("document.querySelector('.visual-document').getAttribute('contenteditable')"), 'true');
-    assert.equal(await js("document.querySelector('.stgw-page-tabs button[aria-pressed=true]')?.textContent"), '教学引导');
+    assert.equal(await js("document.querySelector('.stgw-page-tabs button[aria-selected=true]')?.textContent"), '阅读');
     assert.equal(await checkedRound(), '第三轮');
     await waitHeading('第三轮', 'the recorded round heading must actually be in view');
     checks.push('same-file multi-round guide opens the recorded current round document, check mark and heading position');
     await shot('01-same-file-current-round');
 
-    assert.equal(await js("document.querySelector('.stgw-page-tabs').firstElementChild.className"), 'stgw-round-trigger');
+    assert.equal(await js("document.querySelector('.stgw-main-tools .stgw-lesson-location').querySelector(':scope > .stgw-round-trigger').className"), 'stgw-round-trigger');
     assert.equal(await js("document.querySelector('.stgw-round-trigger').textContent"), '第三轮');
     await click('作答');
     await wait("!!document.querySelector('.stgw-question textarea')");
@@ -93,9 +93,9 @@ app.whenReady().then(async () => {
     assert.equal(await checkedRound(), '第一轮');
     await click('阅读');
     await waitHeading('第一轮');
-    await click('学生回答');
+    await click('作答');
     await wait("document.querySelector('#stgw-view-panel')?.textContent.includes('第一轮原答')");
-    await click('教学引导');
+    await click('阅读');
     await waitHeading('第一轮');
     await click('作答');
     await wait("document.querySelector('#stgw-view-panel')?.textContent.includes('第一轮原答')");
@@ -160,10 +160,10 @@ app.whenReady().then(async () => {
     // The loaded round file really is the current-round teaching document.
     assert.match(await js("document.querySelector('.visual-document').textContent"), /第2轮内容/);
     await waitHeading('第2轮');
-    await click('学生回答');
+    await click('作答');
     await wait("document.querySelector('#stgw-view-panel')?.textContent.includes('第二轮原答')");
     assert.doesNotMatch(await js("document.querySelector('#stgw-view-panel').textContent"), /第一轮原答|待作答/);
-    await click('教学引导');
+    await click('阅读');
     await wait("document.querySelector('.stgw-file-label')?.textContent.includes('第2轮_教学引导.md')");
     checks.push('independent round files load the recorded round file itself, not the stale last-browsed file');
     await shot('04-independent-round-file');

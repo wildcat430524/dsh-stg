@@ -1,6 +1,7 @@
 import { tr } from './i18n.js';
 import { validateSafeSvg } from './svg-sanitize.js';
-import { compileDiagramSvg, normalizeDiagramSpec, normalizeDiagramSteps, resolveDiagramLayout } from './diagram-compiler.js';
+import { lessonLayouts } from './lesson-layouts.js';
+import { compileDiagram, compileDiagramSvg, inferDiagramLayout, normalizeDiagramSteps, resolveDiagramLayout } from './diagram-compiler.js';
 import { clipText, pickText, parseLooseJson, findJsonEnd, hasUnsafeSvgContent, repairSvgMarkup, fallbackVisual } from './visual-repair.js';
 import { mermaidToVisualSpec } from './mermaid-lite.js';
 
@@ -48,7 +49,7 @@ function resolveType(value) {
   if (typeof value.svg === 'string') return 'draw';
   if (value.yours || value.corrected) return 'retell';
   if (firstArray(value, ['columns', 'headers']) && firstArray(value, ['rows', 'aspects'])) return 'compare';
-  if (resolveDiagramLayout(value.layout) || normalizeDiagramSpec(value)) return 'diagram';
+  if (resolveDiagramLayout(value.layout) || inferDiagramLayout(value)) return 'diagram';
   return null;
 }
 
@@ -74,12 +75,11 @@ function withSingleStep(head, takeaway, steps) {
 
 function validateDiagram(value, fields) {
   const layoutWord = value.layout ?? (resolveDiagramLayout(value.type) ? value.type : undefined);
-  const spec = normalizeDiagramSpec({ ...value, layout: layoutWord });
-  if (!spec) return null;
+  const result = compileDiagram(layoutWord && !value.layout ? { ...value, layout: layoutWord } : value);
+  if (!result) return null;
+  const { spec, svg: compiled } = result;
   const steps = Array.isArray(spec.steps) ? spec.steps : null;
   const multi = steps && steps.length >= 2 ? steps : null;
-  const compiled = compileDiagramSvg(spec);
-  if (!compiled) return null;
   const checked = validateSafeSvg(compiled, multi ? { maxSteps: multi.length } : {});
   if (!checked.ok) return null;
   const { alt } = fields;
@@ -314,13 +314,36 @@ function validatePanel(panel, fallbackTitle) {
   return { title: clipText(pickText(panel, ['title', 'label', 'name']), 100) || fallbackTitle, ...(alt ? { alt } : {}), svg: checked.svg };
 }
 
+// In a pair of parallel chains, distinguish the one changed assertion.
+// Do not infer errors from free-form paraphrases or from unrelated graphs.
+function contrastChains(left, right) {
+  const a = left?.nodes, b = right?.nodes;
+  if (![left, right].every(p => Array.isArray(p?.nodes) && (!p.layout || p.layout === 'flow')
+    && !p.svg && !p.edges && !p.diagram && !p.links)) return [left, right];
+  if (a.length !== b.length || a.length < 2 || a.length > 12) return [left, right];
+  const label = n => typeof n === 'string' ? n : n?.label;
+  const changed = a.map((n, i) => label(n) !== label(b[i]) ? i : -1).filter(i => i >= 0);
+  if (changed.length !== 1) return [left, right];
+  return [left, right].map((panel, side) => ({
+    ...panel,
+    nodes: panel.nodes.map((n, i) => {
+      if (i !== changed[0] || !label(n) || n.tone || n.color) return n;
+      const node = typeof n === 'string' ? { label: n } : n;
+      return { ...node, tone: side ? 'ok' : 'warn', emphasis: true };
+    }),
+  }));
+}
+
 function validateRetell(value, fields) {
   const pick = keys => keys.map(key => value[key]).find(panel => panel !== undefined && panel !== null);
-  const yours = validatePanel(pick(['yours', 'your', 'mine', 'learner', 'student', 'user', 'before', 'original']), tr('你讲的模型', "Your model"));
-  if (!yours) return null;
-  const correctedRaw = pick(['corrected', 'correct', 'fixed', 'after', 'expert', 'answer', 'reference', 'model']);
-  const corrected = correctedRaw ? validatePanel(correctedRaw, tr('修正后的模型', "Corrected model")) : null;
   const verdictKey = String(value.verdict ?? value.result ?? '').trim().toLowerCase().replace(/[\s_]+/g, '-');
+  const original = pick(['yours', 'your', 'mine', 'learner', 'student', 'user', 'before', 'original']);
+  const revision = pick(['corrected', 'correct', 'fixed', 'after', 'expert', 'answer', 'reference', 'model']);
+  const [yoursRaw, correctedRaw] = VERDICTS[verdictKey] === 'exact'
+    ? [original, revision] : contrastChains(original, revision);
+  const yours = validatePanel(yoursRaw, tr('你讲的模型', "Your model"));
+  if (!yours) return null;
+  const corrected = correctedRaw ? validatePanel(correctedRaw, tr('修正后的模型', "Corrected model")) : null;
   const verdict = VERDICTS[verdictKey] || (corrected ? 'right-with-gap' : 'exact');
   const highlightsRaw = firstArray(value, ['highlights', 'points', 'notes', 'feedback']) || [];
   const highlights = highlightsRaw
@@ -367,16 +390,21 @@ const openPattern = () => new RegExp(OPEN_SOURCE, 'gi');
 // The start of a marker still being typed at the very end of a streaming answer.
 const PARTIAL_OPEN_TAIL = /<!--[ \t]*(?:s(?:t(?:g(?:[-_ ]?(?:v(?:i(?:s(?:u(?:a(?:l)?)?)?)?)?)?)?)?)?)?$/i;
 
+// Completed blocks are immutable. Reuse their identity across streaming
+// updates and keep JSON examples, diagram markers and Mermaid in separate keys.
 const resolveCache = new Map();
-/** Visual (or readable fallback) for one marker body; memoized because streaming re-reads it often. */
-function resolveBody(body) {
+function resolveBody(body, format = 'marker') {
   if (typeof body !== 'string' || !body.trim() || body.length > MAX_BODY) return null;
-  if (resolveCache.has(body)) return resolveCache.get(body);
-  const value = parseLooseJson(body);
+  const key = format + ':' + body;
+  if (resolveCache.has(key)) return resolveCache.get(key);
   let data = null;
-  try { data = (value && validateTeachingVisual(value)) || fallbackVisual(value ?? body); } catch { data = null; }
+  try {
+    const value = format === 'mermaid' ? mermaidToVisualSpec(body) : parseLooseJson(body);
+    if (value && (format !== 'json' || looksLikeVisualJson(value))) data = validateTeachingVisual(value);
+    if (!data && format === 'marker') data = fallbackVisual(value ?? body);
+  } catch { data = null; }
   if (resolveCache.size >= 64) resolveCache.delete(resolveCache.keys().next().value);
-  resolveCache.set(body, data);
+  resolveCache.set(key, data);
   return data;
 }
 
@@ -390,6 +418,9 @@ function readMarker(text, from, { final = false } = {}) {
   let p = from;
   while (p < text.length && /[\s:：]/.test(text[p])) p++;
   if (text.startsWith('-->', p)) return { end: p + 3, body: '', closed: true };
+  // During streaming, no closing comment means there is nothing to
+  // parse yet. Avoid re-scanning a growing JSON value on every token.
+  if (!final && text.indexOf('-->', p) < 0) return { end: text.length, body: null, closed: false };
   const jsonEnd = text[p] === '{' || text[p] === '[' ? findJsonEnd(text, p, MAX_BODY + 2000) : -1;
   if (jsonEnd > 0) {
     let q = jsonEnd;
@@ -485,8 +516,9 @@ function soleMarkerBody(code) {
 function looksLikeVisualJson(value) {
   if (!isObject(value) || !pickText(value, ['title'])) return false;
   const type = String(value.type ?? '').trim().toLowerCase();
+  if (lessonLayouts.some(key => Array.isArray(value[key]))) return true;
   const known = VISUAL_TYPES.includes(type) || TYPE_ALIASES[type] || resolveDiagramLayout(type) || resolveDiagramLayout(value.layout);
-  return Boolean(known) && ['nodes', 'edges', 'actors', 'participants', 'messages', 'layers', 'groups', 'items', 'columns', 'rows', 'svg', 'yours', 'steps'].some(key => value[key] !== undefined);
+  return Boolean(known) && ['nodes', 'edges', 'actors', 'participants', 'messages', 'layers', 'groups', 'items', 'columns', 'rows', 'svg', 'yours', 'steps', 'data'].some(key => value[key] !== undefined);
 }
 
 /**
@@ -499,19 +531,13 @@ export function resolveFenceVisual(lang, code, { tutor = false } = {}) {
   const key = normalizeFenceLang(lang);
   const body = String(code ?? '').trim();
   if (!body || body.length > MAX_BODY || !isVisualFenceLanguage(key, { tutor })) return null;
-  if (key === 'mermaid') {
-    const spec = mermaidToVisualSpec(body);
-    return spec ? validateTeachingVisual(spec) : null;
-  }
+  if (key === 'mermaid') return resolveBody(body, 'mermaid');
   if (VISUAL_FENCE_LANGS.has(key)) return resolveBody(soleMarkerBody(body) ?? body);
   if (WRAPPER_FENCE_LANGS.has(key)) {
     const inner = soleMarkerBody(body);
     return inner === null ? null : resolveBody(inner);
   }
-  if (JSON_FENCE_LANGS.has(key)) {
-    const value = parseLooseJson(body);
-    return looksLikeVisualJson(value) ? validateTeachingVisual(value) : null;
-  }
+  if (JSON_FENCE_LANGS.has(key)) return resolveBody(body, 'json');
   return null;
 }
 
@@ -522,7 +548,7 @@ export function fenceLooksLikeVisual(lang, code, { tutor = false } = {}) {
   if (!isVisualFenceLanguage(key, { tutor })) return false;
   if (VISUAL_FENCE_LANGS.has(key) || key === 'mermaid') return true;
   if (WRAPPER_FENCE_LANGS.has(key)) return new RegExp(`^\\s*${OPEN_SOURCE}`, 'i').test(body);
-  if (JSON_FENCE_LANGS.has(key)) return /"title"\s*:/.test(body) && /"(?:layout|nodes|actors|participants|messages|layers|groups|columns|yours)"\s*:/.test(body);
+  if (JSON_FENCE_LANGS.has(key)) return /"title"\s*:/.test(body) && /"(?:layout|nodes|actors|participants|messages|layers|groups|columns|yours|plot|timeline|trace|numberline|fractions|venn)"\s*:/.test(body);
   return false;
 }
 
@@ -620,10 +646,8 @@ export function maskTeachingVisualText(text, { final = false } = {}) {
   return output + rest;
 }
 
-// Kept as short as the old wording (the persona has a hard size cap): it names
-// the mistakes fast models make most, while the parser forgives the rest.
-export const TEACHING_VISUAL_PROTOCOL = `可附交互图解（每条回复≤2张；HTML注释独占几行，禁代码块和mermaid，正文不重复）：
-<!--stg-visual
-{"version":1,"type":"diagram","layout":"flow","title":"图名","summary":"一句话规律","nodes":[{"id":"a","label":"甲","sub":"补充"},{"id":"b","label":"乙","tone":"accent"}],"edges":[{"from":"a","to":"b","label":"关系"}],"takeaway":"推论"}
--->
-首选diagram（3–8节点，label≤10字，细节放sub，from/to填id）：flow、slots(items/cuts/ranges/pointers)、sequence(actors/messages+note)、layers(stack|nested,layers+parts)、concept(groups或nodes+edges)，加steps边讲边画；对比compare(columns/rows)；复述retell(yours/corrected)；仅自由几何手写draw SVG（var色，无脚本外链）。`;
+// Compact capability flag also tells the bundled course protocol which
+// layouts this host supports. Use one example instead of a full schema.
+export const TEACHING_VISUAL_PROTOCOL = `STG compact 可用。结构难讲时选一张，独立注释内写严格JSON，不套代码框、不重复正文：
+<!--stg-visual {"title":"累加","trace":[["i","sum"],[0,0],[1,1],[2,3]]} -->
+按需换字段：trace 表头+状态行自动分步；nodes 顺连，分支加 edges:[[0,1,"条件"]]；messages:[[发,收,动作,原因]]；layers 分层；slots 加 slice:[1,4]；timeline:[[时间,事件]]；plot:[[x,y]]；numberline:[0,2,"[)"]；fractions:[[1,2]]；venn:[[集合名,元素数组],…]。可加 steps 讲变化。对比 compare，复述 retell；仅特殊几何用安全 SVG。`;

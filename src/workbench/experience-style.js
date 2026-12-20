@@ -57,7 +57,7 @@ html[data-ds-dark-theme] :is(.stgw-root,.stgj-root,.stgt-frame),
 .stgw-page-tabs{position:relative;align-items:stretch;gap:16px!important;scrollbar-width:none!important}
 .stgw-page-tabs::-webkit-scrollbar{display:none}
 .stgw-root .stgw-page-tabs>button{min-height:40px;padding:8px 4px;border:0;border-radius:0;background:transparent;font-size:12px}
-.stgw-root .stgw-page-tabs button[aria-pressed=true]{border:0;background:transparent;color:var(--stgw-ink);font-weight:550}
+.stgw-root .stgw-page-tabs button[aria-selected=true]{border:0;background:transparent;color:var(--stgw-ink);font-weight:550}
 .stgw-root .stgw-course-picker{height:30px;max-width:200px;border-radius:8px;font-size:11px;background:var(--stgw-paper)}
 .stgw-sliding-indicator{position:absolute;pointer-events:none;z-index:0;visibility:hidden;transition:left var(--stgw-motion-normal) var(--stgw-ease),width var(--stgw-motion-normal) var(--stgw-ease)}
 .stgw-sliding-indicator[data-ready=true]{visibility:visible}.stgw-indicator-line{height:2px;bottom:0;border-radius:2px;background:var(--stgw-accent)}
@@ -201,5 +201,5 @@ html[data-ds-dark-theme] :is(.stgw-root,.stgj-root,.stgt-frame),
 }
 @media(max-width:700px){.stgw-root .stgw-document-access{gap:8px;padding:0 16px;flex-wrap:wrap}.stgw-page-tabs{flex-basis:100%;gap:12px!important}.stgw-root .stgw-course-picker{margin:0 0 8px auto;max-width:100%;height:28px}.stgw-root .stgw-main-tools{padding:7px 16px;min-height:46px;gap:8px}.stgw-root .stgw-tabs button{min-width:40px;padding:5px 10px}.stgw-root .stgw-save-state{display:none}.stgw-root .stgw-content,.stgw-root .stgw-progress-page{max-width:none;margin:0;padding:22px 20px 48px;border:0;border-radius:0;box-shadow:none}.stgw-root .stgw-reading-skeleton{padding:20px 22px 48px;margin:0;border:0;border-radius:0}.stgw-root .stgw-lesson-heading .stgw-lesson-title{font-size:15px}.stgw-root .stgw-markdown h1{font-size:25px}.stgw-root .stgw-markdown h2{font-size:22px}.stgw-root .stgw-markdown h3{font-size:18.5px}.stgw-root .stgw-library-inner{padding:28px 22px}.stgw-root .stgw-library-card{padding:20px}.stgj-root .stgj-header{padding:0 16px}}
 @media(prefers-reduced-motion:reduce){:is(.stgw-root,.stgj-root,.stgw-onboarding) *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-@media(forced-colors:active){.stgw-sliding-indicator{background:Highlight}.stgw-root .stgw-page-tabs button[aria-pressed=true]{outline:1px solid Highlight;outline-offset:-3px}.stgw-spinner{border-top-color:Highlight}}
+@media(forced-colors:active){.stgw-sliding-indicator{background:Highlight}.stgw-root .stgw-page-tabs button[aria-selected=true]{outline:1px solid Highlight;outline-offset:-3px}.stgw-spinner{border-top-color:Highlight}}
 `;

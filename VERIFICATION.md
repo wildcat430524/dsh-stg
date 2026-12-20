@@ -1,3 +1,18 @@
+# 0.5.28 工作台与宿主兼容性
+
+2026-12-20，使用临时学习空间和独立的 DSH 配置验证。导师消息保留在草稿中，未发送真实模型请求。测试用例覆盖中英文课程、未保存编辑、历史轮次、导入与恢复。
+
+| 范围 | 验收内容 |
+| --- | --- |
+| 构建与单元测试 | Node.js 24 下类型检查和构建通过，294 项单元测试通过。内置 Steps2Great-skill 1.3.2。 |
+| 浏览器和轮次 | 48 项浏览器检查，9 项当前轮次与草稿恢复检查。 |
+| 布局与图解 | 320 至 1420 像素的 6 种宽度，共 66 个页面状态。另测思维模型、本地图片及两种渲染方式下的 23 个图解。 |
+| DSH 0.3.0 | rc.1、rc.2、rc.3、rc.4 分别使用对应版本的官方宿主与网页包。每版 45 项，另在 rc.4 检查 27 项会话与草稿行为。 |
+
+0.2.1 和 0.2.2 的兼容声明沿用此前记录。本轮宿主检查集中在 0.3.0 的四个候选版本。可以通过 `STG_NATIVE_RUNTIME_ANCHOR` 指向待测版本的依赖目录中的 `package.json`，通过 `STG_NATIVE_PACKAGE_DIR` 指定已解包的插件，设置 `STG_ELECTRON_PATH` 后运行 `npm run test:native`。
+
+The 0.3.0 matrix used four isolated official hosts with temporary courses. Checks cover starting a lesson, switching rounds, saving answers and returning from DSH chat with an unsent draft. Model replies and real learner data are outside this test.
+
 # 0.5.26 中英文工作台候选版验收
 
 2026-12-15，以公开版 0.5.25 为基础的双语候选包通过 281 项单元测试、41 项隔离浏览器检查、43 项 DSH 0.3.0-rc.2 隔离宿主检查及 6 项英文宿主专项检查。切换语言时，原编辑器、待保存正文和作答草稿均保留。英文启动、导师输入框、课程阅读、英文作答落盘和会话管理使用独立测试资料验证。未发送真实模型请求，未操作真实学习数据。

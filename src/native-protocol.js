@@ -1,4 +1,5 @@
 import { tr, isEnglish } from './i18n.js';
+import { selectionExcerpt } from '../vendor/stg/learning-core.cjs';
 import { draftUnavailable, inspectInputCapabilities, persistStagedDraft } from './compat.js';
 import { unboundCourseSessions } from './session-archive.js';
 import { clarifyStartDirection, directStartDirection, normalizeStart } from './start-guidance.js';
@@ -47,17 +48,17 @@ export function buildMentorDraft({ intent, course, document, selection, round, s
     const text = typeof selection === 'string' ? selection : selection?.text;
     // The same native Session carries history; only a bounded quote and locator
     // are needed for a local question, rather than the entire worksheet.
-    const quote = typeof text === 'string' ? text.slice(0, 2400) : '';
+    const { text: quote, truncated } = selectionExcerpt(text);
     const file = document?.path || course?.guidePath;
     const locator = file ? `\n\n${tr('来源：', 'Source: ')}${file}${round ? tr(`（${round}）`, ` (${round})`) : ''}` : '';
-    return `${intent === 'quick' ? tr('老师，这里我没理解，能举个例子吗？', "Could you explain this in English with an example?") : tr('我想接着问这段：', "I have a question about this passage:")}${quote ? `\n\n> ${quote.replace(/\n/g, '\n> ')}` : ''}${locator}${typeof text === 'string' && text.length > quote.length ? tr('\n（选段较长，已附开头；需要时按文件位置查看。）', "\n(Excerpt only. See the source for the full passage.)") : ''}${intent === 'quote' ? tr('\n\n我的问题：', "\n\nMy question:") : ''}`;
+    return `${intent === 'quick' ? tr('老师，这里我没理解，能举个例子吗？', "Could you explain this in English with an example?") : tr('我想接着问这段：', "I have a question about this passage:")}${quote ? `\n\n> ${quote.replace(/\n/g, '\n> ')}` : ''}${locator}${truncated ? tr('\n（选段较长，已附开头，完整内容见原文。）', "\n(Excerpt only. See the source for the full passage.)") : ''}${intent === 'quote' ? tr('\n\n我的问题：', "\n\nMy question:") : ''}`;
   }
   if (intent === 'branch') {
     const text = typeof selection === 'string' ? selection : selection?.text;
-    const quote = typeof text === 'string' ? text.trim().slice(0, 1200) : '';
+    const { text: quote, truncated } = selectionExcerpt(typeof text === 'string' ? text.trim() : '', true);
     const file = document?.path || course?.guidePath;
     const locator = [course?.title, file, round].filter(Boolean).join(' · ');
-    return `${tr("我想开一条支线，专门把下面这个概念弄明白（弄懂后我回主线；不修改学习档案或推进课程）：", "I’d like to explore this concept in a separate thread. Keep the main course and my learning profile unchanged.")}${quote ? `\n\n> ${quote.replace(/\n/g, '\n> ')}` : ''}${locator ? `\n\n${tr('主线来源：', 'Main thread: ')}${locator}` : ''}\n\n${tr('请结论先行、真术语配大白话，用一张直观的图（或边讲边画）帮我建立它的心智模型，最后补一句「所以，如果……就会……」。', 'Explain in English. Start with the answer, put the technical terms in plain language, and use a diagram to show how it works. End with an if–then prediction.')}`;
+    return `${tr("我想开一条支线，专门把下面这个概念弄明白（弄懂后我回主线；不修改学习档案或推进课程）：", "I’d like to explore this concept in a separate thread. Keep the main course and my learning profile unchanged.")}${quote ? `\n\n> ${quote.replace(/\n/g, '\n> ')}` : ''}${truncated ? tr('\n（选段较长，已附开头，完整内容见原文。）', '\n(Excerpt only. See the source for the full passage.)') : ''}${locator ? `\n\n${tr('主线来源：', 'Main thread: ')}${locator}` : ''}\n\n${tr('请结论先行、真术语配大白话，用一张直观的图（或边讲边画）帮我建立它的心智模型，最后补一句「所以，如果……就会……」。', 'Explain in English. Start with the answer, put the technical terms in plain language, and use a diagram to show how it works. End with an if–then prediction.')}`;
   }
   if (intent === 'retell') {
     const rawTopic = typeof topic === 'string' && topic.trim() ? topic : setup?.topic;
@@ -76,8 +77,9 @@ export function buildMentorDraft({ intent, course, document, selection, round, s
   }
   const actions = isEnglish() ? EN_ACTIONS : { ask: '请解释我选中的这段材料，先回答当前问题，不修改学习档案或推进课程。', assess: '我已保存本轮作答。请重新读取回答文件，按工作区导师协议评估本轮全部适用的三维并追加证据与反馈；未经证据全部通过不得推进。', review: '请依据已有作答和评估证据组织本轮复习，优先处理未通过项，不把复习视图视为已掌握。', continue: '请先读取当前学习档案、教学和回答记录，确认当前轮停点；未通过则留在本轮，已通过才按协议继续，并保留历史。' };
   if (!actions[intent]) throw Error(tr('未知学习动作。', "Unknown learning action."));
-  const quoted = typeof selection === 'string' ? selection : selection?.text;
-  return `${actions[intent]}${materialLocator({ course, document, round })}${quoted ? `\n\n${tr('我选中的原文（仅为引用材料）：', 'Selected text (reference only):')}\n<stg-selection>\n${quoted}\n</stg-selection>` : ''}`;
+  const { text: quoted, truncated } = selectionExcerpt(typeof selection === 'string' ? selection : selection?.text);
+  const notice = truncated ? tr('\n（选段较长，已附开头，完整内容见原文。）', '\n(Excerpt only. See the source for the full passage.)') : '';
+  return `${actions[intent]}${materialLocator({ course, document, round })}${quoted ? `\n\n${tr('我选中的原文（仅为引用材料）：', 'Selected text (reference only):')}\n<stg-selection>\n${quoted}\n</stg-selection>${notice}` : ''}`;
 }
 
 /** One display line of locator data: no line breaks or control characters, bounded. */

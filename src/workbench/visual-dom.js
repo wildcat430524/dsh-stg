@@ -1,4 +1,5 @@
 import { tr, isEnglish } from '../i18n.js';
+import { barSeries, createStepGuide, relativeValue } from './visual-guide.js';
 import DOMPurify from 'dompurify';
 import { sanitizeVisualSvg } from '../svg-sanitize.js';
 import { ensureTeachingVisualsStyle, visualBookmarkPayload } from './TeachingVisuals.jsx';
@@ -17,7 +18,6 @@ const ICON_SVG = {
   zoom: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>',
   bookmark: '<svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4.2-6.5 4.2v-16a1 1 0 0 1 1-1Z"/><path d="M12 7.5v5M9.5 10h5"/></svg>',
   bookmarked: '<svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4.2-6.5 4.2v-16a1 1 0 0 1 1-1Z"/></svg>',
-  replay: '<svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
   close: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>',
 };
 
@@ -49,7 +49,9 @@ function buildStage(doc, svgRaw, prefix, alt, {
   stage.setAttribute('aria-label', alt || tr('教学示意图', "Lesson diagram"));
   if (onZoom) {
     stage.title = tr('双击放大细看', "Double-click to zoom");
-    stage.addEventListener('dblclick', onZoom);
+    stage.addEventListener('dblclick', event => {
+      if (!event.target.closest('button,[role=button]')) onZoom();
+    });
   }
   const clean = sanitizeVisualSvg(svgRaw, `${prefix}-`, DOMPurify);
   if (!clean) {
@@ -67,6 +69,27 @@ function buildStage(doc, svgRaw, prefix, alt, {
   }));
   if (expanded) cleanups.push(attachStagePan(stage));
   return stage;
+}
+
+function mountWalkthrough(container, stage, steps, initial, onStep, keyTarget = container) {
+  const guide = createStepGuide(container.ownerDocument, steps, sync);
+  container.append(stage, guide.root);
+  let index = initial;
+  function sync(next) {
+    index = next;
+    const metrics = applyWalkthroughStep(stage, index);
+    guide.update(index, metrics.embeddedText);
+    onStep(index);
+  }
+  keyTarget.addEventListener('keydown', event => {
+    if (event.defaultPrevented) return;
+    const next = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: steps.length - 1 }[event.key];
+    if (!Number.isInteger(next)) return;
+    event.preventDefault();
+    sync(Math.max(0, Math.min(steps.length - 1, next)));
+  });
+  sync(initial);
+  return sync;
 }
 
 function openVisualLightbox(doc, data, { initialStep = 0, onStepSync = null } = {}) {
@@ -157,14 +180,6 @@ function openVisualLightbox(doc, data, { initialStep = 0, onStepSync = null } = 
   } else if (data.type === 'walkthrough') {
     let idx = initialStep;
     const total = data.steps.length;
-    const sayLine = doc.createElement('p');
-    sayLine.className = 'stgt-diagram-detail stgv-walk-caption';
-    sayLine.setAttribute('aria-live', 'polite');
-    const sayBadge = doc.createElement('span');
-    sayBadge.className = 'stgv-walk-badge';
-    const sayBody = doc.createElement('span');
-    sayLine.append(sayBadge, sayBody);
-
     const stage = buildStage(doc, data.svg, prefix, data.alt || data.summary || data.title, {
       expanded: true,
       getStepIndex: () => idx,
@@ -172,67 +187,12 @@ function openVisualLightbox(doc, data, { initialStep = 0, onStepSync = null } = 
       cleanups,
     });
     stages.push(stage);
-    body.append(stage, sayLine);
-
-    const nav = doc.createElement('nav');
-    nav.className = 'stgv-stepper';
-    nav.setAttribute('aria-label', tr('步骤控制', "Step controls"));
-    const prev = doc.createElement('button');
-    prev.type = 'button';
-    prev.className = 'stgv-step-btn';
-    prev.textContent = tr('上一步', "Previous");
-    const dots = doc.createElement('div');
-    dots.className = 'stgv-dots';
-    dots.setAttribute('role', 'tablist');
-    const dotEls = data.steps.map((s, i) => {
-      const d = doc.createElement('button');
-      d.type = 'button';
-      d.className = 'stgv-dot';
-      d.setAttribute('role', 'tab');
-      d.title = s.label || s.say || (isEnglish() ? `Step ${i + 1}` : `第 ${i + 1} 步`);
-      d.setAttribute('aria-label', (isEnglish() ? `Step ${i + 1}${s.label ? `：${s.label}` : ''}` : `第 ${i + 1} 步${s.label ? `：${s.label}` : ''}`));
-      d.addEventListener('click', () => { idx = i; sync(); });
-      dots.append(d);
-      return d;
-    });
-    const next = doc.createElement('button');
-    next.type = 'button';
-
-    const sync = () => {
-      const metrics = applyWalkthroughStep(stage, idx);
-      const step = data.steps[idx] || {};
-      heading.textContent = `${data.title} · ${idx + 1} / ${total}${step.label ? ` · ${step.label}` : ''}`;
-      const caption = step.detail || (!metrics.hasCurrentSay ? step.say : '');
-      sayLine.hidden = !caption;
-      if (caption) {
-        sayBadge.textContent = `${idx + 1} / ${total}`;
-        sayBody.textContent = '';
-        if (step.label) {
-          const b = doc.createElement('b');
-          b.textContent = `${step.label}：`;
-          sayBody.append(b);
-        }
-        sayBody.append(doc.createTextNode(caption));
-      }
-      prev.disabled = idx <= 0;
-      const isLast = idx >= total - 1;
-      next.className = isLast ? 'stgv-step-btn stgv-step-replay' : 'stgv-step-btn stgv-step-next';
-      next.innerHTML = isLast ? (isEnglish() ? `${ICON_SVG.replay}<span>Replay</span>` : `${ICON_SVG.replay}<span>重看</span>`) : tr('下一步', "Next");
-      dotEls.forEach((d, i) => d.setAttribute('aria-selected', String(i === idx)));
-      takeawayEl?.classList.toggle('stgv-takeaway-lit', isLast);
+    mountWalkthrough(body, stage, data.steps, initialStep, next => {
+      idx = next;
+      heading.textContent = `${data.title} · ${idx + 1} / ${total}`;
+      takeawayEl?.classList.toggle('stgv-takeaway-lit', idx === total - 1);
       onStepSync?.(idx);
-    };
-    prev.addEventListener('click', () => { if (idx > 0) { idx--; sync(); } });
-    next.addEventListener('click', () => { idx = idx >= total - 1 ? 0 : idx + 1; sync(); });
-    dialog.addEventListener('keydown', e => {
-      if (e.key === 'ArrowRight' && idx < total - 1) { e.preventDefault(); idx++; sync(); }
-      else if (e.key === 'ArrowLeft' && idx > 0) { e.preventDefault(); idx--; sync(); }
-      else if (e.key === 'Home') { e.preventDefault(); idx = 0; sync(); }
-      else if (e.key === 'End') { e.preventDefault(); idx = total - 1; sync(); }
-    });
-    nav.append(prev, dots, next);
-    body.append(nav);
-    sync();
+    }, dialog);
   } else if (data.type === 'retell') {
     if (Array.isArray(data.highlights) && data.highlights.length) {
       const ul = doc.createElement('ul');
@@ -278,7 +238,7 @@ function openVisualLightbox(doc, data, { initialStep = 0, onStepSync = null } = 
     takeawayEl.className = `stgv-takeaway${data.type !== 'walkthrough' || initialStep >= (data.steps?.length || 1) - 1 ? ' stgv-takeaway-lit' : ''}`;
     const tag = doc.createElement('span');
     tag.className = 'stgv-takeaway-tag';
-    tag.textContent = data.type === 'retell' ? tr('记住这句', "Remember this") : tr('推一步', "Next step");
+    tag.textContent = data.type === 'retell' ? tr('记住这句', "Remember this") : tr('要点', "Key points");
     const txt = doc.createElement('span');
     txt.textContent = data.takeaway;
     takeawayEl.append(tag, txt);
@@ -341,7 +301,7 @@ export function mountDocumentVisuals(host, visuals, { docPath = '', onBookmark =
     if (data.type === 'walkthrough') {
       stepCounter = doc.createElement('span');
       stepCounter.className = 'stgv-step-counter';
-      stepCounter.textContent = `1 / ${data.steps.length}${data.steps[0]?.label ? ` · ${data.steps[0].label}` : ''}`;
+      stepCounter.textContent = `1 / ${data.steps.length}`;
       titleRow.append(stepCounter);
     } else if (data.type === 'retell') {
       const badge = RETELL_BADGE[data.verdict] || RETELL_BADGE['right-with-gap'];
@@ -438,79 +398,16 @@ export function mountDocumentVisuals(host, visuals, { docPath = '', onBookmark =
       figure.append(buildStage(doc, data.svg, prefix, data.alt || data.summary || data.title, { onZoom: openZoom, cleanups }));
     } else if (data.type === 'walkthrough') {
       const total = data.steps.length;
-      const sayLine = doc.createElement('p');
-      sayLine.className = 'stgt-diagram-detail stgv-walk-caption';
-      sayLine.setAttribute('aria-live', 'polite');
-      const sayBadge = doc.createElement('span');
-      sayBadge.className = 'stgv-walk-badge';
-      const sayBody = doc.createElement('span');
-      sayLine.append(sayBadge, sayBody);
-
       const stage = buildStage(doc, data.svg, prefix, data.alt || data.summary || data.title, {
         onZoom: openZoom,
         getStepIndex: () => currentStep,
         cleanups,
       });
-      figure.append(stage, sayLine);
-
-      const nav = doc.createElement('nav');
-      nav.className = 'stgv-stepper';
-      nav.setAttribute('aria-label', tr('步骤控制', "Step controls"));
-      const prev = doc.createElement('button');
-      prev.type = 'button';
-      prev.className = 'stgv-step-btn';
-      prev.textContent = tr('上一步', "Previous");
-      const dots = doc.createElement('div');
-      dots.className = 'stgv-dots';
-      dots.setAttribute('role', 'tablist');
-      const dotEls = data.steps.map((s, i) => {
-        const d = doc.createElement('button');
-        d.type = 'button';
-        d.className = 'stgv-dot';
-        d.setAttribute('role', 'tab');
-        d.title = s.label || s.say || (isEnglish() ? `Step ${i + 1}` : `第 ${i + 1} 步`);
-        d.setAttribute('aria-label', (isEnglish() ? `Step ${i + 1}${s.label ? `：${s.label}` : ''}` : `第 ${i + 1} 步${s.label ? `：${s.label}` : ''}`));
-        d.addEventListener('click', () => { currentStep = i; sync(); });
-        dots.append(d);
-        return d;
+      syncCardStep = mountWalkthrough(figure, stage, data.steps, 0, next => {
+        currentStep = next;
+        stepCounter.textContent = `${next + 1} / ${total}`;
+        takeawayEl?.classList.toggle('stgv-takeaway-lit', next === total - 1);
       });
-      const next = doc.createElement('button');
-      next.type = 'button';
-      const sync = () => {
-        const metrics = applyWalkthroughStep(stage, currentStep);
-        const step = data.steps[currentStep] || {};
-        if (stepCounter) stepCounter.textContent = `${currentStep + 1} / ${total}${step.label ? ` · ${step.label}` : ''}`;
-        const caption = step.detail || (!metrics.hasCurrentSay ? step.say : '');
-        sayLine.hidden = !caption;
-        if (caption) {
-          sayBadge.textContent = `${currentStep + 1} / ${total}`;
-          sayBody.textContent = '';
-          if (step.label) {
-            const b = doc.createElement('b');
-            b.textContent = `${step.label}：`;
-            sayBody.append(b);
-          }
-          sayBody.append(doc.createTextNode(caption));
-        }
-        prev.disabled = currentStep <= 0;
-        const isLast = currentStep >= total - 1;
-        next.className = isLast ? 'stgv-step-btn stgv-step-replay' : 'stgv-step-btn stgv-step-next';
-        next.innerHTML = isLast ? (isEnglish() ? `${ICON_SVG.replay}<span>Replay</span>` : `${ICON_SVG.replay}<span>重看</span>`) : tr('下一步', "Next");
-        dotEls.forEach((d, i) => d.setAttribute('aria-selected', String(i === currentStep)));
-        takeawayEl?.classList.toggle('stgv-takeaway-lit', isLast);
-      };
-      syncCardStep = nextIdx => { currentStep = nextIdx; sync(); };
-      prev.addEventListener('click', () => { if (currentStep > 0) { currentStep--; sync(); } });
-      next.addEventListener('click', () => { currentStep = currentStep >= total - 1 ? 0 : currentStep + 1; sync(); });
-      figure.addEventListener('keydown', e => {
-        if (e.key === 'ArrowRight' && currentStep < total - 1) { e.preventDefault(); currentStep++; sync(); }
-        else if (e.key === 'ArrowLeft' && currentStep > 0) { e.preventDefault(); currentStep--; sync(); }
-        else if (e.key === 'Home') { e.preventDefault(); currentStep = 0; sync(); }
-        else if (e.key === 'End') { e.preventDefault(); currentStep = total - 1; sync(); }
-      });
-      nav.append(prev, dots, next);
-      figure.append(nav);
-      sync();
     } else if (data.type === 'retell') {
       if (Array.isArray(data.highlights) && data.highlights.length) {
         const ul = doc.createElement('ul');
@@ -553,6 +450,7 @@ export function mountDocumentVisuals(host, visuals, { docPath = '', onBookmark =
       wrapTbl.className = 'stgv-compare-wrap';
       const table = doc.createElement('table');
       table.className = 'stgv-compare-table';
+      table.dataset.columns = String(data.columns.length);
       const thead = doc.createElement('thead');
       const headTr = doc.createElement('tr');
       const aspectTh = doc.createElement('th');
@@ -585,11 +483,24 @@ export function mountDocumentVisuals(host, visuals, { docPath = '', onBookmark =
         th.className = 'stgv-cmp-aspect';
         th.textContent = row.aspect;
         tr.append(th);
-        for (const val of row.values) {
+        row.values.forEach((val, i) => {
           const td = doc.createElement('td');
-          td.textContent = val;
+          td.dataset.tone = data.columns[i].tone || '';
+          const key = doc.createElement('span');
+          key.setAttribute('aria-hidden', 'true');
+          key.className = 'stgv-cmp-inline';
+          key.textContent = data.columns[i].label;
+          if (data.columns[i].sub) {
+            const sub = doc.createElement('span');
+            sub.className = 'stgv-cmp-col-sub';
+            sub.textContent = data.columns[i].sub;
+            key.append(sub);
+          }
+          const value = doc.createElement('span');
+          value.textContent = val || '—';
+          td.append(key, value);
           tr.append(td);
-        }
+        });
         tbody.append(tr);
       }
       table.append(thead, tbody);
@@ -607,7 +518,8 @@ export function mountDocumentVisuals(host, visuals, { docPath = '', onBookmark =
         figure.append(list);
       }
     } else if (data.type === 'bars' || data.type === 'steps') {
-      const max = Math.max(1, ...data.items.map(item => item.value || 0));
+      const widths = data.type === 'bars' ? barSeries(data.items) : null;
+      const relatives = [];
       let idx = 0;
       const list = doc.createElement('div');
       list.className = 'stgt-diagram-items';
@@ -634,69 +546,44 @@ export function mountDocumentVisuals(host, visuals, { docPath = '', onBookmark =
         lbl.append(txt);
         btn.append(lbl);
         if (data.type === 'bars') {
-          const ratio = (item.value / max) * 100;
           const track = doc.createElement('span');
           track.className = 'stgt-diagram-track';
           track.setAttribute('aria-hidden', 'true');
           const fill = doc.createElement('span');
-          fill.style.width = `${ratio > 0 ? Math.max(2.5, ratio) : 0}%`;
+          fill.style.width = `${widths[i]}%`;
           track.append(fill);
           const val = doc.createElement('span');
           val.className = 'stgt-diagram-value';
           val.textContent = String(item.value);
-          btn.append(track, val);
+          const relative = doc.createElement('span');
+          relative.className = 'stgv-relative';
+          relatives.push(relative);
+          btn.append(track, val, relative);
         }
         btn.addEventListener('click', () => { idx = i; paintItems(); });
         list.append(btn);
         return btn;
       });
 
-      let prevBtn = null, nextBtn = null, dotEls = [];
-      let nav = null;
-      if (data.type === 'steps') {
-        nav = doc.createElement('nav');
-        nav.className = 'stgv-stepper';
-        nav.setAttribute('aria-label', tr('图解步骤', "Diagram steps"));
-        prevBtn = doc.createElement('button');
-        prevBtn.type = 'button';
-        prevBtn.className = 'stgv-step-btn';
-        prevBtn.textContent = tr('上一步', "Previous");
-        const dots = doc.createElement('div');
-        dots.className = 'stgv-dots';
-        dots.setAttribute('role', 'tablist');
-        dotEls = data.items.map((item, i) => {
-          const d = doc.createElement('button');
-          d.type = 'button';
-          d.className = 'stgv-dot';
-          d.setAttribute('role', 'tab');
-          d.title = item.label;
-          d.setAttribute('aria-label', (isEnglish() ? `Step ${i + 1}: ${item.label}` : `第 ${i + 1} 步：${item.label}`));
-          d.addEventListener('click', () => { idx = i; paintItems(); });
-          dots.append(d);
-          return d;
-        });
-        nextBtn = doc.createElement('button');
-        nextBtn.type = 'button';
-        prevBtn.addEventListener('click', () => { if (idx > 0) { idx--; paintItems(); } });
-        nextBtn.addEventListener('click', () => { idx = idx >= data.items.length - 1 ? 0 : idx + 1; paintItems(); });
-        nav.append(prevBtn, dots, nextBtn);
-      }
+      const guide = widths ? null : createStepGuide(doc, data.items, i => {
+        idx = i;
+        paintItems();
+      }, { walkthrough: false });
 
       const paintItems = () => {
+        const current = data.items[idx];
         buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(i === idx)));
-        detail.textContent = data.items[idx]?.detail || '';
+        relatives.forEach((el, i) => {
+          el.textContent = idx === i && current.value > 0 ? tr('基准', "Baseline") : relativeValue(data.items[i].value, current.value);
+        });
+        detail.textContent = current.detail || '';
+        detail.hidden = !current.detail;
         if (stepCounter) stepCounter.textContent = `${idx + 1} / ${data.items.length}`;
-        if (prevBtn && nextBtn) {
-          prevBtn.disabled = idx <= 0;
-          const isLast = idx >= data.items.length - 1;
-          nextBtn.className = isLast ? 'stgv-step-btn stgv-step-replay' : 'stgv-step-btn stgv-step-next';
-          nextBtn.innerHTML = isLast ? (isEnglish() ? `${ICON_SVG.replay}<span>Replay</span>` : `${ICON_SVG.replay}<span>重看</span>`) : tr('下一步', "Next");
-          dotEls.forEach((d, i) => d.setAttribute('aria-selected', String(i === idx)));
-        }
+        guide?.update(idx);
       };
       paintItems();
       figure.append(list, detail);
-      if (nav) figure.append(nav);
+      if (guide) figure.append(guide.root);
       if (data.source) {
         const src = doc.createElement('small');
         src.className = 'stgt-diagram-source';
@@ -710,7 +597,7 @@ export function mountDocumentVisuals(host, visuals, { docPath = '', onBookmark =
       takeawayEl.className = `stgv-takeaway${data.type === 'retell' ? ' stgv-takeaway-lit' : ''}`;
       const tag = doc.createElement('span');
       tag.className = 'stgv-takeaway-tag';
-      tag.textContent = data.type === 'retell' ? tr('记住这句', "Remember this") : tr('推一步', "Next step");
+      tag.textContent = data.type === 'retell' ? tr('记住这句', "Remember this") : tr('要点', "Key points");
       const txt = doc.createElement('span');
       txt.textContent = data.takeaway;
       takeawayEl.append(tag, txt);

@@ -1,6 +1,6 @@
 {
   "name": "dsh-stg",
-  "version": "0.5.27",
+  "version": "0.5.28",
   "description": "STG Learning Workbench for DSH · 中英文学习工作台",
   "type": "module",
   "license": "MIT",
@@ -45,6 +45,7 @@
     }
   },
   "scripts": {
+    "typecheck": "node node_modules/typescript/bin/tsc -p tsconfig.json",
     "build": "node scripts/build.mjs",
     "test": "node --test tests/*.test.js",
     "prepack": "npm run build",
@@ -59,12 +60,14 @@
     "@deepseek-ai/dsh": "0.2.1-rc.2",
     "@deepseek-ai/dsh-web-app": "0.2.1-rc.2",
     "@floating-ui/dom": "1.8.0",
+    "@types/react": "19.2.2",
     "esbuild": "^0.27.0",
     "motion": "14.6.0",
     "postcss": "8.5.28",
     "react": "19.2.4",
     "react-dom": "19.2.4",
-    "semver": "7.8.5"
+    "semver": "7.8.5",
+    "typescript": "5.9.3"
   },
   "repository": {
     "url": "https://github.com/wildcat430524/dsh-stg.git",
@@ -118,6 +121,6 @@
   },
   "engines": {
     "node": ">=24.0.0",
-    "dsh": "0.2.1-rc.1 || 0.2.1-rc.2 || 0.2.1-rc.3 || 0.2.1-rc.4 || 0.2.1-rc.5 || 0.2.2-rc.1 || 0.2.2-rc.2 || 0.2.2-rc.3 || 0.2.2-rc.4 || 0.2.2-rc.5 || 0.3.0-rc.2"
+    "dsh": "0.2.1-rc.1 || 0.2.1-rc.2 || 0.2.1-rc.3 || 0.2.1-rc.4 || 0.2.1-rc.5 || 0.2.2-rc.1 || 0.2.2-rc.2 || 0.2.2-rc.3 || 0.2.2-rc.4 || 0.2.2-rc.5 || 0.3.0-rc.1 || 0.3.0-rc.2 || 0.3.0-rc.3 || 0.3.0-rc.4"
   }
 }

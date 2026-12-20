@@ -9,13 +9,14 @@ const manifest = JSON.parse(await readFile(new URL('../package.json', import.met
 
 test('engines.dsh exactly matches the verified host list and admits prereleases', () => {
   assert.equal(manifest.engines.dsh, DSH_ENGINE_RANGE);
+  for (const n of [1, 2, 3, 4]) assert.ok(VERIFIED_DSH_VERSIONS.includes('0.3.0-rc.' + n));
   for (const version of VERIFIED_DSH_VERSIONS) {
     assert.equal(semver.satisfies(version, manifest.engines.dsh, { includePrerelease: true }), true, `${version} must be accepted`);
   }
   // The host evaluates ranges with includePrerelease, so an unlisted
   // prerelease must stay outside the claim instead of being swept in by a
   // caret/`>=` range.
-  for (const version of ['0.2.0-alpha.1', '0.2.0-rc.1', '0.2.0-rc.2', '0.2.1-alpha.5', '0.2.1-rc.6', '0.2.1', '0.2.2-alpha.3', '0.2.2-rc.6', '0.1.7-rc.2', '0.2.3-alpha.4', '0.3.0-alpha.1', '0.3.0-rc.1', '0.3.0-rc.3', '0.3.0']) {
+  for (const version of ['0.2.0-alpha.1', '0.2.0-rc.1', '0.2.0-rc.2', '0.2.1-alpha.5', '0.2.1-rc.6', '0.2.1', '0.2.2-alpha.3', '0.2.2-rc.6', '0.1.7-rc.2', '0.2.3-alpha.4', '0.3.0-alpha.1', '0.3.0-rc.5', '0.3.0', '0.3.1-rc.1']) {
     assert.equal(semver.satisfies(version, manifest.engines.dsh, { includePrerelease: true }), false, `${version} must not be claimed`);
   }
 });

@@ -145,6 +145,27 @@ export const css = `
 @media(max-width:780px){.stgl-page{padding:24px 20px 40px}.stgl-heading{align-items:flex-start}.stgl-workspace-label{max-width:100%;flex:1}.stgl-workspace{width:100%;max-width:none}.stgl-page input.stgl-search{flex-basis:100%;order:3}.stgl-heading-actions{gap:5px}.stgl-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))}}
 @media(max-width:680px){.stgl-resources{grid-template-columns:1fr}.stgl-resource-heading>span{margin-left:0}.stgl-projects summary span{width:100%;padding-left:23px}}
 @media(max-width:480px){.stgl-page{padding:18px 14px 32px}.stgl-heading{flex-direction:column;gap:14px}.stgl-heading h1{font-size:25px}.stgl-heading-actions{align-self:stretch}.stgl-filterbar{flex-wrap:wrap;align-items:flex-start}.stgl-count>span{display:none}.stgl-controls{padding:12px}.stgl-grid{grid-template-columns:1fr}}
+.stgl-page{container:stg-sessions / inline-size}
+.stgl-heading{flex-wrap:wrap;gap:14px;margin-bottom:20px}
+.stgl-heading-actions{max-width:100%}
+.stgl-page button.stgl-reset{color:var(--stg-accent-text);background:transparent;box-shadow:none;padding:0 6px;min-height:28px}
+.stgl-count{min-height:28px}
+.stgl-toolbar input,.stgl-fields label,.stgl-fields input,.stgl-card,.stgl-toolbar>*,.stgl-filterbar>*{min-width:0;max-width:100%}
+.stgl-archived-toggle,.stgl-workspace-meta{flex-wrap:wrap;text-align:start}
+.stgl-inner .stgl-projects{margin-top:24px}
+@container stg-sessions (max-width:720px){
+  .stgl-page input.stgl-search{flex-basis:100%;order:3}
+  .stgl-workspace-label{flex-basis:100%;max-width:100%}
+  .stgl-filterbar{flex-wrap:wrap}.stgl-tabs{gap:2px}
+  .stgl-page .stgl-tabs button{padding:0 8px}
+  .stgl-resources{grid-template-columns:1fr}
+}
+@container stg-sessions (max-width:400px){
+  .stgl-page .stgl-tabs{display:grid;grid-template-columns:1fr 1fr;width:100%}
+  .stgl-page .stgl-controls{padding:12px}
+  .stgl-heading h1{font-size:23px}
+  .stgl-card .stgl-fields{grid-template-columns:minmax(0,1fr)}
+}
 @media(prefers-reduced-motion:reduce){.stgl-page *,.stgl-page *::before,.stgl-page *::after{animation:none!important;transition:none!important}}
 @media(forced-colors:active){.stgl-card,.stgl-resource,.stgl-controls,.stgl-archived-list li{border:1px solid CanvasText}.stgl-tabs button.active{outline:1px solid Highlight}}
 `;

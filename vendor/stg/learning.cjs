@@ -12,17 +12,7 @@ const POSIX = path.posix;
 // 标准布局：<root>/我的学习/00-学习档案.md；也容忍档案直接放在根目录。
 const PROFILE_CANDIDATES = ['我的学习/00-学习档案.md', '00-学习档案.md'];
 
-// ── 🚦 交接状态字段别名（真实档案里同一含义有多种写法） ──────────────────────
-const FIELD_ALIASES = {
-  subject: ['当前学科', '当前科目', '学科'],
-  lesson: ['当前课次', '当前课程', '课次', '课程'],
-  round: ['当前轮次', '轮次', '当前轮'],
-  guide: ['教学文档', '教学引导', '教学引导文档'],
-  answer: ['回答文档', '学生回答', '学生回答文档', '作答文档'],
-  status: ['当前进度', '当前状态', '状态', '进展'],
-};
-// 「其他在学学科」不是当前学科，必须排除。
-const PARALLEL_LABEL = /其他|并行/;
+const { handoffSection, readFields } = require('./learning-core.cjs');
 
 // ── describeFile 的分类表 ───────────────────────────────────────────────────
 const KIND_LABEL = {
@@ -42,7 +32,16 @@ const ROLE_PATTERN = {
 const ROLE_LABEL = { guide: '教学文档', answer: '回答文档' };
 const DOC_EXTENSION = /\.(?:md|markdown|txt)$/i;
 
-const HEADING = /^(#{1,6})[ \t]*(.+?)[ \t]*#*[ \t]*$/;
+// Split teaching rounds share their lesson's cumulative answer document.
+function answerPathFor(relative) {
+  if (ROLE_PATTERN.answer.test(relative)) return relative;
+  if (!ROLE_PATTERN.guide.test(relative)) return null;
+  return relative
+    .replace(/(^|[\\/])(?:第\s*[一二三四五六七八九十\d]+\s*轮|费曼(?:诊断)?轮|摸底轮)_教学引导\.(md|markdown)$/i,(_,sep,ext)=>sep+'01_学生回答.'+ext)
+    .replace(/教学引导\.(md|markdown)$/i,'学生回答.$1');
+}
+
+
 const MARKDOWN_LINK = /!?\[([^\]]*)\]\(\s*(<[^>]*>|[^\s)]*)(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*\)/g;
 
 // ── 小工具 ──────────────────────────────────────────────────────────────────
@@ -90,8 +89,8 @@ function extractTargets(cell) {
     found.push({ raw: dest, via: 'link', label: String(label || '').trim() });
     return ' ';
   });
-  // Tutors sometimes leave spaces unescaped in a relative Markdown link.
-  // Keep the whole target together and pass it through the same path checks.
+  // A tutor may leave spaces unescaped in a relative lesson link. Keep the
+  // entire target together so it still passes the usual role and path checks.
   rest = rest.replace(/!?\[([^\]\n]*)\]\(\s*(\.{1,2}\/[^()\n]+?\.(?:md|markdown|txt))\s*\)/gi, (_all, label, dest) => {
     found.push({ raw: dest, via: 'link', label: label.trim() });
     return ' ';
@@ -129,80 +128,16 @@ function isPlaceholderCell(cell) {
 
 // ── 档案解析 ────────────────────────────────────────────────────────────────
 // 只切出 🚦 区块：其他区块（📊 掌握表 / 📚 索引 / 引言里的模板链接）一律不参与判断。
-function handoffSection(content) {
+function visibleProfile(content, tokens) {
   const lines = String(content == null ? '' : content).split(/\r?\n/);
-  // A sample profile inside a code fence or comment is not a live handoff.
-  for (const token of md.parse(lines.join('\n'), {})) {
+  // Keep the original Markdown table cells, but ignore quoted templates in
+  // code and comments, including apparent headings and fields inside them.
+  for (const token of tokens ?? md.parse(lines.join('\n'), {})) {
     if (token.map && ['fence', 'code_block', 'html_block'].includes(token.type)) {
       lines.fill('', token.map[0], token.map[1]);
     }
   }
-  let start = -1;
-  let level = 0;
-  for (let i = 0; i < lines.length; i++) {
-    const match = lines[i].match(HEADING);
-    if (!match) continue;
-    if (/🚦|当前交接|^(?:Current handoff|Handoff status)\b/i.test(match[2])) { start = i; level = match[1].length; break; }
-  }
-  if (start < 0) return null;
-  let end = lines.length;
-  for (let i = start + 1; i < lines.length; i++) {
-    const match = lines[i].match(HEADING);
-    if (match && match[1].length <= level) { end = i; break; }
-  }
-  return lines.slice(start + 1, end).join('\n');
-}
-
-function splitRow(line) {
-  let text = line.trim();
-  if (text.startsWith('|')) text = text.slice(1);
-  if (text.endsWith('|')) text = text.slice(0, -1);
-  const cells = [];
-  let current = '';
-  for (let i = 0; i < text.length; i++) {
-    const char = text[i];
-    if (char === '\\' && text[i + 1] === '|') { current += '|'; i++; continue; }
-    if (char === '|') { cells.push(current.trim()); current = ''; continue; }
-    current += char;
-  }
-  cells.push(current.trim());
-  return cells;
-}
-
-// Map only complete field names. A parallel course or a suggested next lesson
-// must never take over the learner's current handoff.
-const englishFields = new Map(Object.entries({
-  'current subject': '当前学科', subject: '学科',
-  'current lesson': '当前课次', 'current course': '当前课程', lesson: '课次', course: '课程',
-  'current round': '当前轮次', round: '轮次',
-  'teaching guide': '教学引导', 'study guide': '教学引导', 'teaching document': '教学文档',
-  'student answer': '学生回答', 'student answers': '学生回答', 'answer sheet': '回答文档', 'answer document': '回答文档',
-  status: '状态', 'current status': '当前状态', 'current progress': '当前进度',
-}));
-function normalizeLabel(value) {
-  const label = String(value ?? '').replace(/[`*_]/g, '').trim().replace(/[：:]+$/, '').trim();
-  return englishFields.get(label.toLowerCase().replace(/\s+/g, ' ')) || label.replace(/[\s\u3000]/g, '');
-}
-const isSeparatorRow = cells => cells.length > 0 && cells.every(cell => /^:?-{2,}:?$/.test(cell.replace(/[\s\u3000]/g, '')));
-
-function readFields(section) {
-  const rows = [];
-  for (const line of String(section == null ? '' : section).split(/\r?\n/)) {
-    const text = line.trim();
-    if (!text.startsWith('|')) continue;
-    const cells = splitRow(text);
-    if (cells.length < 2 || isSeparatorRow(cells)) continue;
-    rows.push([normalizeLabel(cells[0]), cells.slice(1).join('|').trim()]);
-  }
-  const fields = {};
-  for (const [field, aliases] of Object.entries(FIELD_ALIASES)) {
-    const usable = rows.filter(([label]) => !PARALLEL_LABEL.test(label));
-    let hit = null;
-    for (const alias of aliases) { hit = usable.find(([label]) => label === alias); if (hit) break; }
-    if (!hit) for (const alias of aliases) { hit = usable.find(([label]) => label.includes(alias)); if (hit) break; }
-    fields[field] = hit ? hit[1] : null;
-  }
-  return fields;
+  return lines.join('\n');
 }
 
 function cleanValue(raw) {
@@ -387,15 +322,15 @@ async function getLearningState(workspace) {
   }
   empty.profilePath = profilePath;
 
-  let content;
+  let profile;
   try {
-    content = (await workspace.read(profilePath)).content;
+    profile = await workspace.read(profilePath);
   } catch (error) {
     warnings.push(`无法读取学习档案：${truncate((error && error.message) || error)}`);
     return empty;
   }
 
-  const section = handoffSection(content);
+  const section = handoffSection(visibleProfile(profile.content, profile.tokens));
   if (section == null) {
     warnings.push('学习档案里没有找到 🚦 当前交接状态区块。');
     return empty;
@@ -480,4 +415,28 @@ function describeFile(relativePath) {
   };
 }
 
-module.exports = { getLearningState, describeFile };
+// One overview owns one reader. Retain only the profile and the active pair,
+// never every guide in the library. Edits and later requests always hit disk.
+function overviewReader(load) {
+  const cache = new Map();
+  const active = new Set();
+  async function read(file) {
+    const previous = cache.get(file);
+    if (previous) return previous;
+    const document = await load(file);
+    let tokens;
+    const snapshot = {
+      ...document,
+      get tokens() { return tokens ??= md.parse(document.content, {}); },
+    };
+    if (active.has(file) || cache.size === 0) cache.set(file, snapshot);
+    return snapshot;
+  }
+  function select(guide, answer) {
+    if (guide) active.add(guide);
+    if (answer) active.add(answer);
+  }
+  return { read, select };
+}
+
+module.exports = { getLearningState, describeFile, answerPathFor, overviewReader };

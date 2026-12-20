@@ -15,8 +15,8 @@ import { deleteMentalModel, readMentalModels, saveMentalModel } from './mental-m
 import { MAX_SVG_ASSET_BYTES, validateSafeSvgAsset } from '../svg-sanitize.js';
 
 export { WorkbenchError } from './files.js';
-const { parseQuestions, appendAnswers } = stg;
-const { getLearningState, describeFile } = learningTools;
+const { parseQuestions, tokenize, appendQuestionAttempts } = stg;
+const { getLearningState, describeFile, overviewReader } = learningTools;
 const { getLearningProgress } = progressTools;
 const { analyzeAnswerRecords } = answerRecords;
 const VERSION = /^[a-f0-9]{64}$/;
@@ -37,17 +37,21 @@ function validateMutation({ expectedVersion, operationId }) {
 function versionConflict(expected, current) {
   fail('VERSION_CONFLICT', 409, '文件已被其他窗口或导师修改。当前草稿已保留，请重新加载后合并。', { expectedVersion: expected, currentVersion: current });
 }
-function documentSnapshot(relative, content, modifiedAt) {
+function documentSnapshot(relative, content, modifiedAt, tokens = tokenize(content)) {
   return {
-    path: relative, content, version: hash(content), questions: parseQuestions(content),
-    records: analyzeAnswerRecords(content), ...(modifiedAt ? { modifiedAt } : {}),
+    path: relative, content, version: hash(content), questions: parseQuestions(content, tokens),
+    records: analyzeAnswerRecords(content, tokens), ...(modifiedAt ? { modifiedAt } : {}),
   };
 }
-async function readDocument(root, relative) {
+async function readSource(root, relative) {
   relative = relativePath(relative);
   if (!isDocument(relative)) fail('UNSUPPORTED_DOCUMENT', 415, '学习工作台只读取和编辑 Markdown 和 TXT 文档。');
-  const document = await textAt(root, relative);
-  return documentSnapshot(relative, document.content, document.modifiedAt);
+  const { content, modifiedAt, version } = await textAt(root, relative);
+  return { path: relative, content, modifiedAt, version };
+}
+async function readDocument(root, relative) {
+  const doc = await readSource(root, relative);
+  return documentSnapshot(doc.path, doc.content, doc.modifiedAt);
 }
 function flatten(tree) {
   const files = [];
@@ -69,7 +73,7 @@ function matchingRound(rounds, value) {
   if (!key) return null;
   return rounds.find(round => roundKey(round.title) === key) || null;
 }
-async function currentRoundOf(root, learning, courseRounds, answerPath, warnings) {
+async function currentRoundOf(read, learning, courseRounds, answerPath, warnings) {
   // 1) The learning profile's 🚦 handoff is the only explicit declaration.
   const declared = matchingRound(courseRounds, learning.round);
   if (declared) return declared;
@@ -81,8 +85,8 @@ async function currentRoundOf(root, learning, courseRounds, answerPath, warnings
   //    when the profile has no explicit round (common in imported courses).
   if (answerPath) {
     try {
-      const answer = await readDocument(root, answerPath);
-      const evidenced = matchingRound(courseRounds, answer.questions?.round);
+      const answer = await read(answerPath);
+      const evidenced = matchingRound(courseRounds, parseQuestions(answer.content, answer.tokens).round);
       if (evidenced) return evidenced;
     } catch (error) { warnings.push(`无法读取回答文档轮次 ${answerPath}：${error.message}`); }
   }
@@ -90,7 +94,24 @@ async function currentRoundOf(root, learning, courseRounds, answerPath, warnings
   if (courseRounds.length === 1) return courseRounds[0];
   return null;
 }
-async function coursesFrom(root, files, learning, warnings) {
+// Recheck bytes on every refresh. Only the round labels are reusable across
+// requests, never the user's answers, a path lookup, or a save precondition.
+function createRoundIndex() {
+  const labels = new Map();
+  return document => {
+    const previous = labels.get(document.version);
+    if (previous) return previous;
+    const rounds = analyzeAnswerRecords(document.content, document.tokens).rounds
+      .map(({ round, title }) => ({ round, title }));
+    if (document.content.length <= 128 * 1024 && rounds.length <= 128) {
+      if (labels.size >= 256) labels.delete(labels.keys().next().value);
+      labels.set(document.version, rounds);
+    }
+    return rounds;
+  };
+}
+
+async function coursesFrom({ root, read }, files, learning, warnings, roundIndex) {
   const grouped = new Map();
   for (const file of files) {
     const kind = describeFile(file).kind;
@@ -100,8 +121,8 @@ async function coursesFrom(root, files, learning, warnings) {
     if (!group) { group = { guides: [], answers: [] }; grouped.set(directory, group); }
     group[kind === 'guide' ? 'guides' : 'answers'].push(file);
   }
-  const courses = [];
-  for (const [directory, group] of [...grouped].sort((a, b) => byName(a[0], b[0]))) {
+  async function scan([directory, group]) {
+    const warnings = [];
     const parts = directory.split('/');
     const index = parts.lastIndexOf('学科');
     const guidePath = preferred(group.guides, learning.guidePath);
@@ -115,8 +136,8 @@ async function coursesFrom(root, files, learning, warnings) {
     };
     for (const file of group.guides.sort(byName)) {
       try {
-        const document = await readDocument(root, file);
-        const sourceRounds = document.records.rounds;
+        const document = await read(file);
+        const sourceRounds = roundIndex(document);
         const filenameRound = roundToken(path.posix.basename(file));
         if (sourceRounds.length > 1) {
           for (const round of sourceRounds) addRound({ id: `${file}#round=${encodeURIComponent(round.round)}`, title: round.title, path: file });
@@ -128,17 +149,28 @@ async function coursesFrom(root, files, learning, warnings) {
     // An answer-only lesson stays navigable, with only its evidenced rounds.
     if (!rounds.length && answerPath) {
       try {
-        const document = await readDocument(root, answerPath);
-        for (const round of document.records.rounds) addRound({ id: `${answerPath}#round=${encodeURIComponent(round.round)}`, title: round.title, path: answerPath });
+        const document = await read(answerPath);
+        for (const round of roundIndex(document)) addRound({ id: `${answerPath}#round=${encodeURIComponent(round.round)}`, title: round.title, path: answerPath });
       } catch (error) { warnings.push(`无法解析回答文档 ${answerPath}：${error.message}`); }
     }
     const currentHere = [learning.guidePath, learning.answerPath].some(file => file && courseDirectory(file) === directory);
-    const currentRound = currentHere ? await currentRoundOf(root, learning, rounds, answerPath, warnings) : null;
-    courses.push({
+    const currentRound = currentHere ? await currentRoundOf(read, learning, rounds, answerPath, warnings) : null;
+    const course = {
       id: directory, directory, title: directory === '.' ? path.basename(root) : parts.at(-1),
       subject: index >= 0 ? parts[index + 1] : (currentHere ? learning.subject : null),
       guidePath, answerPath, rounds, ...(currentRound ? { currentRoundId: currentRound.id } : {}),
-    });
+    };
+    return { course, warnings };
+  }
+  const courses = [];
+  const sorted = [...grouped].sort((a, b) => byName(a[0], b[0]));
+  // Limit simultaneous reads of potentially large files, preserving tree order.
+  for (let i = 0; i < sorted.length; i += 4) {
+    const batch = await Promise.all(sorted.slice(i, i + 4).map(scan));
+    for (const item of batch) {
+      courses.push(item.course);
+      warnings.push(...item.warnings);
+    }
   }
   return courses;
 }
@@ -232,7 +264,7 @@ async function mutateDocument(root, relative, request, kind, payload, compose) {
         mode,
         beforeReplace: async () => {
           if ((await resolvePath(root, relative)) !== target) invalidPath();
-          const latest = await readDocument(root, relative);
+          const latest = await readSource(root, relative);
           if (latest.version !== current.version) versionConflict(current.version, latest.version);
         },
       });
@@ -269,6 +301,7 @@ function imageMime(bytes) {
 /** DSH owns workspace registration. Browser payloads supply an id, never an absolute filesystem root. */
 export function createWorkbenchService({ resolveWorkspace, learningOnly = false } = {}) {
   if (typeof resolveWorkspace !== 'function') throw new TypeError('createWorkbenchService requires resolveWorkspace(workspaceId)');
+  const roundIndex = createRoundIndex();
   async function context(request) {
     if (!request || typeof request !== 'object' || typeof request.workspaceId !== 'string' || !request.workspaceId.trim() || request.workspaceId.length > 512) {
       fail('WORKSPACE_NOT_FOUND', 404, '请先选择已在 DSH 注册的工作区。');
@@ -294,16 +327,21 @@ export function createWorkbenchService({ resolveWorkspace, learningOnly = false 
     workspace: wrap(async ({ root, workspace }) => {
       const tree = await treeAt(root, { learningOnly });
       const warnings = [...tree.warnings];
-      const adapter = { root, resolve: relative => resolvePath(root, relative), read: relative => readDocument(root, relative), tree: async () => tree };
+      const reader = overviewReader(file => readSource(root, file));
+      const adapter = { root, resolve: relative => resolvePath(root, relative), read: reader.read, tree: async () => tree };
       const learning = await getLearningState(adapter);
+      reader.select(learning.guidePath, learning.answerPath);
       warnings.push(...learning.warnings);
       const files = flatten(tree);
-      const courses = await coursesFrom(root, files, learning, warnings);
+      const courses = await coursesFrom(adapter, files, learning, warnings, roundIndex);
       const active = learning.guidePath || learning.answerPath;
       const course = active ? courses.find(item => item.id === courseDirectory(active)) : null;
       let profile = null;
       if (learning.profilePath) {
-        try { profile = await readDocument(root, learning.profilePath); }
+        try {
+          const doc = await reader.read(learning.profilePath);
+          profile = documentSnapshot(doc.path, doc.content, doc.modifiedAt, doc.tokens);
+        }
         catch (error) { warnings.push(`学习档案无法读取：${error.message}`); }
       }
       let state = { revision: 0 };
@@ -331,11 +369,15 @@ export function createWorkbenchService({ resolveWorkspace, learningOnly = false 
       const answers = validateAnswers(request.answers);
       return mutateDocument(root, relative, request, 'answer', { answers }, async current => {
         const questions = current.questions.current;
-        const allowed = new Set(questions.map(question => question.id));
+        const allowed = new Map(questions.map(question => [question.id, question]));
         if (questions.length < 1 || questions.length > 3 || answers.some(answer => !allowed.has(answer.id))) {
           fail('INVALID_ANSWERS', 400, '题目已变化或当前轮不是 1–3 题，请重新加载；也可在源文档中作答。');
         }
-        return appendAnswers(current.content, Object.fromEntries(answers.map(answer => [answer.id, answer.text])));
+        const attempts = new Map(answers.map(answer => [allowed.get(answer.id), answer.text]));
+        if ([...attempts.keys()].some(question => question.incompleteFence)) {
+          fail('INVALID_ANSWERS', 400, '题目中的代码块尚未闭合，请先在完整文档中补齐。');
+        }
+        return appendQuestionAttempts(current.content, attempts);
       });
     }),
     history: wrap(async ({ root }, request) => {

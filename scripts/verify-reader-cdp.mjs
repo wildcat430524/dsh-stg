@@ -73,7 +73,7 @@ try {
   await cdp.evaluate("(()=>{const e=document.querySelectorAll('.stgw-question textarea')[0];Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(e,'索引从 0 开始，右边界 2 不包含。');e.dispatchEvent(new Event('input',{bubbles:true}));return true})()");
   await click('当前章节进度');
   await cdp.waitFor("!!document.querySelector('.stgw-progress-page')");
-  await click('学生回答');
+  await click('作答');
   await cdp.waitFor("document.querySelectorAll('.stgw-question textarea').length===2");
   if (!/右边界 2 不包含/.test(await cdp.evaluate("document.querySelector('.stgw-question textarea').value"))) throw Error('Answer draft was lost across view navigation');
   await click('保存作答');
@@ -85,14 +85,14 @@ try {
   await shot('answer-view');
 
   // 4) Recorded round menu still opens the round file.
-  await click('教学引导');
+  await click('阅读');
   await cdp.waitFor("document.querySelector('.stgw-file-label')?.textContent.includes('01_教学引导.md')");
   await openPopover('切换本课教学轮次','.stgw-round-menu:popover-open');
   await cdp.evaluate("(()=>{[...document.querySelectorAll('.stgw-round-menu button')].find(e=>e.textContent.includes('第二轮')).click();return true})()");
   await cdp.waitFor("document.querySelector('.stgw-file-label')?.textContent.includes('第二轮_教学引导')");
-  await click('学生回答');
+  await click('作答');
   await cdp.waitFor("document.querySelector('#stgw-view-panel')?.textContent.includes('本轮暂无作答记录')");
-  await click('教学引导');
+  await click('阅读');
   await cdp.waitFor("document.querySelector('.stgw-file-label')?.textContent.includes('第二轮_教学引导')");
   checks.push('the recorded round menu opens its round document and keeps that round across panels');
 

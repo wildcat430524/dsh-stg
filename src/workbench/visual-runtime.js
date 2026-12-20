@@ -1,4 +1,6 @@
+import { tr } from '../i18n.js';
 import { isStepVisible } from '../svg-sanitize.js';
+import { attachRelations, attachSequenceNotes } from './visual-relations.js';
 
 const SKIP_BBOX_ANCESTOR = 'defs, clipPath, mask, pattern, marker, symbol';
 const GRAPHIC_SELECTOR = 'rect, circle, ellipse, line, polyline, polygon, path, text, use';
@@ -123,6 +125,15 @@ export function guardSvgViewBox(svg) {
     changed = true;
   }
 
+  // Some compiled panels reserve a full canvas for only two or three nodes.
+  // Trim generous side gutters symmetrically, keeping every step in view.
+  const inset = Math.floor(Math.min(bounds.minX - vbX, vbX + vbW - bounds.maxX) - 14);
+  if (inset > vbW * 0.08) {
+    nextX += inset;
+    nextRight -= inset;
+    changed = true;
+  }
+
   if (changed) {
     svg.setAttribute('viewBox', `${nextX} ${nextY} ${nextRight - nextX} ${nextBottom - nextY}`);
   }
@@ -186,15 +197,21 @@ export function applyWalkthroughStep(stage, stepIndex) {
   const svg = stage?.querySelector('svg');
   if (!svg) return { hasAnySay: false, hasCurrentSay: false };
   const page = stepIndex + 1;
+  const changed = stage.dataset.page !== String(page);
+  stage.dataset.page = String(page);
   svg.querySelectorAll('[data-step]').forEach(el => {
     el.classList.toggle('stgv-off', !isStepVisible(el.getAttribute('data-step'), stepIndex));
   });
   const sayNodes = svg.querySelectorAll('[data-say]');
   let hasCurrentSay = false;
+  const narration = [];
   sayNodes.forEach(el => {
     const n = Number.parseInt(el.getAttribute('data-say'), 10);
     if (!Number.isFinite(n)) return;
-    if (n === page) hasCurrentSay = true;
+    if (n === page && !el.parentElement.closest('.stgv-off')) {
+      hasCurrentSay = true;
+      narration.push(el.textContent);
+    }
     const isFuture = page < n;
     const isNow = page === n;
     const isPast = page > n;
@@ -210,7 +227,26 @@ export function applyWalkthroughStep(stage, stepIndex) {
     el.classList.toggle('stgv-said-hide', shouldHidePast);
     el.classList.toggle('stgv-said-dim', shouldDimPast);
   });
-  return { hasAnySay: sayNodes.length > 0, hasCurrentSay };
+  if (changed) {
+    stage.dispatchEvent(new Event('stgv-step'));
+    followStep(stage, svg);
+  }
+  return { hasAnySay: sayNodes.length > 0, hasCurrentSay, embeddedText: narration.join(' ') };
+}
+
+function followStep(stage, svg) {
+  if (stage.dataset.scrollable !== 'true' || stage.dataset.zoomed === 'true' || !stage.dataset.page) return;
+  const targets = [...svg.querySelectorAll('[data-step]')].filter(el =>
+    parseInt(el.getAttribute('data-step'), 10) === Number(stage.dataset.page) && !el.closest('.stgv-off')
+  );
+  if (!targets.length) return;
+  const boxes = targets.map(el => el.getBoundingClientRect());
+  const { left, right } = stage.getBoundingClientRect();
+  const start = Math.min(...boxes.map(b => b.left));
+  const end = Math.max(...boxes.map(b => b.right));
+  if (start < left + 6 || end > right - 6) {
+    stage.scrollLeft += end - start > right - left - 12 ? start - left - 10 : (start + end - left - right) / 2;
+  }
 }
 
 /**
@@ -218,12 +254,23 @@ export function applyWalkthroughStep(stage, stepIndex) {
  */
 export function applySvgSizing(stage, svg, { compact = false, expanded = false, zoom = 1 } = {}) {
   if (!stage || !svg) return;
+  const view = svg.ownerDocument?.defaultView;
+  const style = view?.getComputedStyle(stage);
+  const innerW = stage.clientWidth - (parseFloat(style?.paddingLeft) || 0) - (parseFloat(style?.paddingRight) || 0);
+  if (!expanded && svg.dataset.vw && svg.dataset.stgvVbGuarded && innerW > 0) {
+    const full = svg.dataset.stgvFull || svg.getAttribute('viewBox');
+    const box = full.trim().split(/[\s,]+/).map(Number);
+    const splitAt = Number(svg.dataset.vw);
+    const stacked = splitAt >= 150 && splitAt < box[2] && innerW < box[2] * 0.88;
+    svg.dataset.stgvFull = full;
+    stage.dataset.stacked = String(stacked);
+    if (stacked) box[2] = splitAt;
+    svg.setAttribute('viewBox', stacked ? box.join(' ') : full);
+  }
   const vb = parseViewBox(svg);
   if (!vb) return;
   const [, , vbW, vbH] = vb;
   const aspect = vbW / vbH;
-  const view = svg.ownerDocument?.defaultView;
-
   if (expanded) {
     const stageAvailW = stage.clientWidth > 120 ? stage.clientWidth - 28 : 900;
     const naturalMax = Math.min(980, Math.max(520, Math.round(vbW * 1.48)));
@@ -254,10 +301,8 @@ export function applySvgSizing(stage, svg, { compact = false, expanded = false, 
     return;
   }
 
-  const naturalMax = compact
-    ? Math.min(480, Math.max(300, vbW))
-    : Math.min(720, Math.max(360, vbW));
-  const heightBudget = compact ? 340 : 460;
+  const naturalMax = Math.min(compact ? 520 : 820, Math.round(vbW * (compact ? 1.1 : 1.24)));
+  const heightBudget = compact ? 370 : 520;
   const maxW = naturalMax / aspect > heightBudget
     ? Math.max(260, Math.round(heightBudget * aspect))
     : naturalMax;
@@ -265,15 +310,14 @@ export function applySvgSizing(stage, svg, { compact = false, expanded = false, 
   svg.style.width = '100%';
   svg.style.maxWidth = `${maxW}px`;
 
-  const innerW = stage.clientWidth > 0 ? Math.max(0, stage.clientWidth - 20) : 0;
-  if (innerW > 0 && vbW >= 540 && (Math.min(maxW, innerW) / vbW) < 0.68) {
-    const minReadableW = Math.min(vbW, Math.round(vbW * 0.72));
-    svg.style.minWidth = `${minReadableW}px`;
-    stage.dataset.scrollable = 'true';
-  } else {
-    svg.style.minWidth = '';
-    stage.dataset.scrollable = 'false';
-  }
+  const minReadable = Math.round(vbW * 0.86);
+  const wide = innerW > 0 && innerW < minReadable - 20 && svg.querySelector('text') !== null;
+  const scroll = wide && stage.dataset.fit !== 'true';
+  const newlyScrollable = scroll && stage.dataset.scrollable !== 'true';
+  stage.dataset.wide = String(wide);
+  stage.dataset.scrollable = String(scroll);
+  svg.style.minWidth = scroll ? `${minReadable}px` : '';
+  if (newlyScrollable) followStep(stage, svg);
 }
 
 /**
@@ -298,6 +342,23 @@ export function enhanceSvgStage(stage, {
 
   const sizingOpts = () => (typeof getSizingOptions === 'function' ? getSizingOptions() : { compact, expanded, zoom });
   const currentStep = () => (typeof getStepIndex === 'function' ? getStepIndex() : null);
+  const detachRelations = attachRelations(stage, svg);
+  const detachNotes = !sizingOpts().expanded && attachSequenceNotes(stage, svg);
+
+  const fit = stage.ownerDocument.createElement('button');
+  fit.type = 'button';
+  fit.className = 'stgv-fit';
+  fit.textContent = tr('看全图', "Fit diagram");
+  fit.addEventListener('click', () => {
+    const fitting = stage.dataset.fit !== 'true';
+    stage.dataset.fit = String(fitting);
+    fit.textContent = fitting ? tr('放大文字', "Enlarge text") : tr('看全图', "Fit diagram");
+    applySvgSizing(stage, svg, sizingOpts());
+  });
+  if (!sizingOpts().expanded) {
+    stage.setAttribute('role', 'group');
+    stage.append(fit);
+  }
 
   const syncStep = () => {
     const idx = currentStep();
@@ -346,6 +407,9 @@ export function enhanceSvgStage(stage, {
 
   return () => {
     disposed = true;
+    detachRelations?.();
+    if (detachNotes) detachNotes();
+    fit.remove();
     if (rafId && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(rafId);
     ro?.disconnect();
   };
@@ -360,7 +424,7 @@ export function attachStagePan(stage) {
   let startX = 0, startY = 0, originLeft = 0, originTop = 0;
 
   const onDown = event => {
-    if (event.button !== 0 || stage.dataset.zoomed !== 'true') return;
+    if (event.button !== 0 || stage.dataset.zoomed !== 'true' || event.target.closest('button,[role=button]')) return;
     dragging = true;
     startX = event.clientX;
     startY = event.clientY;

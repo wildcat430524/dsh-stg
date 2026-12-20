@@ -9,6 +9,7 @@ import {editorSync,shouldAttemptMount} from './editor-sync.js';
 import {localDocumentPath} from '../workbench/model.js';
 import {extractTeachingVisuals} from '../teaching-visual.js';
 import {mountDocumentVisuals} from '../workbench/visual-dom.js';
+import {LocalImageViewer} from '../workbench/LocalImageViewer.jsx';
 import './editor.css';
 
 function localImage(source,documentPath,workspaceId){
@@ -132,6 +133,7 @@ export function RichEditor({content='',path='',workspaceId='',onChange,onOpenDoc
   return <div className="stgw-rich" data-editor-mode={error?'recovery':'direct'}>
     {error&&<div className="stgw-editor-error" role="alert"><span>{error} {tr("已保留下方原始 Markdown 源文，可继续编辑。", "The original Markdown is available below. You can keep editing.")}</span><button type="button" onClick={retry}>{tr("重试富文本", "Retry rich text")}</button></div>}
     <div className="stgw-editor-surface" ref={surface} hidden={!!error} onClick={followLink}/>
+    <LocalImageViewer key={JSON.stringify([workspaceId,path])} surface={surface} editable={!readOnly}/>
     {!!error&&<textarea className="stgw-editor-source" aria-label={tr("Markdown 源文（恢复）", "Markdown source (recovery)")} value={content} readOnly={readOnly} spellCheck="false" onChange={e=>change.current?.(e.target.value)}/>}
     <dialog className="stgw-math-dialog" closedby="any" ref={dialog} onCancel={()=>setFormula(null)} onClose={()=>setFormula(null)}>
       <form onSubmit={e=>{e.preventDefault();finishMath();}}><h2>{formula?.apply?tr('编辑公式', "Edit equation"):tr('插入公式', "Insert equation")}</h2><label>LaTeX<textarea autoFocus value={mathValue} onChange={e=>setMathValue(e.target.value)} rows={4}/></label><label className="stgw-math-inline"><input type="checkbox" checked={display} disabled={!!formula?.apply} onChange={e=>setDisplay(e.target.checked)}/>{tr("独立公式", "Display equation")}</label><div className="stgw-math-preview" aria-label={tr("公式预览", "Equation preview")} dangerouslySetInnerHTML={{__html:DOMPurify.sanitize(mathPreview,{ADD_TAGS:['annotation','semantics'],ADD_ATTR:['encoding']})}}/><div className="stgw-math-actions"><button type="button" onClick={()=>dialog.current?.close()}>{tr("取消", "Cancel")}</button><button type="submit" className="stgw-primary" disabled={!mathValue.trim()}>{tr("应用公式", "Apply")}</button></div></form>

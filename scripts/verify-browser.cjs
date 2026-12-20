@@ -28,8 +28,8 @@ app.whenReady().then(async()=>{
     await w.loadURL(fixture.url);await wait("!!document.querySelector('.stgw-lesson-title')");assert.equal(await js("!!document.querySelector('.stgj-tabs')||!!document.querySelector('.stgj-welcome')||!!document.querySelector('.stgj-statusline')"),false);checks.push('existing learning opens the current course directly without overview tabs or duplicated status banner');
     assert.match(await js('document.body.textContent'),/列表与切片/);checks.push('restore current course from real demo profile');
     assert.equal(await js("!!document.querySelector('.stgw-outline')||!!document.querySelector('.stgw-resizer')||!!document.querySelector('button[aria-label=展开学习目录]')"),false);checks.push('learning has no internal directory sidebar, drawer, resizer or toggle');
-    assert.deepEqual(await js("[...document.querySelectorAll('.stgw-page-tabs button[aria-pressed]')].map(e=>e.textContent)"),['教学引导','学生回答','当前章节进度','总体进度','思维模型']);checks.push('STG Desk style horizontal document, progress and mental models access replaces the tree');
-    await click('当前章节进度');await wait("document.querySelector('.stgw-progress-page')?.getAttribute('aria-label')==='当前章节进度'");await click('总体进度');await wait("document.querySelector('.stgw-progress-page')?.textContent.includes('掌握表')");await click('教学引导');await wait("!!document.querySelector('.stgw-lesson-title')");checks.push('chapter and overall progress use original file evidence and return to teaching');
+    assert.deepEqual(await js("[...document.querySelectorAll('.stgw-page-tabs button[role=tab]')].map(e=>e.textContent)"),['阅读','作答','复习','当前章节进度','总体进度','思维模型']);checks.push('STG Desk style horizontal document, progress and mental models access replaces the tree');
+    await click('当前章节进度');await wait("document.querySelector('.stgw-progress-page')?.getAttribute('aria-label')==='当前章节进度'");await click('总体进度');await wait("document.querySelector('.stgw-progress-page')?.textContent.includes('掌握表')");await click('阅读');await wait("!!document.querySelector('.stgw-lesson-title')");checks.push('chapter and overall progress use original file evidence and return to teaching');
     assert.equal(await js("!!document.querySelector('select.stgw-course-picker')"),false);
     await shot('workbench-before-course');
     await click('切换课程');await wait("!!document.querySelector('.stgw-course-menu:popover-open')");await wait("document.activeElement?.getAttribute('aria-label')==='搜索学习课程'");
@@ -43,7 +43,7 @@ app.whenReady().then(async()=>{
     checks.push('searchable grouped course popover replaces native select and historical progress never borrows current-course state');
 
     assert.equal(await js("!!document.querySelector('.stgw-lesson-heading select,.stgw-lesson-heading .stgw-round-trigger')"),false);
-    assert.equal(await js("!!document.querySelector('.stgw-page-tabs > .stgw-round-trigger:first-child')"),true);
+    assert.equal(await js("!!document.querySelector('.stgw-main-tools .stgw-lesson-location > .stgw-round-trigger')"),true);
     await click('切换本课教学轮次');await wait("!!document.querySelector('.stgw-round-menu:popover-open')");
     await wait("document.activeElement?.getAttribute('role')==='menuitemradio'");
     assert.equal(await js("document.activeElement?.getAttribute('aria-checked')"),'true');
@@ -74,15 +74,23 @@ app.whenReady().then(async()=>{
     w.webContents.sendInputEvent({type:'mouseDown',button:'left',clickCount:1,...outside});w.webContents.sendInputEvent({type:'mouseUp',button:'left',clickCount:1,...outside});await wait("!document.querySelector('.stgw-round-menu:popover-open')");
     assert.match(await js("document.querySelector('.stgw-file-label').textContent"), /第二轮_教学引导/);
     await chooseFirstRound();checks.push('round selection opens recorded documents and light dismissal closes without changing the selected document');await shot('workbench-light');
+    await click('跳到小节');
+    await wait("document.querySelectorAll('.stgw-section-list:popover-open button[data-level]').length>1");
+    await shot('workbench-sections');
+    await js("document.querySelector('.stgw-section-list button:last-of-type').click()");
+    await wait("document.querySelector('.stgw-scroll').scrollTop>0 && document.activeElement.classList.contains('stgw-section-trigger')");
+    await click('跳到小节'); await wait("!!document.querySelector('.stgw-section-list:popover-open')");
+    await click('回到页首'); await wait("document.querySelector('.stgw-scroll').scrollTop===0");
+    checks.push('live section menu jumps within the editor, returns focus to the trigger and can go back to the top');
     await js("window.__topIndicator=document.querySelector('.stgw-page-tabs .stgw-sliding-indicator');window.__readingSurface=document.querySelector('.stgw-scroll')");
     assert.equal(await js("getComputedStyle(window.__topIndicator).transitionProperty.includes('left')&&getComputedStyle(window.__topIndicator).transitionDuration.includes('0.22s')"),true);
     await click('总体进度');await wait("!!document.querySelector('.stgw-progress-page')");
     await js("new Promise(r=>setTimeout(r,250))");
     assert.equal(await js("window.__topIndicator===document.querySelector('.stgw-page-tabs .stgw-sliding-indicator')&&window.__readingSurface===document.querySelector('.stgw-scroll')"),true);
     await shot('workbench-progress');
-    await wait("(()=>{const a=document.querySelector('.stgw-page-tabs [aria-pressed=true]').getBoundingClientRect(),b=window.__topIndicator.getBoundingClientRect();return Math.abs(a.left-b.left)<2&&Math.abs(a.width-b.width)<2})()");
+    await wait("(()=>{const a=document.querySelector('.stgw-page-tabs [aria-selected=true]').getBoundingClientRect(),b=window.__topIndicator.getBoundingClientRect();return Math.abs(a.left-b.left)<2&&Math.abs(a.width-b.width)<2})()");
     const progressGeometry=await js("(()=>{const r=document.querySelector('.stgw-progress-page').getBoundingClientRect();return {left:r.left,width:r.width,padding:getComputedStyle(document.querySelector('.stgw-progress-page')).paddingLeft}})()");
-    await click('教学引导');await wait("!!document.querySelector('.stgw-content')");
+    await click('阅读');await wait("!!document.querySelector('.stgw-content')");
     assert.deepEqual(await js("(()=>{const r=document.querySelector('.stgw-content').getBoundingClientRect();return {left:r.left,width:r.width,padding:getComputedStyle(document.querySelector('.stgw-content')).paddingLeft}})()"),progressGeometry);
     checks.push('navigation moves one persistent left-width indicator while reading and progress share the same surface and column geometry');
     await js("window.__originalFetch=window.fetch;window.fetch=(url,init)=>Promise.resolve().then(()=>String(url).includes('/document?')?new Promise(r=>setTimeout(r,750)):null).then(()=>window.__originalFetch(url,init));void 0");
@@ -96,17 +104,28 @@ app.whenReady().then(async()=>{
     await wait("matchMedia('(prefers-reduced-motion: reduce)').matches");await js("new Promise(r=>setTimeout(r,80))");await click('总体进度');await wait("!!document.querySelector('.stgw-progress-page')");
     assert.equal(await js("getComputedStyle(window.__topIndicator).transitionDuration"),'0s');
     assert.equal(await js("document.querySelector('.stgw-scroll').getAnimations().length"),0);
-    await click('教学引导');await wait("!!document.querySelector('.stgw-content')");await w.webContents.debugger.sendCommand('Emulation.setEmulatedMedia',{features:[]});w.webContents.debugger.detach();
+    await click('阅读');await wait("!!document.querySelector('.stgw-content')");await w.webContents.debugger.sendCommand('Emulation.setEmulatedMedia',{features:[]});w.webContents.debugger.detach();
     checks.push('reduced-motion disables indicator transitions and script-driven document animation');
 
     console.log('Available actions: '+await js("JSON.stringify([...document.querySelectorAll('button')].map(e=>e.getAttribute('aria-label')||e.textContent.trim()).filter(Boolean))"));
-    await click('作答');await wait("document.querySelectorAll('.stgw-question textarea').length===2");
+    await click('查看本轮题目');await wait("document.querySelectorAll('.stgw-question textarea').length===2");
+    await click('去未答题');
+    assert.equal(await js("document.activeElement===document.querySelector('.stgw-question textarea')"),true);
     await js("window.__answerNode=document.querySelector('.stgw-question textarea');window.__answerNode.focus()");
     await input('.stgw-question textarea','索引 1 是香蕉，2 是橙子；右边界 3 不包含。');
     assert.equal(await js("window.__answerNode===document.querySelector('.stgw-question textarea')&&document.activeElement===window.__answerNode"),true);
     checks.push('typing keeps the original textarea and focus rather than remounting a field for motion');
+    const advance = () => js("document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',ctrlKey:true,bubbles:true,cancelable:true}))");
+    await advance();
+    assert.equal(await js("document.activeElement===document.querySelectorAll('.stgw-question textarea')[1]"),true);
+    assert.match(await js("document.querySelector('.stgw-answer-guide [role=status]').textContent"),/1 \/ 2/);
+    await advance();
+    assert.equal(await js("document.activeElement.classList.contains('stgw-answer-footer')"),true);
+    await click('去未答题');
+    assert.equal(await js("document.activeElement===document.querySelectorAll('.stgw-question textarea')[1]"),true);
+    checks.push('lesson end opens questions, Ctrl+Enter moves forward, and first blank and save options receive focus without submitting');
     await js("(()=>{const el=document.querySelectorAll('.stgw-question textarea')[1];Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(el,'fruits[2:4] → 橙子、葡萄');el.dispatchEvent(new Event('input',{bubbles:true}));})()");
-    const beforeProgress=await fixture.service.workspace({workspaceId:'demo'});const originalAnswer=await fixture.service.read({workspaceId:'demo',path:beforeProgress.current.answerPath});await click('当前章节进度');await wait("!!document.querySelector('.stgw-progress-page')");await js("document.querySelector('.stgw-root').dispatchEvent(new KeyboardEvent('keydown',{key:'s',ctrlKey:true,bubbles:true,cancelable:true}))");assert.equal((await fixture.service.read({workspaceId:'demo',path:beforeProgress.current.answerPath})).content,originalAnswer.content);await click('学生回答');await wait("document.querySelectorAll('.stgw-question textarea').length===2");assert.match(await js("document.querySelector('.stgw-question textarea').value"),/右边界 3 不包含/);checks.push('progress switching preserves unsaved answers and Ctrl+S on progress never saves the hidden document');
+    const beforeProgress=await fixture.service.workspace({workspaceId:'demo'});const originalAnswer=await fixture.service.read({workspaceId:'demo',path:beforeProgress.current.answerPath});await click('当前章节进度');await wait("!!document.querySelector('.stgw-progress-page')");await js("document.querySelector('.stgw-root').dispatchEvent(new KeyboardEvent('keydown',{key:'s',ctrlKey:true,bubbles:true,cancelable:true}))");assert.equal((await fixture.service.read({workspaceId:'demo',path:beforeProgress.current.answerPath})).content,originalAnswer.content);await click('回到作答');await wait("document.querySelectorAll('.stgw-question textarea').length===2");assert.match(await js("document.querySelector('.stgw-question textarea').value"),/右边界 3 不包含/);checks.push('progress switching preserves unsaved answers and Ctrl+S on progress never saves the hidden document');
     await js("window.__originalFetch=window.fetch;window.fetch=(url,init)=>Promise.resolve().then(()=>String(url).includes('/answers')?new Promise(r=>setTimeout(r,650)):null).then(()=>window.__originalFetch(url,init));void 0");
     await click('保存作答');await wait("document.querySelector('.stgw-save-state')?.dataset.state==='saving'");
     assert.equal(await js("document.querySelector('.stgw-answer-footer button[aria-busy=true]').disabled"),true);
@@ -114,7 +133,14 @@ app.whenReady().then(async()=>{
     await wait("document.querySelector('.stgw-save-state')?.textContent==='已保存'");await js("window.fetch=window.__originalFetch;delete window.__originalFetch");checks.push('saving visibly locks its action and shows success only after the real file write response');
     const overview=await fixture.service.workspace({workspaceId:'demo'});const answer=await fixture.service.read({workspaceId:'demo',path:overview.current.answerPath});
     assert.match(answer.content,/右边界 3 不包含/);assert.match(answer.content,/fruits\[2:4\]/);assert.equal((answer.content.match(/\*\*学生作答 ·/g)||[]).length,2);checks.push('current 2 answers append to file without mastery mutation');
-    await shot('workbench-answer');await click('复习');await js("document.querySelectorAll('.stgw-record').forEach(e=>e.open=true)");await wait("document.body.textContent.includes('右边界 3 不包含')");checks.push('original student answers available in review history');
+    await shot('workbench-answer');
+    await click('查看文档历史');
+    await wait("!!document.querySelector('.stgw-history-list [aria-pressed=true]')&&!!document.querySelector('.stgw-history-preview .stgw-markdown')");
+    await shot('workbench-history');
+    await click('关闭窗口');
+    assert.equal((await fixture.service.read({workspaceId:'demo',path:overview.current.answerPath})).content,answer.content);
+    checks.push('opening history previews a backup immediately and closing it leaves saved answers unchanged');
+    await click('复习');await js("document.querySelectorAll('.stgw-record').forEach(e=>e.open=true)");await wait("document.body.textContent.includes('右边界 3 不包含')");checks.push('original student answers available in review history');
     // Answer/review surfaces stay read-only: only the teaching body is editable.
     assert.equal(await js("!!document.querySelector('.stgw-rich,.visual-document')"),false);
     await click('阅读');await wait("!!document.querySelector('.stgw-lesson-title')");
@@ -186,7 +212,7 @@ app.whenReady().then(async()=>{
     await js("(()=>{const a=[...document.querySelectorAll('.visual-document a')].find(e=>e.textContent.includes('学习档案'));a.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,ctrlKey:true}));})()");
     await wait("document.querySelector('.stgw-file-label')?.textContent.includes('00-学习档案.md')");
     checks.push('Ctrl+click on a relative document link navigates without turning links into edit traps');
-    await click('教学引导');await wait("document.querySelector('.stgw-file-label')?.textContent.includes('01_教学引导.md')");
+    await click('阅读');await wait("document.querySelector('.stgw-file-label')?.textContent.includes('01_教学引导.md')");
     await wait("!!document.querySelector('.stgw-rich .visual-document')");
 
     // External edit during a local draft keeps both sides.
@@ -218,6 +244,8 @@ app.whenReady().then(async()=>{
     await click('学习空间');await wait("!!document.querySelector('.stgw-library')&&!document.querySelector('.stgw-library').getAttribute('aria-busy').includes('true')&&document.querySelectorAll('.stgw-learning-space').length===1");
     assert.equal(await js("document.querySelectorAll('.stgw-library-options article').length"),2);assert.equal(await js("!!document.querySelector('.stgw-workspace-select')"),false);
     assert.equal(await js("document.body.textContent.includes('不应显示的普通工作区')"),false);checks.push('library shows exactly new/import setup paths and excludes generic workspaces');
+    await wait("!!document.querySelector('.stgw-space-row[data-recent=true] .stgw-learning-space b')");
+    checks.push('returning to spaces offers direct resume for the last opened learning folder');
     await js("document.documentElement.dataset.theme='light'");await shot('learning-library-light');
     assert.equal(await js("!!document.querySelector('.stgw-transfer')"),false);
     await js("document.querySelector('.stgw-transfer-toggle').click()");
@@ -234,6 +262,13 @@ app.whenReady().then(async()=>{
     await click('复制路径');await wait("document.querySelector('.stgw-transfer [role=status]')?.innerText.includes('手动复制')");
     await js("delete navigator.clipboard; delete window.lastCopy; document.querySelector('.stgw-transfer-toggle').click()");
     checks.push('Skill handoff opens separately and copies either the root or a path-free prompt, with manual fallback');
+    const choosePalette=async value=>{
+      await js(`(()=>{const s=document.querySelector('.stgs-palette-toggle select');s.value=${JSON.stringify(value)};s.dispatchEvent(new Event('change',{bubbles:true}))})()`);
+      await wait(`document.documentElement.dataset.stgPalette==='${value}'`);
+    };
+    assert.equal(await js("document.documentElement.dataset.stgPalette"),'dsh');
+    await choosePalette('classic');
+    await choosePalette('warm');
     await click('新学习');await wait("!!document.querySelector('.stgw-onboarding')");assert.equal(await js("document.querySelectorAll('.stgw-onboarding input').length"),1);assert.equal(await js("!!document.querySelector('.stgw-library')"),false);checks.push('new learning opens a dedicated calm page with just one required name field');
     await click('选择位置并创建学习空间');await wait("document.querySelector('#stgw-learning-name-error')?.textContent.includes('请填写')");assert.equal(fixture.entries.length,2);
     await input('#stgw-learning-name','CON');await click('选择位置并创建学习空间');await wait("document.querySelector('#stgw-learning-name-error')?.textContent.includes('保留名称')");checks.push('new-learning page explains empty or reserved names without reaching the host picker');
@@ -270,16 +305,16 @@ app.whenReady().then(async()=>{
     await click('和老师聊聊');await wait("!!document.querySelector('.fixture-native')");
     await click('发出第一句并进入工作台');
     await wait("!!document.querySelector('.stgw-ec-wrap[data-empty-view=read]')&&!!document.querySelector('.stgt-teacher')");
-    assert.deepEqual(await js("[...document.querySelectorAll('.stgw-page-tabs button[aria-pressed]')].map(e=>e.textContent)"),['教学引导','学生回答','当前章节进度','总体进度','思维模型']);
+    assert.deepEqual(await js("[...document.querySelectorAll('.stgw-page-tabs button[role=tab]')].map(e=>e.textContent)"),['阅读','作答','复习','当前章节进度','总体进度','思维模型']);
     assert.equal(await js("!!document.querySelector('.stgw-empty-course-tag')"),true);
     assert.equal(await js("!!document.querySelector('.stgj-tabs')||!!document.querySelector('.stgj-welcome')||!!document.querySelector('.stgj-statusline')"),false);
     await shot('empty-workbench-read-light');
-    await click('学生回答');await wait("!!document.querySelector('.stgw-ec-wrap[data-empty-view=answer]')&&!!document.querySelector('.stgw-ec-blueprint')");
+    await click('作答');await wait("!!document.querySelector('.stgw-ec-wrap[data-empty-view=answer]')&&!!document.querySelector('.stgw-ec-blueprint')");
     await shot('empty-workbench-answer-light');
     await click('复习');await wait("!!document.querySelector('.stgw-ec-wrap[data-empty-view=review]')");
     await click('当前章节进度');await wait("!!document.querySelector('.stgw-progress-page')");
     assert.equal(await js("document.querySelector('.stgw-progress-summary').textContent.includes('非当前课程')"),false);
-    await click('教学引导');await wait("!!document.querySelector('.stgw-ec-wrap[data-empty-view=read]')");
+    await click('阅读');await wait("!!document.querySelector('.stgw-ec-wrap[data-empty-view=read]')");
     await click('请老师发布第一课');await wait("document.querySelector('.stgt-composer textarea').value.includes('教学引导')");
     await fs.mkdir(path.join(fixture.temp,'浏览器新学习','我的学习','讲义'),{recursive:true});
     await fs.writeFile(path.join(fixture.temp,'浏览器新学习','我的学习','讲义','圆锥曲线_核心讲义.md'),'# 圆锥曲线 · 核心讲义\n\n椭圆与双曲线的统一定义。');

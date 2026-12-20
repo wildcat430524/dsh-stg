@@ -1,6 +1,6 @@
 import { language, tr } from '../i18n.js';
 import { experienceCSS } from './experience-style.js';
-import { studioThemeCSS } from './studio-theme.js';
+import { studioThemeCSS, PaletteSwitch } from './studio-theme.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { Icon } from './Navigation.jsx';
 import { operationId } from './model.js';
@@ -79,7 +79,12 @@ export function NewLearningWizard({ api, onCancel, onReady }) {
     setNotice('');
   }
 
-  return <section className="stgw-onboarding" lang={language()} aria-labelledby="stgw-onboarding-title" aria-busy={pending}>
+  return <section className="stgw-onboarding" lang={language()} aria-labelledby="stgw-onboarding-title" aria-busy={pending}
+    onKeyDown={event => {
+      if (event.key === 'Escape' && !event.nativeEvent.isComposing && !pendingRef.current) {
+        event.preventDefault(); event.stopPropagation(); onCancel();
+      }
+    }}>
     <style>{newLearningCSS}{experienceCSS}{studioThemeCSS}</style>
     <div className="stgw-onboarding-shell">
       <header className="stgw-onboarding-top">
@@ -87,6 +92,7 @@ export function NewLearningWizard({ api, onCancel, onReady }) {
           <span className="stgw-onboarding-brand-mark"><Icon name="book" size={18}/></span>
           <span><strong>StepsToGreat</strong><small>{tr("学习空间", "Learning spaces")}</small></span>
         </div>
+        <div className="stgw-onboarding-settings"><PaletteSwitch compact/></div>
         <button className="stgw-onboarding-back" type="button" disabled={pending} onClick={onCancel}>
           <Icon name="back" size={15}/>{tr("返回学习空间", "Back to spaces")}
         </button>
@@ -94,9 +100,8 @@ export function NewLearningWizard({ api, onCancel, onReady }) {
 
       <div className="stgw-onboarding-layout">
         <main className="stgw-onboarding-main">
-          <p className="stgw-onboarding-eyebrow">{tr("新的学习空间", "New learning space")}</p>
-          <h1 id="stgw-onboarding-title">{tr("想开始哪一段学习？", "Name your learning space")}</h1>
-          <p className="stgw-onboarding-intro">{tr("起个名字，选择保存位置，就可以和老师聊聊。", "Choose a name and location, then start a conversation with your tutor.")}</p>
+          <h1 id="stgw-onboarding-title">{tr("给学习空间起个名字", "Name your learning space")}</h1>
+          <p className="stgw-onboarding-intro">{tr("接下来选一个存放位置。创建后，你可以和导师商量第一课学什么。", "Choose where to keep your folder next. Then plan the first lesson with your tutor.")}</p>
 
           <form className="stgw-onboarding-card" onSubmit={submit} noValidate>
             <div className="stgw-onboarding-field" data-invalid={!!fieldError}>
@@ -120,7 +125,11 @@ export function NewLearningWizard({ api, onCancel, onReady }) {
                 placeholder={tr("例如：把 Python 用到工作里", "For example, Python at work")}
                 onChange={changeName}
               />
-              <p className="stgw-onboarding-help" id="stgw-learning-name-help">{tr("这也是学习文件夹的名称，最多 80 个字符。", "This will also be the folder name. Use up to 80 characters.")}</p>
+              <p className="stgw-onboarding-help" id="stgw-learning-name-help"><Icon name="folder" size={14}/>
+                {name.trim() && !validateLearningName(name)
+                  ? <span>{tr('将在所选位置新建文件夹「', 'New folder in the selected location: “')}{name.trim()}{tr('」', '”')}</span>
+                  : tr("这也是学习文件夹的名称，最多 80 个字符。", "This will also be the folder name. Use up to 80 characters.")}
+              </p>
               {fieldError && <p className="stgw-onboarding-field-error" id="stgw-learning-name-error" role="alert">{fieldError}</p>}
             </div>
 

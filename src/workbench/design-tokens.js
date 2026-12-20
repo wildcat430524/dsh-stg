@@ -3,9 +3,10 @@
  *
  * One token set feeds every learning surface: the workbench, the journey
  * shell, the teacher panel, dialogs, popovers and the session page. Four
- * palettes share the same names, so components never branch on theme:
+ * static palettes and the host palette share the same names:
  *
- *   warm light (default)  ivory sheets, terracotta controls, apricot selection
+ *   dsh (default)         the host's actual surface, label and action colors
+ *   warm light            ivory sheets, terracotta controls, apricot selection
  *   warm dark             warm charcoal surfaces, apricot links
  *   classic light         neutral graphite, ink-blue links
  *   classic dark          blue-black slate
@@ -23,7 +24,7 @@ export const TOKEN_SCOPE = '.stgw-root,.stgj-root,.stgt-frame,.stgw-onboarding,.
 
 const DARK_HOST = ':is(html[data-theme=dark],html[data-app-theme=dark],body[data-ds-dark-theme],html[data-ds-dark-theme])';
 const DARK_SELF = ':where(.stgw-dark,[data-theme=dark],[data-ds-dark-theme])';
-const CLASSIC = 'html[data-stg-palette=classic]';
+const CLASSIC = 'html:is([data-stg-palette=classic],[data-stg-palette=dsh])';
 const CLASSIC_DARK_HOST = `${CLASSIC}:is([data-theme=dark],[data-app-theme=dark],[data-ds-dark-theme])`;
 
 const scope = `:is(${TOKEN_SCOPE})`;
@@ -175,6 +176,38 @@ ${CLASSIC} body[data-ds-dark-theme] ${scope}{
   --stg-syn-name:#f0a39b;--stg-syn-comment:#8b939e;
   --stg-invert-bg:#2a3037;--stg-invert-ink:#eef1f5;--stg-invert-muted:#aab2bd;--stg-invert-accent:#9ebbe6;
   --stg-composer-ring-focus:inset 0 0 0 1px #7ea3da,0 0 0 3px rgba(126,163,218,.2),0 4px 14px rgba(0,0,0,.3);
+}
+
+/* DSH exposes semantic aliases on the app root. Keep neutral fallbacks for
+   isolated previews and for older clients without those aliases. */
+html:root[data-stg-palette=dsh] ${scope}{
+  --stg-s0:var(--dsw-alias-bg-base,light-dark(#fff,#15171b));
+  --stg-s1:var(--stg-s0);
+  --stg-s2:color-mix(in srgb,var(--stg-ink-heading) 4%,var(--stg-s0));
+  --stg-s3:color-mix(in srgb,var(--stg-ink-heading) 8%,var(--stg-s0));
+  --stg-s-elev:var(--dsw-alias-bg-layer-1,light-dark(#fff,#22252b));
+  --stg-track:var(--stg-s2);
+  --stg-ink-heading:var(--dsw-alias-label-primary,light-dark(#101216,#f4f5f7));
+  --stg-ink:color-mix(in srgb,var(--stg-ink-heading) 92%,var(--stg-s0));
+  --stg-ink-muted:var(--dsw-alias-label-secondary,light-dark(#565e69,#b6beca));
+  --stg-ink-faint:color-mix(in srgb,var(--stg-ink-heading) 65%,var(--stg-s0));
+  --stg-hair:var(--dsw-alias-border-l2,light-dark(#e5e7eb,#35393f));
+  --stg-hair-strong:var(--dsw-alias-border-l3,light-dark(#cdd2db,#4d535c));
+  --stg-accent:var(--dsw-alias-button-primary-fill,var(--stg-ink-heading));
+  --stg-accent-hover:var(--dsw-alias-button-primary-hover,color-mix(in srgb,var(--stg-accent) 85%,var(--stg-s0)));
+  --stg-accent-press:color-mix(in srgb,var(--stg-accent) 76%,var(--stg-s0));
+  --stg-accent-on:var(--dsw-alias-label-primary-inverted,var(--stg-s0));
+  --stg-accent-text:light-dark(#2c58ad,#9bbcff);
+  --stg-accent-border:color-mix(in srgb,var(--stg-accent-text) 27%,transparent);
+  --stg-accent-soft:color-mix(in srgb,var(--stg-accent-text) 10%,transparent);
+  --stg-accent-softer:color-mix(in srgb,var(--stg-accent-text) 5%,transparent);
+  --stg-focus:var(--dsw-focus-ring-color,var(--stg-accent-text));
+  --stg-sheet-shadow:none;
+  --stg-card-shadow:inset 0 0 0 1px var(--stg-hair);
+  --stg-code-bg:var(--stg-s2);--stg-code-bar:var(--stg-s2);--stg-code-line:var(--stg-hair);
+  --stg-quote-bg:var(--stg-accent-softer);--stg-quote-border:var(--stg-accent-border);
+  --stg-font-ui:var(--dsw-font-family-base,"Segoe UI Variable Text","Segoe UI","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif);
+  --stg-font-display:var(--stg-font-ui);
 }
 `;
 

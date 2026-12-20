@@ -574,6 +574,15 @@ function collectPoints(value, out, depth = 0, parentKey = '') {
   if (out.length >= 16 || depth > 6 || value === null || value === undefined) return;
   if (typeof value === 'string') { if (depth > 0 && value.trim() && !value.trim().startsWith('<')) pushPoint(out, value); return; }
   if (Array.isArray(value)) {
+    // Preserve numeric evidence even if the drawing itself exceeded the
+    // geometry or byte budget. Keep each observation together as plain text.
+    if (['trace', 'fractions', 'plot', 'numberline', 'timeline', 'data'].includes(parentKey)
+      && value.length && value.every(v => typeof v === 'string' || Number.isFinite(v))) {
+      const line = parentKey === 'fractions' ? value.join('/') :
+        parentKey === 'plot' ? '(' + value.join(', ') + ')' : value.join(' · ');
+      pushPoint(out, line);
+      return;
+    }
     const isRow = parentKey === 'rows' && value.length > 1 && value.every(cell => typeof cell === 'string' || typeof cell === 'number');
     // A table row stays on one line so its columns read together.
     if (isRow) { pushPoint(out, `${value[0]}：${value.slice(1).join('｜')}`); return; }

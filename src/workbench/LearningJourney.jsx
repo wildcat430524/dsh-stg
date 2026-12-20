@@ -3,6 +3,7 @@ import { experienceCSS } from './experience-style.js';
 import { PaletteSwitch, studioThemeCSS, useStudioPalette } from './studio-theme.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { Workbench } from './Workbench.jsx';
+import { RECENT_SPACE } from './LearningLibrary.jsx';
 import { Icon } from './Navigation.jsx';
 import { deriveJourney, deriveOpeningPlan, normalizeSetup, readSetup, saveSetup, shouldEnterWorkbench } from './journey-model.js';
 import { journeyCSS } from './journey-style.js';
@@ -21,6 +22,11 @@ export function LearningJourney({ api, workspace, workspaces, modelsRevision = 0
   const [setup, setSetup] = useState(() => readSetup(storage(), workspace.workspaceId));
   const mounted = useRef(true);
   const journey = deriveJourney(overview);
+  useEffect(() => {
+    if (overview && workspace.workspaceId) {
+      try { storage()?.setItem(RECENT_SPACE, workspace.workspaceId); } catch { /* Optional sort hint. */ }
+    }
+  }, [!!overview, workspace.workspaceId]);
   const hasCourse = Boolean(journey.course);
   const startedState = mentor.isStarted ? mentor.isStarted(journey.savedSessionId) : false;
   const checkingStarted = !hasCourse && startedState === null;
@@ -32,6 +38,9 @@ export function LearningJourney({ api, workspace, workspaces, modelsRevision = 0
     : '';
   const teacherStarted = useRef(false);
   useEffect(() => {
+    // A workspace can already list past sessions while the course is still
+    // loading. Let the course binding win, even if its draft has no sent turn.
+    if (loading || !overview || startedState === null) return;
     if (!directWorkbench) { teacherStarted.current = false; return; }
     if (teacherStarted.current || !mentor.onConnect) return;
     teacherStarted.current = true;
@@ -40,7 +49,7 @@ export function LearningJourney({ api, workspace, workspaces, modelsRevision = 0
       course: journey.course,
       ...(preferredSessionId ? { sessionId: preferredSessionId } : {}),
     })).catch(failure => { if (mounted.current) setError(failure.message); });
-  }, [directWorkbench, journey.course, preferredSessionId, mentor.onConnect]);
+  }, [loading, overview, startedState, directWorkbench, journey.course, preferredSessionId, mentor.onConnect]);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   useEffect(() => {
     const abort = new AbortController(); let pending = false;
@@ -88,7 +97,10 @@ export function LearningJourney({ api, workspace, workspaces, modelsRevision = 0
   const opening = journey.phase === 'clarify';
   const openingFields = <>
     <label htmlFor="stgj-start-brief">{tr("想学的主题或要解决的问题", "Topic or problem")} <small>{tr("选填", "Optional")}</small></label>
-    <textarea id="stgj-start-brief" value={setup.brief} maxLength={2000} onChange={event => updateSetup({ brief: event.target.value })} placeholder={tr("例如：我想用 Python 处理表格，先学怎么读入数据。", "For example, I want to read spreadsheets in Python. How do I load the data?")}/>
+    <textarea id="stgj-start-brief" value={setup.brief} maxLength={2000} onChange={event => updateSetup({ brief: event.target.value })}
+      placeholder={setup.mode === 'clarify'
+        ? tr('比如，我想转行做数据分析，每天有半小时，还没想好从哪开始。', 'I have 30 minutes a day and want to switch to data analysis. Where should I start?')
+        : tr('比如，我想用 Python 处理表格，先学怎么读入数据。', 'I want to read spreadsheets in Python. How do I load the data?')}/>
     <div className="stgj-mode-options" role="group" aria-label={tr("老师怎么帮你", "How can your tutor help?")}>
       <button aria-pressed={setup.mode === 'direct'} onClick={() => updateSetup({ mode: 'direct' })}>{tr("按主题学", "Teach this topic")}</button>
       <button aria-pressed={setup.mode === 'clarify'} onClick={() => updateSetup({ mode: 'clarify' })}>{tr("帮我理清目标", "Help me set a goal")}</button>

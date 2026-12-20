@@ -23,6 +23,7 @@ export function TeacherSessionSwitcher({
   onArchive, onArchiveConfirm, onArchiveCancel, onRestore,
 }) {
   const menuId = useId().replace(/:/g, ''), trigger = useRef(null), popup = useRef(null), firstItem = useRef(null);
+  const fromEnd = useRef(false);
   const [open, setOpen] = useState(false), [showArchived, setShowArchived] = useState(false);
   const orderedSessions = useMemo(() => sessionTree ? flattenSessionTree(sessions, sessionTree) : sessions.map(row => ({ ...row, depth: 0, node: null })), [sessions, sessionTree]);
   const close = (restoreFocus = false) => { popup.current?.hidePopover(); setOpen(false); if (restoreFocus) trigger.current?.focus({ preventScroll: true }); };
@@ -44,9 +45,18 @@ export function TeacherSessionSwitcher({
     const toggle = event => {
       const opened = event.newState === 'open';
       setOpen(opened);
-      if (opened) { place(); requestAnimationFrame(() => (firstItem.current?.focus({ preventScroll: true }), place())); }
+      if (opened) {
+        place();
+        requestAnimationFrame(() => {
+          if (!menu.matches(':popover-open')) return;
+          const item = fromEnd.current ? [...menu.querySelectorAll('[role^=menuitem]:enabled')].at(-1) : firstItem.current;
+          fromEnd.current = false;
+          item?.focus();
+          place();
+        });
+      }
     };
-    const dismiss = event => { if (!menu.contains(event.target) && event.target !== button) close(); };
+    const dismiss = event => { if (!menu.contains(event.target) && !button.contains(event.target)) close(); };
     const resize = () => close();
     menu.addEventListener('toggle', toggle);
     window.addEventListener('resize', resize);
@@ -56,16 +66,21 @@ export function TeacherSessionSwitcher({
   }, [menuId]);
   // A switched conversation or a closed teacher must not leave a stale menu.
   useEffect(() => { if (busy) close(); }, [busy]);
-  // The confirmation is its own focus surface; the menu stays mounted beneath
-  // it so cancelling returns to the same list instead of losing the row.
-  useEffect(() => { if (archiveRequest) close(); }, [archiveRequest]);
+  // Return keyboard focus to the trigger when leaving the separate confirmation.
+  const wasConfirming = useRef(false);
+  useEffect(() => {
+    if (archiveRequest) close();
+    else if (wasConfirming.current) trigger.current?.focus({ preventScroll: true });
+    wasConfirming.current = !!archiveRequest;
+  }, [archiveRequest]);
   const choose = (action, value) => { close(true); action?.(value); };
   return <>
     <button ref={trigger} type="button" className="stgt-session-trigger" data-session={currentId || undefined} aria-label={currentId ? tr('切换老师对话，或开始新对话', "Switch tutor sessions or start a new one") : tr('老师对话', "Tutor session")} aria-haspopup="menu" aria-controls={menuId} aria-expanded={open}
       title={tr("切换老师对话，或开始新对话", "Switch tutor sessions or start a new one")} onKeyDown={event => {
         if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
         event.preventDefault();
-        if (popup.current?.matches(':popover-open')) firstItem.current?.focus({ preventScroll: true }); else trigger.current.click();
+        if (popup.current?.matches(':popover-open')) firstItem.current?.focus();
+        else { fromEnd.current = event.key === 'ArrowUp'; trigger.current.click(); }
       }}>
       <span className="stgt-teacher-mark" aria-hidden="true">DS</span><strong>{tr("老师", "Tutor")}</strong><svg className="stgt-session-caret" width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
     </button>
@@ -76,7 +91,7 @@ export function TeacherSessionSwitcher({
       const items = [...popup.current.querySelectorAll('[role^=menuitem]')].filter(item => !item.disabled);
       const index = items.indexOf(document.activeElement);
       const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : event.key === 'ArrowDown' ? (index + 1) % items.length : event.key === 'ArrowUp' ? (index - 1 + items.length) % items.length : null;
-      if (next !== null && items.length) { event.preventDefault(); items[next]?.focus({ preventScroll: true }); }
+      if (next !== null && items.length) { event.preventDefault(); items[next]?.focus(); }
     }}>
       <div className="stgt-session-heading">
         <div><span>{tr("老师对话", "Tutor session")}</span><small>{tr("只显示当前学习空间", "Current space only")}</small></div>
@@ -109,7 +124,7 @@ export function TeacherSessionSwitcher({
               <span className="stgt-session-check" aria-hidden="true">{row.id === currentId && <Icon name="check" size={14}/>}</span>
             </button>
             <button type="button" role="menuitem" className="stgt-session-remove" aria-label={(isEnglish() ? `Archive session: ${archiveTitle(row)}` : `移出对话：${archiveTitle(row)}`)} title={(isEnglish() ? `Archive “${archiveTitle(row)}” (recoverable)` : `移出“${archiveTitle(row)}”（可恢复）`)} disabled={busy || archiveBusy} onClick={() => { close(); onArchive?.(row); }}>
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/></svg>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 4h18v4H3zM5 8v12h14V8m-9 5h4"/></svg>
             </button>
           </div>;
         })}
@@ -158,7 +173,7 @@ export const teacherSessionsCSS = `
 .stgt-session-menu button:hover:not(:disabled),.stgt-session-menu button:focus-visible{background:var(--teacher-wash);outline:0;box-shadow:inset 0 0 0 1px var(--teacher-line)}
 .stgt-session-menu button:focus-visible{outline:2px solid var(--teacher-accent);outline-offset:-2px;box-shadow:none}
 .stgt-session-menu button:disabled{cursor:default;opacity:.55}.stgt-session-menu button[aria-checked=true]{background:color-mix(in srgb,var(--teacher-accent) 9%,var(--teacher-paper));opacity:1}
-.stgt-session-new{margin:0 6px}.stgt-session-list{overflow-y:auto;min-height:0;padding:0 6px 6px;overscroll-behavior:contain;scrollbar-width:thin}
+.stgt-header .stgt-session-menu>button:is(.stgt-session-new,.stgt-session-archived-toggle){box-sizing:border-box;margin-inline:6px;width:auto;align-self:stretch}.stgt-session-list{overflow-y:auto;min-height:0;padding:0 6px 6px;overscroll-behavior:contain;scrollbar-width:thin}
 .stgt-session-divider{height:1px;margin:4px 12px 6px;background:color-mix(in srgb,var(--teacher-line) 70%,transparent)}
 .stgt-session-mark{display:grid;place-items:center;width:18px;flex-shrink:0;color:var(--teacher-muted)}.stgt-session-labels{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
 .stgt-session-labels>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}.stgt-session-labels small{font-size:10px;color:var(--teacher-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

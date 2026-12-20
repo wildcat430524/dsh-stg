@@ -5,8 +5,15 @@ import { clampPanelOffset, floatReserve, layoutOffset, panelGeometry, readTeache
 import { createPanelMorph, watchReducedMotion } from './teacher-morph.js';
 import { studioThemeCSS } from './studio-theme.js';
 
+const TutorTools = React.createContext({});
 export function TeacherWelcome() {
-  return <div className="stgt-welcome"><span className="stgt-welcome-mark" aria-hidden="true"><Icon name="chat" size={24}/></span><h2>{tr("哪里还没想明白？", "What’s still unclear?")}</h2><p>{tr("选中一句话问我，", "Select a passage to ask about it, ")}<br/>{tr("或者直接说说你的想法。", "or share what you’re thinking.")}</p></div>;
+  const { onOpenRetell, onOpenMap } = React.useContext(TutorTools);
+  return <div className="stgt-welcome"><span className="stgt-welcome-mark" aria-hidden="true"><Icon name="chat" size={24}/></span><h2>{tr("哪里还没想明白？", "What’s still unclear?")}</h2><p>{tr("选中一句话问我，", "Select a passage to ask about it, ")}<br/>{tr("或者直接说说你的想法。", "or share what you’re thinking.")}</p>
+    {(onOpenRetell || onOpenMap) && <div className="stgt-welcome-actions">
+      {onOpenRetell && <button type="button" onClick={onOpenRetell}><Icon name="retell" size={15}/>{tr("试着复述一遍", "Practice recall")}</button>}
+      {onOpenMap && <button type="button" onClick={onOpenMap}><Icon name="map" size={15}/>{tr("找回之前的对话", "Find a conversation")}</button>}
+    </div>}
+  </div>;
 }
 function WindowActionIcon({ floating = false }) {
   return <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">{floating ? <><rect x="8" y="8" width="13" height="12" rx="2"/><path d="M16 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1"/></> : <><path d="M14 3h7v7M21 3l-9 9"/><path d="M10 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></>}</svg>;
@@ -211,7 +218,7 @@ export function TeacherFrame({ children, open, teacher, onClose, onExpand, error
           <span className="stgt-branch-dot" style={branchBanner.dotColor ? { background: branchBanner.dotColor } : undefined}/>
         </button>}
       </div>}
-      {error && <p className="stgt-error" role="alert">{error}</p>}{notice && <p className="stgt-notice" role="status">{notice}</p>}<div className="stgt-chat">{teacher}</div>{demo && <div className="stgt-footnote">{tr("未连接模型 · 仅预览交互", "Preview only · No model connected")}</div>}
+      {error && <p className="stgt-error" role="alert">{error}</p>}{notice && <p className="stgt-notice" role="status">{notice}</p>}<div className="stgt-chat"><TutorTools.Provider value={{ onOpenRetell, onOpenMap }}>{teacher}</TutorTools.Provider></div>{demo && <div className="stgt-footnote">{tr("未连接模型 · 仅预览交互", "Preview only · No model connected")}</div>}
       {layout === 'float' && ['n','e','s','w','ne','nw','se','sw'].map(direction => <div key={direction} className={`stgt-resize stgt-resize-${direction}`} role={direction === 'se' ? 'button' : undefined} tabIndex={direction === 'se' ? 0 : undefined} aria-label={direction === 'se' ? tr('调整老师窗口大小，方向键调整宽高', "Resize tutor panel with arrow keys") : undefined} aria-hidden={direction !== 'se' ? true : undefined} title={direction === 'se' ? tr('拖动调整大小，方向键调整宽高', "Drag or use arrow keys to resize") : undefined} onPointerDown={event => startResize(event, direction)} onPointerMove={resizeMove} onPointerUp={stopResize} onPointerCancel={stopResize} onLostPointerCapture={stopResize} onKeyDown={keyboardResize}/>)}
     </aside>}
   </div>;

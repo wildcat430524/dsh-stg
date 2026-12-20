@@ -224,7 +224,9 @@ app.whenReady().then(async () => {
     await click('学习内容');
     await wait("!!document.querySelector('.stgt-session-trigger')");
     assert.equal(await currentSession(), newSessionId);
-    checks.push('full native main-conversation round trip keeps the selected teacher conversation');
+    await wait(`(${composerText}).includes('空白对话里的草稿')`, 8000);
+    assert.equal(await js(composerText), before);
+    checks.push('full native main-conversation round trip keeps the selected teacher conversation and its exact unsent draft');
     await shot('teacher-session-restored');
 
     // The recoverable archive, end to end through the real UI. The target is the

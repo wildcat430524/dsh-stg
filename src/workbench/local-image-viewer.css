@@ -1,0 +1,7 @@
+:is(.stgw-editor-surface,.stgw-markdown) img[data-stgv-asset]{cursor:zoom-in}
+:is(.stgw-editor-surface,.stgw-markdown) img[data-stgv-asset="svg"]{background:#fff}
+:is(.stgw-editor-surface,.stgw-markdown) img[data-stgv-asset]:focus-visible{outline:2px solid var(--stgw-accent,#4779dc);outline-offset:3px}
+.stgv-lightbox .stgv-asset-stage{background:#fff;margin:0;padding:0;overscroll-behavior:contain}
+.stgv-asset-stage::before{display:none}
+.stgv-asset-stage[data-zoomed=true]{touch-action:none}
+.stgv-asset-stage>img{display:block;max-width:none;height:auto;margin:0 auto}

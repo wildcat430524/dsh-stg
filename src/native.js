@@ -647,6 +647,8 @@ function NativeWorkbench({ useWorkspaces, api, mentorSessions, draftRegistry, op
     }),
     h(BlindRetellModal, {
       open: Boolean(retellTarget),
+      workspaceId: workspace.workspaceId,
+      context: retellTarget?.context,
       defaultTopic: retellTarget?.topic || '',
       peekExcerpt: retellTarget?.peekExcerpt || '',
       busy,

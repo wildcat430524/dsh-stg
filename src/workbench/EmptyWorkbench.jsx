@@ -31,9 +31,9 @@ function EmptyMotif({ view }) {
 }
 
 const READ_STEPS = [
-  { num: '01', get title() { return tr('对齐目标与起点', "Set a starting point"); }, get body() { return tr('在右侧继续和老师聊清基础、方向，或先做几道摸底。', "Discuss your background and goals with your tutor or try a short placement exercise."); } },
-  { num: '02', get title() { return tr('自动同步讲义', "See your first lesson"); }, get body() { return tr('老师建好第一课教学引导后，左侧会自动切入阅读与编辑。', "Once the tutor creates the first guide, it opens here for reading and editing."); } },
-  { num: '03', get title() { return tr('逐轮作答评估', "Get feedback each round"); }, get body() { return tr('切到「作答」写思路并保存，原答与导师反馈按轮次留存。', "Save your reasoning under Answers. Your work and feedback stay together by round."); } },
+  { num: '01', get title() { return tr('说说你的目标', "Set a starting point"); }, get body() { return tr('告诉老师你想做什么，已经会哪些。', "Tell your tutor your goal and what you already know."); } },
+  { num: '02', get title() { return tr('读第一课', "Read lesson one"); }, get body() { return tr('讲义写好后会自动打开。选中原文就能提问。', "Your guide opens here when ready. Select text to ask about it."); } },
+  { num: '03', get title() { return tr('试着答题', "Try the questions"); }, get body() { return tr('保存思路，请老师点评，再到「复习」看反馈。', "Save your answers and ask for feedback. Revisit it in Review."); } },
 ];
 
 const REVIEW_PAIRS = [
@@ -68,13 +68,13 @@ export function EmptyWorkbench({
   const heading = mode === 'answer'
     ? tr('本轮题目与作答区会出现在这里', "Questions and answers will appear here")
     : mode === 'review'
-      ? tr('原答与导师反馈会沉淀在这里', "Your work and feedback will appear here")
+      ? tr('在这里回看作答和点评', "Your work and feedback will appear here")
       : tr('课程讲义会出现在这里', "Your study guide will appear here");
   const lead = mode === 'answer'
     ? tr('等老师发布当前轮练习（每轮 1–3 题）后，每道题会在这里展开独立作答框，支持代码与公式，草稿自动保留。', "Each round has 1–3 questions. When your tutor posts them, you can answer here with code and equations. Drafts are kept automatically.")
     : mode === 'review'
       ? tr('提交作答并由老师评估后，你的初始作答、修订轨迹与导师反馈会按轮次完整保留，方便随时回看。', "After your tutor reviews your answers, you can revisit the originals, revisions and feedback by round.")
-      : tr('继续在右侧和老师定好方向；老师按课次生成教学引导后，这里会自动同步为可阅读、可编辑、可划词追问的讲义。', "Choose a direction with your tutor on the right. When a lesson is ready, you can read, edit and ask about any passage here.");
+      : tr('已经和老师定好方向了？可以请老师写第一课了。', "Agreed on a starting point? Ask your tutor to prepare the first lesson.");
   const canStage = Boolean(onStagePrompt && (mode === 'read' || mode === 'answer'));
 
   return <div className="stgw-ec-wrap" data-empty-view={mode}>

@@ -224,6 +224,7 @@ function Preview() {
   const [sessionTree, setSessionTree] = useState(INITIAL_TREE);
   const [currentSessionId, setCurrentSessionId] = useState(showcase ? 'sess-branch-1' : 'sess-root');
   const [mapOpen, setMapOpen] = useState(false);
+  const activeContext = React.useRef({});
   const [retellTarget, setRetellTarget] = useState(null);
   const [modelsRevision, setModelsRevision] = useState(0);
   const [savedIds, setSavedIds] = useState({});
@@ -280,6 +281,7 @@ function Preview() {
       else setVisible(true);
     },
     onBranch: async context => { openDemoBranch(context, 'branch'); },
+    onContextChange: context => { activeContext.current = context; },
     onOpenRetell: context => {
       setRetellTarget({
         context,
@@ -383,7 +385,7 @@ function Preview() {
       <span>身边的老师 · 交互预览（示例课程）</span>
       <div style={{ display: 'flex', gap: 12 }}>
         <button style={{ background: 'transparent', color: 'inherit', border: 0, cursor: 'pointer' }} onClick={() => setMapOpen(true)}>理解地图</button>
-        <button style={{ background: 'transparent', color: 'inherit', border: 0, cursor: 'pointer' }} onClick={() => mentor.onOpenRetell({})}>闭卷复述</button>
+        <button style={{ background: 'transparent', color: 'inherit', border: 0, cursor: 'pointer' }} onClick={() => mentor.onOpenRetell(activeContext.current)}>闭卷复述</button>
         <button style={{ background: 'transparent', color: 'inherit', border: 0, cursor: 'pointer' }} onClick={() => { document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; }}>切换明暗</button>
       </div>
     </div>
@@ -395,7 +397,7 @@ function Preview() {
         sessionControl={sessionControl}
         branchBanner={branchBanner}
         onOpenMap={() => setMapOpen(true)}
-        onOpenRetell={() => mentor.onOpenRetell({})}
+        onOpenRetell={() => mentor.onOpenRetell(activeContext.current)}
         onClose={() => setVisible(false)}
         onExpand={() => setFull(true)}
       >
@@ -422,6 +424,8 @@ function Preview() {
     />
     <BlindRetellModal
       open={Boolean(retellTarget)}
+      workspaceId={workspaceId}
+      context={retellTarget?.context}
       defaultTopic={retellTarget?.topic || ''}
       peekExcerpt={retellTarget?.peekExcerpt || ''}
       onSubmit={({ topic, retellText, asBranch }) => {

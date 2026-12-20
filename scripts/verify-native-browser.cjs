@@ -11,6 +11,11 @@ app.whenReady().then(async () => {
   const js = code => Promise.race([w.webContents.executeJavaScript(code, true), new Promise((_, reject) => { const timer = setTimeout(() => reject(Error('Renderer did not answer: ' + code.slice(0, 100))), 10000); timer.unref(); })]);
   const wait = async expression => { const until = Date.now() + 45000; while (Date.now() < until) { if (await js(expression)) return; await new Promise(resolve => setTimeout(resolve, 120)); } throw Error('Native UI condition failed: ' + expression); };
   const click = async label => js(`(()=>{const e=[...document.querySelectorAll('button')].find(e=>e.textContent.trim()===${JSON.stringify(label)}||e.getAttribute('aria-label')===${JSON.stringify(label)});if(!e)throw Error('Missing action '+${JSON.stringify(label)});e.click();})()`);
+  const fill = (selector, text) => js(`(() => {
+    const el = document.querySelector(${JSON.stringify(selector)});
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value').set.call(el, ${JSON.stringify(text)});
+    el.dispatchEvent(new Event('input', {bubbles:true}));
+  })()`);
   const dismissPreview = async () => {
     await js("(()=>{const dialog=[...document.querySelectorAll('[role=dialog]')].find(e=>e.textContent.includes('开始使用'));dialog?.querySelector('button[aria-label=关闭]')?.click();})()");
     // 0.2.0 hosts open a first-run API-key dialog in a profile with no model
@@ -23,13 +28,15 @@ app.whenReady().then(async () => {
       await wait("!document.body.textContent.includes('预览版说明')");
     }
   };
-  const shot = async name => { await js('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))'); await js("document.getAnimations().filter(a=>Number.isFinite(a.effect?.getTiming().iterations)).forEach(a=>a.finish())"); await js("(()=>{const s=document.createElement('style');s.id='stg-qa-settled-frame';s.textContent='.stgw-root *,.stgj-root *,.stgw-onboarding *{animation:none!important;transition:none!important}';document.head.append(s)})()"); await fs.writeFile(path.join(process.env.STG_NATIVE_OUTPUT, name + '.png'), (await w.webContents.capturePage(undefined,{stayAwake:true})).toPNG());await js("document.getElementById('stg-qa-settled-frame')?.remove()"); };
+  const shot = async name => { await js('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))'); await js("document.getAnimations().filter(a=>Number.isFinite(a.effect?.getTiming().iterations)).forEach(a=>a.finish())"); await js("(()=>{const s=document.createElement('style');s.id='stg-qa-settled-frame';s.textContent='.stgw-root *,.stgj-root *,.stgw-onboarding *,.stgl-page *,.stgm-dialog,.stgr-dialog{animation:none!important;transition:none!important}';document.head.append(s)})()"); await js("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))"); await new Promise(r=>setTimeout(r,220)); await fs.writeFile(path.join(process.env.STG_NATIVE_OUTPUT, name + '.png'), (await w.webContents.capturePage(undefined,{stayAwake:true})).toPNG());await js("document.getElementById('stg-qa-settled-frame')?.remove()"); };
   w.webContents.on('console-message', event => { if (event.level === 'error' && !event.message.includes('favicon')) { const message = event.message.replace(/token=[^\s&]+/g, 'token=[redacted]'); errors.push(message); console.error('Renderer: ' + message); } });
   const switchLanguage = async value => {
     await js(`(() => { const select = document.querySelector('.stgs-language select'); select.value = ${JSON.stringify(value)}; select.dispatchEvent(new Event('change', { bubbles: true })); })()`);
     await wait(`document.querySelector('.stgw-library,.stgj-root')?.lang === '${value === 'en' ? 'en' : 'zh'}'`);
   };
-  const deadline = setTimeout(() => { console.error('Native browser acceptance exceeded 120 seconds.'); app.exit(1); }, 120000);
+  // Leave room for capturePage on Windows when several host versions run together.
+  // Each UI condition still has its own 45-second limit.
+  const deadline = setTimeout(() => { console.error('Native browser acceptance exceeded 240 seconds.'); app.exit(1); }, 240000);
   let ok = false;
   try {
     await w.loadURL(process.env.STG_NATIVE_URL);
@@ -84,7 +91,7 @@ app.whenReady().then(async () => {
     await wait("!document.querySelector('.stgw-round-menu:popover-open')");
     checks.push('real DSH opens the current recorded round by default, not the stale historical round or answer view, and the menu check mark matches');
     assert.equal(await js("!!document.querySelector('.stgw-outline')||!!document.querySelector('.stgw-resizer')||!!document.querySelector('button[aria-label=展开学习目录]')"), false);
-    assert.deepEqual(await js("[...document.querySelectorAll('.stgw-page-tabs button[aria-pressed]')].map(e=>e.textContent)"), ['教学引导', '学生回答', '当前章节进度', '总体进度', '思维模型']);
+    assert.deepEqual(await js("[...document.querySelectorAll('.stgw-page-tabs button[role=tab]')].map(e=>e.textContent)"), ['阅读','作答','复习','当前章节进度', '总体进度', '思维模型']);
     checks.push('native learning has no directory sidebar and uses STG Desk style horizontal document/progress tabs');
     // Direct editing in the real DSH shell: the teaching body is editable on
     // open, exactly like STG Desk, with no pencil/eye gate or mode switch.
@@ -100,7 +107,7 @@ app.whenReady().then(async () => {
     await switchLanguage('en');
     assert.ok(await js("window.__nativeEditor===document.querySelector('.visual-document') && window.__nativeEditor.textContent.includes('原生就地编辑')"));
     assert.ok(await js("window.__nativeEditor.getAttribute('aria-label').startsWith('Learning document') && document.querySelector('.edh-code-copy')?.textContent === 'Copy code'"));
-    assert.deepEqual(await js("[...document.querySelectorAll('.stgw-page-tabs button[aria-pressed]')].map(e=>e.textContent)"), ['Study guide','Answers','Chapter progress','Overall progress','Mental models']);
+    assert.deepEqual(await js("[...document.querySelectorAll('.stgw-page-tabs button[role=tab]')].map(e=>e.textContent)"), ['Read','Answers','Review','Chapter progress','Overall progress','Mental models']);
     assert.equal(await js("document.querySelector('.stgw-round-trigger').textContent.trim()"), 'Round 1');
     assert.ok(await js("(()=>{const tabs=document.querySelector('.stgw-page-tabs');return tabs.scrollWidth<=tabs.clientWidth+1})()"), 'English tabs fit the native desktop pane');
     await shot('english-workbench');
@@ -141,9 +148,9 @@ app.whenReady().then(async () => {
     await click('切换本课教学轮次');await wait("document.activeElement?.getAttribute('role')==='menuitemradio'");
     await js("[...document.querySelectorAll('.stgw-round-menu button')].find(e=>e.textContent.includes('第二轮')).click()");
     await wait("document.querySelector('.stgw-file-label')?.textContent.includes('第二轮_教学引导')");
-    await click('学生回答');await wait("document.querySelector('#stgw-view-panel')?.textContent.includes('本轮暂无作答记录')");
+    await click('作答');await wait("document.querySelector('#stgw-view-panel')?.textContent.includes('本轮暂无作答记录')");
     assert.match(await js("document.querySelector('.stgw-round-trigger').textContent"), /第二轮/);
-    await click('教学引导');await wait("document.querySelector('.stgw-file-label')?.textContent.includes('第二轮_教学引导')");
+    await click('阅读');await wait("document.querySelector('.stgw-file-label')?.textContent.includes('第二轮_教学引导')");
     checks.push('real DSH renders the left round menu and keeps the same historical round between the teaching and answer panels');
     // Leaving and re-entering the learning space defaults back to the recorded
     // current round instead of keeping the last browsed historical round.
@@ -157,7 +164,7 @@ app.whenReady().then(async () => {
 
     await click('当前章节进度'); await wait("!!document.querySelector('.stgw-progress-page')");
     await click('总体进度'); await wait("document.querySelector('.stgw-progress-page')?.getAttribute('aria-label')==='总体进度'");
-    await click('教学引导'); await wait("!!document.querySelector('.stgw-lesson-title')");
+    await click('阅读'); await wait("!!document.querySelector('.stgw-lesson-title')");
     checks.push('native progress pages open original file evidence and return to the same course');
     assert.equal(await js("!!document.querySelector('.stgw-workspace-select')"), false);
     checks.push('real DSH sidebar opens native learning page with demo course');
@@ -187,6 +194,27 @@ app.whenReady().then(async () => {
     checks.push('answers save through authenticated Host and the assessment request is staged in the docked native teacher without leaving the round');
     assert.equal(await js("document.querySelectorAll('[aria-label=发送消息]').length"), 1);
     await shot('native-mentor');
+    await click('试着复述一遍');
+    await wait("!!document.querySelector('.stgr-dialog[open]')");
+    await fill('.stgr-dialog input', '切片的右边界');
+    await fill('.stgr-dialog textarea', '从下标 1 开始，到下标 3 之前停下。');
+    await click('关闭闭卷复述');
+    await wait("!document.querySelector('.stgr-dialog[open]')");
+    await click('发起闭卷复述');
+    await wait("!!document.querySelector('.stgr-dialog[open]')");
+    assert.equal(await js("document.querySelector('.stgr-dialog input').value"), '切片的右边界');
+    assert.match(await js("document.querySelector('.stgr-dialog textarea').value"), /之前停下/);
+    await shot('native-recall');
+    await click('关闭闭卷复述');
+    await click('找回之前的对话');
+    await wait("!!document.querySelector('.stgm-dialog[open] .stgm-locate')");
+    await click('定位当前对话');
+    assert.equal(await js("document.activeElement.matches('.stgm-card[data-current=true] .stgm-card-main')"),true);
+    await shot('native-map');
+    await click('关闭理解地图');
+    assert.match(await js(composer), /我已保存本轮作答/);
+    assert.doesNotMatch(await js(composer), /之前停下/);
+    checks.push('recall retains both edited topic and text on reopen, and locating a session on the map preserves the native draft');
     // Expanding to the full main conversation and coming back still works.
     await click('回到 DSH 主对话');
     await wait("!document.querySelector('.stgj-root')&&document.querySelectorAll('[aria-label=发送消息]').length===1");
@@ -352,6 +380,14 @@ app.whenReady().then(async () => {
     await click('学习内容'); await wait("!!document.querySelector('.stgj-root')");
     await click('管理学习会话');
     await wait("document.querySelectorAll('.stgl-card').length===2&&!!document.querySelector('.stgl-card.stgl-current')");
+    await fill('.stgl-search', 'no matching session 93e5');
+    await wait("!!document.querySelector('.stgl-empty')");
+    await click('只看置顶');
+    await click('清除筛选');
+    await wait("document.querySelectorAll('.stgl-card').length===2&&document.querySelector('.stgl-search').value===''");
+    checks.push('session manager resets search and pinned filters together and restores the same workspace');
+    await wait("(()=>{const card=document.querySelector('.stgl-card'),r=card.getBoundingClientRect();return r.width>80&&r.height>80&&card.contains(document.elementFromPoint(r.left+10,r.top+10))})()");
+    await shot('native-sessions');
     await js("document.querySelector('.stgl-card:not(.stgl-current) .stgl-card-bottom button').click()");
     await wait(`!document.querySelector('.stgl-page')&&${composer}===${JSON.stringify(editedOpening)}`);
     assert.equal(await initialSession(), newOpeningSessionId, 'Revisiting a previous conversation from management should keep the new opening binding');

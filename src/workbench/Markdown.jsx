@@ -1,5 +1,5 @@
 import { tr } from '../i18n.js';
-import React, { useEffect, useId, useMemo } from 'react';
+import React, { useEffect, useId, useMemo, useRef } from 'react';
 import MarkdownIt from 'markdown-it';
 import DOMPurify from 'dompurify';
 import katex from 'katex';
@@ -15,6 +15,7 @@ import { localDocumentPath } from './model.js';
 import { studyMarkers } from './study-markers.js';
 import { splitTeachingVisuals } from '../teaching-visual.js';
 import { TeachingVisualCard, ensureTeachingVisualsStyle } from './TeachingVisuals.jsx';
+import { LocalImageViewer } from './LocalImageViewer.jsx';
 
 for (const [name, language] of Object.entries({ javascript, typescript, python, json, bash, css, xml })) hljs.registerLanguage(name, language);
 const md = new MarkdownIt({ html: false, linkify: true, typographer: false, highlight(code, language) {
@@ -79,6 +80,7 @@ md.renderer.rules.heading_open = (tokens, index, options, env, self) => {
 
 export function Markdown({ content = '', path = '', workspaceId = '', onOpenDocument, className = '' }) {
   const id = useId().replace(/:/g, '');
+  const surface = useRef(null);
   const result = useMemo(() => {
     try {
       const parts = splitTeachingVisuals(typeof content === 'string' ? content : '');
@@ -106,14 +108,15 @@ export function Markdown({ content = '', path = '', workspaceId = '', onOpenDocu
       target?.scrollIntoView({ block: 'start', behavior: 'auto' });
     }
   };
-  if (!result.hasVisuals) {
-    return <div className={`stgw-markdown ${className}`} onClick={handleLinkClick} dangerouslySetInnerHTML={{ __html: result.parts[0]?.html || '' }} />;
-  }
-  return <div className={`stgw-markdown ${className}`} onClick={handleLinkClick}>
-    {result.parts.map((part, index) => part.kind === 'visual'
-      ? <TeachingVisualCard key={`v:${index}`} data={part.data} identity={`md:${path}:${index}:`}/>
-      : <div key={`m:${index}`} dangerouslySetInnerHTML={{ __html: part.html }}/>)}
-  </div>;
+  const props = { ref: surface, className: `stgw-markdown ${className}`, onClick: handleLinkClick };
+  return <>
+    {result.hasVisuals ? <div {...props}>
+      {result.parts.map((part, index) => part.kind === 'visual'
+        ? <TeachingVisualCard key={`v:${index}`} data={part.data} identity={`md:${path}:${index}:`}/>
+        : <div key={`m:${index}`} dangerouslySetInnerHTML={{ __html: part.html }}/>)}
+    </div> : <div {...props} dangerouslySetInnerHTML={{ __html: result.parts[0]?.html || '' }}/> }
+    <LocalImageViewer key={JSON.stringify([workspaceId, path])} surface={surface}/>
+  </>;
 }
 
 export class SectionBoundary extends React.Component {

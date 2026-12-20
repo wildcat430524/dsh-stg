@@ -15,22 +15,18 @@
  * - 无法识别轮次时：rounds 为空数组，preamble.content 仍是完整正文，
  *   UI 可退回到「完整文档」标签页展示。
  *
- * 与 lib/stg.cjs 对齐：ROUND_PATTERN 与 TAIL_PATTERN 逐字沿用 parseQuestions 的
- * /第[一二三四五六七八九十\d]+轮|费曼(?:诊断)?轮|摸底轮/ 与 /最终复评|正确答案/，
- * 保证右侧「作答记录」的轮次名与作答区 parsed.current 的 round 名完全一致。
+ * 与 lib/stg.cjs 共用轮次识别和编号，保证「作答记录」与作答区指向同一轮。
  *
  * 下标（start / end）一律是 JavaScript 字符串下标，即 UTF-16 code unit 偏移，
  * 用代理对（emoji 等）时可直接用于 String.prototype.slice。
  */
 
 const MarkdownIt = require('markdown-it');
+const { ROUND_PATTERN, QUESTION_PATTERN, MENTOR_HEADING, TAIL_PATTERN, roundLabel, roundKey } = require('./stg.cjs');
 
 // Match the question parser: commented future rounds are not history headings.
 const md = new MarkdownIt({ html: true });
 
-// 轮次词表：与 lib/stg.cjs parseQuestions 完全一致。
-const { ROUND: ROUND_PATTERN, TAIL: TAIL_PATTERN, FEEDBACK } = require('./structure.cjs');
-// 文档尾部导师栏目：parseQuestions 遇到这些标题就停止收集题目。
 // 导师评估/反馈类标题：即使与轮次标题同级，也必须留在本轮区块内（不另开区块）。
 // 词表对齐 lib/stg.cjs parseQuestions 的 /评估|解析|复评/（它把这些标题视作导师栏目、不再收题），
 // 并补上常见的导师反馈措辞。注意顺序：轮次标题先判定，TAIL 标题（最终复评/正确答案）最先判定，
@@ -94,7 +90,7 @@ function collectHeadings(source, tokens, starts) {
       rawTitle: rawLine,
       round: round ? round[0] : null,
       tail: TAIL_PATTERN.test(label),
-      mentor: MENTOR_PATTERN.test(label) || FEEDBACK.test(label),
+      mentor: MENTOR_PATTERN.test(label) || MENTOR_HEADING.test(label),
     });
   }
   return headings;
@@ -112,7 +108,7 @@ function mentorSections(source, headings, from, to) {
   for (const heading of inside) {
     const parent = result.at(-1);
     if (parent && heading.tagLevel > parent.level) continue; // 嵌套：已包含在父段内
-    const end = inside.find(other => other.start > heading.start && other.tagLevel <= heading.tagLevel)?.start ?? to;
+    const end = headings.find(other => other.start > heading.start && other.start < to && other.tagLevel <= heading.tagLevel)?.start ?? to;
     result.push({ title: heading.label, level: heading.tagLevel, content: source.slice(heading.start, end), start: heading.start, end });
   }
   return result;
@@ -154,11 +150,11 @@ function finishBlock(source, block, end) {
  *   length: number
  * }}
  */
-function analyzeAnswerRecords(source) {
+function analyzeAnswerRecords(source, tokens) {
   if (typeof source !== 'string') throw new TypeError('analyzeAnswerRecords 需要学生回答文档的 Markdown 原文（字符串）。');
 
   const starts = lineStarts(source);
-  const headings = collectHeadings(source, md.parse(source, {}), starts);
+  const headings = collectHeadings(source, tokens ?? md.parse(source, {}), starts);
 
   const blocks = [];
   // 文档开头到第一个可识别区块之间的原文（含文件标题、说明、引用）永远是第一个区块。
@@ -186,8 +182,10 @@ function analyzeAnswerRecords(source) {
     //    而 `### 导师评估 · 第一轮回顾` 是导师反馈（留在此前轮次里，不另开轮次）。
     //    已是本轮、又带导师措辞的 `## 第二轮总结` 也只算本轮的小结，不另开新区块。
     const pureRound = heading.round !== null && heading.label.startsWith(heading.round);
-    const sameRoundSummary = heading.mentor && current.kind === 'round' && heading.round === currentRound;
-    if (heading.round && pureRound && !sameRoundSummary) {
+    const sameRound = current.kind === 'round' && roundKey(heading.round) === roundKey(currentRound);
+    // Some lessons repeat the round on every peer question heading.
+    const belongsToRound = sameRound && (heading.mentor || QUESTION_PATTERN.test(heading.label));
+    if (heading.round && pureRound && !belongsToRound) {
       const startsNewRound = current.kind !== 'round' || heading.tagLevel <= currentLevel || heading.round !== currentRound;
       if (startsNewRound) {
         if (current) close(heading.start);
@@ -198,7 +196,7 @@ function analyzeAnswerRecords(source) {
       continue;
     }
     // 3) 导师评估/反馈标题：留在当前轮次区块内（含同级），不新开区块、不改写顺序。
-    if (heading.mentor) continue;
+    if (heading.mentor || belongsToRound) continue;
     // 4) 其他标题：只有在当前已进入轮次区块、且同级或更浅时才切出普通区块。
     //    文件头（preamble）里的说明性标题不切块，保持整段原文。
     //    只认 ATX 标题（#）：`---` / `===` 紧贴正文行会被 Markdown 解析成 setext 标题，
@@ -226,7 +224,7 @@ function analyzeAnswerRecords(source) {
       };
       rounds.push({
         title: block.title,
-        round: block.title.match(ROUND_PATTERN)?.[0] ?? block.title,
+        round: roundLabel(block.title.match(ROUND_PATTERN)?.[0] ?? block.title),
         rawTitle: block.rawTitle,
         level: block.level,
         index: rounds.length + 1,

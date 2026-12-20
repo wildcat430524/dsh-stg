@@ -1,4 +1,5 @@
 import { tr, isEnglish, uiLocale } from '../i18n.js';
+import { changedAnswer } from '../../vendor/stg/learning-core.cjs';
 // Display and draft helpers. Learning facts are always read from workspace files.
 export const VIEWS = ['read', 'answer', 'review'];
 export const asText = value => typeof value === 'string' ? value : '';
@@ -104,8 +105,8 @@ export function currentQuestions(snapshot) {
  */
 /** Answers that carry something the document does not have yet. */
 export function pendingAnswers(answers, snapshot) {
-  const saved = new Map(currentQuestions(snapshot).map(q => [q.id, q.answer.value.trim()]));
-  return Object.entries(answers || {}).filter(([id, text]) => typeof text === 'string' && text.trim() && text.trim() !== (saved.get(id) ?? ''));
+  const saved = new Map(currentQuestions(snapshot).map(q => [q.id, q.answer.value]));
+  return Object.entries(answers || {}).filter(([id, text]) => typeof text === 'string' && changedAnswer(text, saved.get(id) ?? ''));
 }
 export function answersToSave(answers, snapshot) {
   const questions = currentQuestions(snapshot), valid = new Set(questions.map(q => q.id));
@@ -135,7 +136,7 @@ export function acceptSave(entry, request, snapshot) {
     if (typeof text !== 'string' || !text.trim()) continue;
     const original = oldQuestions.find(q => q.id === id);
     // Text that only mirrors the saved answer holds nothing to recover.
-    if (original && text.trim() === original.answer.value.trim()) continue;
+    if (original && !changedAnswer(text, original.answer.value)) continue;
     const matches = original ? nextQuestions.filter(q => identity(q) === identity(original)) : [];
     if (matches.length === 1 && !Object.hasOwn(answers, matches[0].id)) answers[matches[0].id] = text;
     else orphanAnswers.push({ title: original?.title || (isEnglish() ? `Question ${id}` : `问题 ${id}`), round: asText(original?.round), text });

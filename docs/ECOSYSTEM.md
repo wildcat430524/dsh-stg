@@ -1,6 +1,6 @@
 # STG 生态来源与教学 Skill 注册
 
-核查日期：2026-11-15（Asia/Shanghai）。学习内容和进度保存在所选的学习目录。
+核查日期：2026-12-20（Asia/Shanghai）。学习内容和进度保存在所选的学习目录。
 
 ## 保留的职责
 
@@ -14,7 +14,7 @@
 
 ## 来源与许可
 
-- `vendor/stg/` 的解析核心和 `src/editor/stg/` 的编辑器源于 STG Desk 提交 `6b047b17a99d8e467a238b20500698df12d1a5a6`，保留 MIT 许可及各自的 `PROVENANCE.md`。
+- `src/editor/stg/` 源于 STG Desk 提交 `6b047b17a99d8e467a238b20500698df12d1a5a6`。`vendor/stg/` 包括 Desk 的作答与进度模块，以及 StepsToGreat 的交接、轮次、掌握判定和引用长度处理。详见[来源与许可](../vendor/stg/PROVENANCE.md)。
 - 插件固定使用 [Steps2Great-skill 1.3.2](https://github.com/wildcat430524/Steps2Great-skill/tree/7732733a2513370707ee2f0a02113b1ccd4fb715)，包含跨客户端升级保护与中英文档案校验。启动时不会下载或改写学生目录。
 - Skill 的代码与文档分别保留原有 `LICENSE` 和 `LICENSE-DOCS`；引用和再分发应同时保留这些文本及来源，不以插件根目录的 MIT 标签覆盖教学文档许可。
 - StudyMate、WorkDSH、思源只用于架构和交互研究，未复制思源主项目实现。

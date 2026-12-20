@@ -10,15 +10,17 @@ import { SelectionToolbar } from './SelectionToolbar.jsx';
 import { readSelection } from './selection-anchor.js';
 import { learningLibraryCSS } from './LearningLibrary.jsx';
 import { Markdown, SectionBoundary } from './Markdown.jsx';
-import { Icon, Empty, ViewTabs } from './Navigation.jsx';
-import { LessonAccessBar, LearningProgressPage, lessonNavigationCSS } from './LessonNavigation.jsx';
+import { AnswerGuide, SectionPicker } from './StudyFlow.jsx';
+import { Question } from './Question.tsx';
+import { Icon, Empty } from './Navigation.jsx';
+import { LessonAccessBar, LessonLocation, LearningProgressPage, lessonNavigationCSS } from './LessonNavigation.jsx';
 import { MentalModelsPage } from './MentalModelsPage.jsx';
 import { EmptyWorkbench, emptyWorkbenchCSS } from './EmptyWorkbench.jsx';
 import { deriveJourney, extraWorkspaceDocuments } from './journey-model.js';
 import { answerRoundMarkdown } from './lesson-navigation.js';
 import { ConflictDialog, HistoryDialog } from './Dialogs.jsx';
 import { acceptSave, answersToSave, asText, pendingAnswers, basename, courseLocation, createCheckRunner, createRequestGate, currentQuestions, draftKey, draftRecord, hasChanges, initialLocation, newDocumentEntry, normalizeCourses, operationId, readDraft, readableDate, reconcileExternal, recoverEntryDraft, saveDraft, titleOf } from './model.js';
-import { roundKey } from '../round.js';
+import { roundKey, roundToken } from '../round.js';
 import { readingMemory, roundStart } from './reading-position.js';
 
 function storage() { try { return globalThis.localStorage; } catch { return null; } }
@@ -75,7 +77,8 @@ function WorkspaceWorkbench({ embedded = false, api, workspaces, workspaceId, mo
   const roundArchive = scopedAnswer && (!worksheetMatches || (!!recordedRoundId && selectedRoundId !== recordedRoundId));
   const readOnlyAnswer = answerMissing || roundArchive;
   const roundAnswer = useMemo(() => scopedAnswer ? answerRoundMarkdown(snapshot, selectedRoundKey) : '', [scopedAnswer, snapshot, selectedRoundKey]);
-  const questions = currentQuestions(snapshot);
+  const english = isEnglish();
+  const questions = useMemo(() => currentQuestions(snapshot), [snapshot, english]);
   // Assessment needs something to assess: a saved attempt or answers typed now.
   const canAssess = questions.some(q => q.answer.value.trim()) || pendingAnswers(entry?.answers, snapshot).length > 0;
   const scrollKey = JSON.stringify([path, view, selectedRoundId]);
@@ -224,7 +227,10 @@ function WorkspaceWorkbench({ embedded = false, api, workspaces, workspaceId, mo
     if (selectedRound?.path !== path) return;
     // A place the learner already read to wins over the round anchor.
     if (scrollPositions.current.has(scrollKey)) return;
-    const title = selectedRound.title.trim(), deadline = performance.now() + 10000;
+    // An independent file can have both "# 第2轮教学" and "## 第2轮".
+    // Use the round itself as the anchor while respecting any teaching sections above it.
+    const title = (path !== course.guidePath && roundToken(selectedRound.title)) || selectedRound.title.trim();
+    const deadline = performance.now() + 10000;
     let frame = 0, attempts = 0;
     const locate = () => {
       // The teaching body is the same Tiptap surface as STG Desk, so the round
@@ -243,15 +249,15 @@ function WorkspaceWorkbench({ embedded = false, api, workspaces, workspaceId, mo
     };
     frame = requestAnimationFrame(locate);
     return () => cancelAnimationFrame(frame);
-  }, [selectedRoundId, selectedRound?.path, selectedRound?.title, path, view, !!snapshot, progressPage]);
+  }, [selectedRoundId, selectedRound?.path, selectedRound?.title, course?.guidePath, path, view, !!snapshot, progressPage]);
 
-  function rememberState(patch) {
+  const rememberState = useCallback(patch => {
     if (!startup.current || !api.updateState) return;
     stateWrites.current = stateWrites.current.catch(() => {}).then(() => api.updateState({ workspaceId, patch })).catch(error => {
       if (mounted.current) setNotice((isEnglish() ? `Reading position not saved: ${errorMessage(error)}` : `阅读位置暂未写入工作区：${errorMessage(error)}`));
     });
-  }
-  function navigate(nextPath, nextCourseId, nextView, nextRoundId) {
+  }, [api, workspaceId]);
+  const navigate = useCallback((nextPath, nextCourseId, nextView, nextRoundId) => {
     if (!nextPath) return;
     if (scroll.current && !progressPage) scrollPositions.current.set(scrollKey, scroll.current.scrollTop);
     const belongs = courses.find(c => [c.guidePath, c.answerPath, ...c.rounds.map(r => r.path)].includes(nextPath));
@@ -266,13 +272,14 @@ function WorkspaceWorkbench({ embedded = false, api, workspaces, workspaceId, mo
     }
     setProgressPage(null); setCourseId(id); setPath(nextPath); setView(mode); setSelectedRoundId(nextRoundId || ''); setSelection(null); setNotice(''); setConflict(null); setExternalUpdate(null); setHistory(null); historyGate.current.cancel();
     if (courses.length || id) rememberState({ ...(id ? { lastCourseId: id } : {}), lastDocumentPath: nextPath, lastView: mode });
-  }
+  }, [courses, courseId, progressPage, rememberState, scrollKey, selectedRound?.path, selectedRoundId]);
   // Switching course follows the same rule as entering learning: the recorded
   // current round, then its teaching entry. Historical rounds stay reachable
   // through the round menu, they are just not the default.
   function selectCourse(next) { const target = courseLocation(next); navigate(target.path || next.guidePath || next.rounds[0]?.path || next.answerPath, next.id, 'read', target.roundId); }
   function openProgress(kind) {
     if (scroll.current && !progressPage) scrollPositions.current.set(scrollKey, scroll.current.scrollTop);
+    setSelection(null);
     setProgressPage(kind);
   }
   function openGuide() {
@@ -286,7 +293,7 @@ function WorkspaceWorkbench({ embedded = false, api, workspaces, workspaceId, mo
     rememberState({ lastDocumentPath: null });
   }
   function changeView(next) {
-    if (next === view && !progressPage) return;
+    if (next === view && !progressPage && !(next === 'read' && path && path !== (selectedRound?.path || course?.guidePath))) return;
     if (next === 'read') { openGuide(); return; }
     if (!course) { setProgressPage(null); setView(next); setSelection(null); return; }
     const target = course?.answerPath || path;
@@ -299,7 +306,26 @@ function WorkspaceWorkbench({ embedded = false, api, workspaces, workspaceId, mo
     navigate(mode === 'read' ? guide : course.answerPath || guide, courseId, mode, item?.id || '');
   }
   function changeContent(content) { if (selection) setSelection(null); mutate(path, previous => previous && ({ ...previous, content, error: '' }), true); }
-  function changeAnswer(id, text) { mutate(path, previous => previous && ({ ...previous, answers: { ...previous.answers, [id]: text }, error: '' }), true); }
+  const changeAnswer = useCallback((id, text) => {
+    mutate(path, previous => previous && ({ ...previous, answers: { ...previous.answers, [id]: text }, error: '' }), true);
+  }, [mutate, path]);
+
+  const jumpToQuestion = useCallback(index => {
+    const area = reader.current;
+    const fields = area?.querySelectorAll('.stgw-question');
+    if (!fields) return;
+    const target = fields[index] || area.querySelector('.stgw-answer-footer');
+    if (!target) return;
+    const focus = target.querySelector('textarea') || target;
+    focus.focus({ preventScroll: true });
+    const port = scroll.current;
+    if (!port) return;
+    const offset = port.getBoundingClientRect().top;
+    const start = target.getBoundingClientRect().top - offset - 16;
+    const fieldStart = focus.getBoundingClientRect().top - offset;
+    // A long question can exceed the viewport. Keep its answer field visible.
+    port.scrollTop += Math.max(start, fieldStart - Math.max(0, port.clientHeight - 140));
+  }, []);
 
   async function obtainConflict(targetPath, error) {
     if (!mounted.current || active.current.path !== targetPath) return;
@@ -322,7 +348,9 @@ function WorkspaceWorkbench({ embedded = false, api, workspaces, workspaceId, mo
       if (!mounted.current) return result;
       mutate(targetPath, previous => ({ ...acceptSave(previous, { content: submittedContent, answers: submittedAnswers }, result), retry: null, recovery: null }), true, original.snapshot.version);
       setExternalUpdate(previous => previous?.path === targetPath ? null : previous);
-      setNotice(hasChanges(entries.current.get(targetPath)) ? tr('本次内容已保存，保存期间的新改动仍保留为草稿。', "Saved. New edits made during the save remain in your draft.") : tr('已保存到工作区。', "Saved to workspace."));
+      if (active.current.path === targetPath && hasChanges(entries.current.get(targetPath))) {
+        setNotice(tr('本次内容已保存，保存期间的新改动仍保留为草稿。', "Saved. New edits made during the save remain in your draft."));
+      }
       return result;
     } catch (error) {
       if (mounted.current) {
@@ -465,12 +493,15 @@ function WorkspaceWorkbench({ embedded = false, api, workspaces, workspaceId, mo
     setHistory({ path: targetPath, items: [], loading: true, preview: null });
     try {
       const result = await api.history({ workspaceId, path: targetPath });
-      if (mounted.current && historyGate.current.current(token)) setHistory(previous => ({ ...previous, items: Array.isArray(result.items) ? result.items : [], loading: false }));
+      if (!mounted.current || !historyGate.current.current(token)) return;
+      const items = Array.isArray(result.items) ? result.items : [];
+      setHistory(previous => ({ ...previous, items, loading: false }));
+      if (items.length) void selectHistory(items[0].id, targetPath);
     } catch (error) { if (mounted.current && historyGate.current.current(token)) setHistory(previous => ({ ...previous, loading: false, error: errorMessage(error) })); }
   }
   function closeHistory() { historyGate.current.cancel(); setHistory(null); }
-  async function selectHistory(id) {
-    const targetPath = history?.path, token = historyGate.current.next();
+  async function selectHistory(id, targetPath = history?.path) {
+    const token = historyGate.current.next();
     setHistory(previous => ({ ...previous, selectedId: id, preview: null, previewLoading: true, error: '' }));
     try {
       const result = await api.historyRead({ workspaceId, path: targetPath, id });
@@ -478,7 +509,7 @@ function WorkspaceWorkbench({ embedded = false, api, workspaces, workspaceId, mo
     } catch (error) { if (mounted.current && historyGate.current.current(token)) setHistory(previous => ({ ...previous, previewLoading: false, error: errorMessage(error) })); }
   }
   async function restoreHistory() {
-    if (!history?.selectedId || history.restoring) return;
+    if (!history?.selectedId || history.preview == null || history.restoring) return;
     const targetPath = history.path, old = entries.current.get(targetPath), id = history.selectedId, token = historyGate.current.next();
     if (!old || old.saving) return;
     setHistory(previous => ({ ...previous, restoring: true, error: '' }));
@@ -532,38 +563,65 @@ function WorkspaceWorkbench({ embedded = false, api, workspaces, workspaceId, mo
   const profilePath = asText(data?.profile?.path), dirty = hasChanges(entry);
   const mentorVisible = !!mentor.visible;
   const recordBlocks = snapshot?.records?.blocks;
+  const onGuidePage = !!course && (path === course.guidePath || course.rounds.some(r => r.path === path));
   const courseTitle = path === profilePath ? tr('学习档案', "Learning profile") : course?.title || titleOf(path) || tr('学习工作台', "Learning workbench");
 
   return <section className="stgw-root" ref={root} aria-label={tr("STG 学习工作台", "STG learning workbench")} data-stg-workbench="" data-testid="stg-workbench" data-compact={compact} data-narrow={narrow} data-mobile={mobile} onKeyDown={event => {
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's' && !event.isComposing && !event.nativeEvent?.isComposing) { event.preventDefault(); event.stopPropagation(); if (!progressPage) saveAll(); }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's' && !event.isComposing && !event.nativeEvent?.isComposing) { event.preventDefault(); event.stopPropagation(); if (!progressPage && !history && !conflict) saveAll(); }
     else if (event.key === 'Escape' && !history && !conflict) { if (selection) { event.stopPropagation(); setSelection(null); } }
   }}>
     <style>{workbenchCSS}{learningLibraryCSS}{lessonNavigationCSS}{emptyWorkbenchCSS}{experienceCSS}{coursePickerCSS}{studioThemeCSS}</style>
     <header className="stgw-header">{onOpenLibrary ? <button title={tr("返回 StepsToGreat 学习空间", "Back to StepsToGreat learning spaces")} onClick={onOpenLibrary}><Icon name="book" size={15}/>{tr("学习空间", "Learning spaces")}</button> : <span className="stgw-header-label">{tr("学习", "Learn")}</span>}<span className="stgw-header-divider"/><span className="stgw-space-title" title={workspace?.path}>{workspace?.title || basename(workspace?.path)}</span><span className="stgw-spacer"/>{onManageSessions && <button className="stgw-session-link" title={tr("管理课程关联的 DSH 会话", "Manage DSH sessions for this course")} onClick={onManageSessions}><Icon name="history" size={14}/><span className="stgw-action-label">{tr("学习会话", "Sessions")}</span></button>}{onBack && <button className="stgw-icon stgw-header-back" title={tr("返回 DSH 对话", "Back to DSH")} aria-label={tr("返回 DSH 对话", "Back to DSH")} onClick={onBack}><Icon name="back"/></button>}</header>
     {!workspaceId ? <Empty title={tr("选择你的学习工作区", "Choose a learning space")}>{tr("在 DSH 中添加 StepsToGreat 或已有课程文件夹。教学、作答和学习记录会直接保存在这个文件夹中。", "Add a StepsToGreat or existing course folder in DSH. Study guides, answers and progress are saved there.")}</Empty> : loading ? <div className="stgw-skeleton" role="status" aria-label={tr("正在读取学习工作区", "Loading learning space")}><span/><span/><span/><span/><div className="stgw-loading-label">{tr("正在恢复课程与文档记录…", "Restoring courses and documents…")}</div></div> : workspaceError && !data ? <Empty title={tr("工作区暂时无法读取", "Can’t read this space right now")} actions={<button className="stgw-outline-button" onClick={refreshWorkspace}>{tr("重新读取", "Reload")}</button>}>{workspaceError}</Empty> : <div className="stgw-layout">
       <main className="stgw-main">
-        <LessonAccessBar courses={courses} course={course} currentCourseId={data?.current?.courseId} path={path} view={view} roundId={selectedRoundId} progressPage={progressPage} modelCount={models.length} onRound={selectRound} onCourse={next => next && selectCourse(next)} onGuide={openGuide} onAnswer={() => changeView('answer')} onProgress={openProgress}/>
-        <div className="stgw-main-tools" data-page={progressPage || 'doc'}>{!progressPage ? <ViewTabs view={view} onChange={changeView}/> : <span className="stgw-tools-spacer" aria-hidden="true"/>}<div className="stgw-doc-actions">{!progressPage && !showEmptyCanvas && snapshot && !readOnlyAnswer && <><SaveState saving={entry.saving} dirty={dirty}/>{view === 'read' && editorReady && editorApi.current && <button className="stgw-icon" title={tr("在光标处插入公式", "Insert equation at cursor")} aria-label={tr("插入公式", "Insert equation")} onClick={() => editorApi.current?.insertFormula?.()}><Icon name="formula" size={15}/></button>}<button className="stgw-icon" title={tr("文档历史", "Version history")} aria-label={tr("查看文档历史", "View version history")} onClick={openHistory}><Icon name="history" size={15}/></button><button className="stgw-icon" title={tr("保存所有改动（Ctrl+S）", "Save all changes (Ctrl+S)")} aria-label={tr("保存所有改动", "Save all changes")} aria-busy={!!entry.saving} disabled={entry.saving || !dirty} onClick={() => saveAll()}><Icon name={entry.saving ? "refresh" : "save"} className={entry.saving ? "stgw-spinning" : undefined} size={15}/></button></>}<button className="stgw-icon" title={tr("刷新课程与磁盘文档", "Refresh courses and files")} aria-label={tr("刷新课程与磁盘文档", "Refresh courses and files")} aria-busy={refreshing} disabled={refreshing} onClick={refreshWorkspace}><Icon name="refresh" className={refreshing ? "stgw-spinning" : undefined} size={14}/></button>{!progressPage && !showEmptyCanvas && snapshot && !mentorVisible && mentor.onOpenRetell && <button className="stgw-retell-action" title={tr("合上原文，用自己的话闭卷复述检验理解", "Hide the text and explain it in your own words")} onClick={() => mentor.onOpenRetell(context)}><Icon name="retell" size={14}/><span className="stgw-save-label">{tr("闭卷复述", "Recall")}</span></button>}{mentor.onToggle && !mentorVisible && <button className={mentorVisible ? 'stgw-selected stgw-teacher-launch' : 'stgw-teacher-launch'} aria-expanded={mentorVisible} title={tr("打开身边的老师", "Open tutor")} onClick={() => mentor.onToggle(context)}><Icon name="chat" size={15}/><span className="stgw-save-label">{tr("老师", "Tutor")}</span></button>}</div></div>
+        <LessonAccessBar view={view} progressPage={progressPage} modelCount={models.length} onView={changeView} onProgress={openProgress}/>
+        <div className="stgw-main-tools" data-page={progressPage || 'doc'}>
+          <LessonLocation courses={courses} course={course} currentCourseId={data?.current?.courseId} path={path} roundId={selectedRoundId} onRound={selectRound} onCourse={selectCourse}/>
+          <div className="stgw-doc-actions">
+            {progressPage && <button type="button" className="stgw-return-view" onClick={() => setProgressPage(null)}>
+              <Icon name="back" size={14}/>{view === 'answer' ? tr('回到作答', 'Back to answers') : view === 'review' ? tr('回到复习', 'Back to review') : tr('回到阅读', 'Back to reading')}
+            </button>}
+            {!progressPage && view === 'read' && !showEmptyCanvas && snapshot && <SectionPicker reader={reader} scroll={scroll} path={path}/>}
+            {!progressPage && !showEmptyCanvas && snapshot && !readOnlyAnswer && <><SaveState saving={entry.saving} dirty={dirty}/>{view === 'read' && editorReady && editorApi.current && <button className="stgw-icon" title={tr("在光标处插入公式", "Insert equation at cursor")} aria-label={tr("插入公式", "Insert equation")} onClick={() => editorApi.current?.insertFormula?.()}><Icon name="formula" size={15}/></button>}<button className="stgw-icon" title={tr("文档历史", "Version history")} aria-label={tr("查看文档历史", "View version history")} onClick={openHistory}><Icon name="history" size={15}/></button><button className="stgw-icon stgw-save-action" data-dirty={dirty} title={tr("保存所有改动（Ctrl+S）", "Save all changes (Ctrl+S)")} aria-label={tr("保存所有改动", "Save all changes")} aria-busy={!!entry.saving} disabled={entry.saving || !dirty} onClick={() => saveAll()}><Icon name={entry.saving ? "refresh" : "save"} className={entry.saving ? "stgw-spinning" : undefined} size={15}/></button></>}<button className="stgw-icon" title={tr("刷新课程与磁盘文档", "Refresh courses and files")} aria-label={tr("刷新课程与磁盘文档", "Refresh courses and files")} aria-busy={refreshing} disabled={refreshing} onClick={refreshWorkspace}><Icon name="refresh" className={refreshing ? "stgw-spinning" : undefined} size={14}/></button>{!progressPage && !showEmptyCanvas && snapshot && !mentorVisible && mentor.onOpenRetell && <button className="stgw-retell-action" aria-label={tr("闭卷复述", "Recall")} title={tr("合上原文，用自己的话闭卷复述检验理解", "Hide the text and explain it in your own words")} onClick={() => mentor.onOpenRetell(context)}><Icon name="retell" size={14}/><span className="stgw-save-label">{tr("闭卷复述", "Recall")}</span></button>}{mentor.onToggle && !mentorVisible && <button className={mentorVisible ? 'stgw-selected stgw-teacher-launch' : 'stgw-teacher-launch'} aria-expanded={mentorVisible} aria-label={tr("老师", "Tutor")} title={tr("打开身边的老师", "Open tutor")} onClick={() => mentor.onToggle(context)}><Icon name="chat" size={15}/><span className="stgw-save-label">{tr("老师", "Tutor")}</span></button>}</div></div>
         {notice && <div className="stgw-note" role="status"><div>{notice}</div><button className="stgw-icon" aria-label={tr("关闭提示", "Dismiss")} onClick={() => setNotice('')}><Icon name="close" size={13}/></button></div>}
         {!readOnlyAnswer && entry?.error && <div className="stgw-note" data-tone="error" role="alert"><div>{entry.error}</div></div>}
         {!readOnlyAnswer && externalUpdate?.path === path && <div className="stgw-note" data-tone="warning" role="status"><div><p>{tr("导师或其他窗口更新了这份文档。你的草稿与作答已保留。", "Your tutor or another window updated this document. Your draft and answers are safe.")}</p><div className="stgw-note-actions"><button className="stgw-outline-button" onClick={() => setConflict({ ...externalUpdate, id: operationId(), error: '' })}>{tr("对照最新内容", "Compare versions")}</button></div></div></div>}
         {!readOnlyAnswer && !!entry?.orphanAnswers?.length && <div className="stgw-note" data-tone="warning" role="status"><div><p>{tr("题目在保存时发生变化，以下作答仍然保留。请复制到对应的新题目或完整文档后，再关闭提示。", "The questions changed during the save. Copy the answers below to the new questions or the full document before dismissing this notice.")}</p>{entry.orphanAnswers.map((answer, index) => <details className="stgw-previous" key={index}><summary>{asText(answer.round)} · {asText(answer.title) || tr('待归属作答', "Unmatched answers")}</summary><textarea readOnly aria-label={(isEnglish() ? `Recovered answer ${index + 1}` : `保留的作答 ${index + 1}`)} value={answer.text} style={{ width: '100%', minHeight: 100 }}/></details>)}<button className="stgw-outline-button" onClick={() => mutate(path, previous => ({ ...previous, orphanAnswers: [] }), true)}>{tr("已取回这些作答，关闭提示", "I’ve copied my answers. Dismiss")}</button></div></div>}
         {!readOnlyAnswer && !showEmptyCanvas && entry?.recovery && <div className="stgw-note" data-tone="warning" role="status"><div><p>{entry.recovery.outdated ? tr('发现来自旧版本的未保存草稿。恢复前请留意导师的最新修改。', "An unsaved draft is based on an older version. Check your tutor’s latest edits before restoring it.") : tr('上次离开时有未保存的草稿。', "You left an unsaved draft.")}<span className="stgw-muted"> {readableDate(entry.recovery.updatedAt)}</span></p><div className="stgw-note-actions"><button className="stgw-outline-button" onClick={recoverDraft}>{tr("恢复草稿", "Restore draft")}</button><button onClick={dismissDraft}>{tr("忽略此草稿", "Ignore draft")}</button></div></div></div>}
-        <div className="stgw-scroll" data-reading={!progressPage && !showEmptyCanvas && view === 'read'} ref={scroll} id="stgw-view-panel" role={progressPage ? 'region' : 'tabpanel'} aria-label={progressPage ? (progressPage === 'chapter' ? tr('当前章节进度', "Chapter progress") : progressPage === 'models' ? tr('思维模型库', "Mental models") : tr('总体进度', "Overall progress")) : undefined} aria-labelledby={progressPage ? undefined : `stgw-view-${view}`} tabIndex={0} onMouseUp={captureSelection} onKeyUp={event => { if (event.key === 'Shift' || event.key === 'Escape') captureSelection(); }}>
-          {progressPage === 'models' ? <MentalModelsPage items={models} loading={modelsLoading} error={modelsError} course={course} onDelete={deleteModel} onOpenSource={sourcePath => navigate(sourcePath, courseId, 'read')} onStartRetell={mentor.onOpenRetell ? () => mentor.onOpenRetell(context) : null}/> : progressPage ? <LearningProgressPage kind={progressPage} data={data} course={course} workspaceId={workspaceId} onOpenProfile={() => navigate(profilePath, courseId, 'read')} onNavigate={navigate}/> : showEmptyCanvas ? <EmptyWorkbench view={view} phase={emptyPhase} extraDocs={extraDocs} profilePath={profilePath} mentorVisible={mentorVisible} busy={asking || mentor.busy} refreshing={refreshing} onOpenDocument={docPath => navigate(docPath, '', 'read', '')} onStagePrompt={mentor.onAsk ? intent => void ask(intent) : null} onOpenTeacher={mentor.onToggle ? () => mentor.onToggle(context) : null} onRefresh={() => void refreshWorkspace()} onSwitchView={next => changeView(next)}/> : documentLoading ? <ReadingSkeleton/> : documentError ? <Empty title={tr("这份文档暂时无法打开", "Can’t open this document right now")} actions={<button className="stgw-outline-button" onClick={() => { const currentPath = path; setPath(''); requestAnimationFrame(() => { if (mounted.current) setPath(currentPath); }); }}>{tr("重新读取文档", "Reload document")}</button>}>{documentError}</Empty> : !snapshot ? <Empty title={tr("选择一份课程文档", "Choose a course document")} actions={<>{mentor.onAsk && <button className="stgw-outline-button" onClick={() => mentor.onToggle?.(context)}><Icon name="chat" size={14}/>{tr("打开学习导师", "Open tutor")}</button>}<button onClick={refreshWorkspace}>{tr("重新扫描课程", "Rescan courses")}</button></>}>{tr("从顶部打开教学与回答，或在左侧选择轮次。", "Open the guide or answers above, or choose a round on the left.")}</Empty> : <div className="stgw-content" ref={reader}>
-            <header className="stgw-reader-header">
+        <div className="stgw-scroll" data-reading={!progressPage && !showEmptyCanvas && view === 'read'} ref={scroll} id="stgw-view-panel" role="tabpanel" aria-labelledby={`stgw-view-${progressPage || view}`} tabIndex={0} onMouseUp={captureSelection} onKeyUp={event => { if (event.key === 'Shift' || event.key === 'Escape') captureSelection(); }}>
+          {progressPage === 'models' ? <MentalModelsPage items={models} loading={modelsLoading} error={modelsError} course={course} onDelete={deleteModel} onOpenSource={sourcePath => navigate(sourcePath, undefined, 'read')} onStartRetell={mentor.onOpenRetell ? () => mentor.onOpenRetell(context) : null}/> : progressPage ? <LearningProgressPage kind={progressPage} data={data} course={course} workspaceId={workspaceId} onOpenProfile={() => navigate(profilePath, courseId, 'read')} onNavigate={navigate}/> : showEmptyCanvas ? <EmptyWorkbench view={view} phase={emptyPhase} extraDocs={extraDocs} profilePath={profilePath} mentorVisible={mentorVisible} busy={asking || mentor.busy} refreshing={refreshing} onOpenDocument={docPath => navigate(docPath, '', 'read', '')} onStagePrompt={mentor.onAsk ? intent => void ask(intent) : null} onOpenTeacher={mentor.onToggle ? () => mentor.onToggle(context) : null} onRefresh={() => void refreshWorkspace()} onSwitchView={next => changeView(next)}/> : documentLoading ? <ReadingSkeleton/> : documentError ? <Empty title={tr("这份文档暂时无法打开", "Can’t open this document right now")} actions={<button className="stgw-outline-button" onClick={() => { const currentPath = path; setPath(''); requestAnimationFrame(() => { if (mounted.current) setPath(currentPath); }); }}>{tr("重新读取文档", "Reload document")}</button>}>{documentError}</Empty> : !snapshot ? <Empty title={tr("选择一份课程文档", "Choose a course document")} actions={<>{mentor.onAsk && <button className="stgw-outline-button" onClick={() => mentor.onToggle?.(context)}><Icon name="chat" size={14}/>{tr("打开学习导师", "Open tutor")}</button>}<button onClick={refreshWorkspace}>{tr("重新扫描课程", "Rescan courses")}</button></>}>{tr("从上方选择课程和轮次，再打开阅读或作答。", "Choose a course and round above, then open Read or Answers.")}</Empty> : <div className="stgw-content" ref={reader} data-view={view}>
+            <header className="stgw-reader-header" data-guide={onGuidePage}>
               <div className="stgw-lesson-eyebrow"><span>{course?.subject || (path === profilePath ? tr('个人学习档案', "Learning profile") : tr('学习资料', "Study materials"))}</span>{round && <><span> / </span><span className="stgw-round-tag">{roundLabel(round)}</span></>}{course && data?.current?.courseId === courseId && <span>{tr("· 当前课程", "· Current course")}</span>}{!courses.length && <button type="button" className="stgw-return-empty" onClick={returnToEmptyCanvas}>{tr("← 返回工作台引导", "← Back to getting started")}</button>}</div>
               <div className="stgw-lesson-heading"><h1 className="stgw-lesson-title">{courseTitle}</h1></div>
               {!embedded && <p className="stgw-lesson-context">{readOnlyAnswer ? tr('查看这一轮留存的作答。', "Read your saved answers for this round.") : view === 'answer' ? tr('用自己的话表达理解，再把这一轮交给导师。', "Explain your reasoning, then ask your tutor to review it.") : view === 'review' ? tr('沿着原始作答与导师反馈，回看理解是怎样改变的。', "Revisit your original answers and the tutor’s feedback to see what changed.") : asText(data?.current?.nextAction) || tr('沿着教学内容继续，把不确定的地方交给导师。', "Keep reading and ask your tutor about anything unclear.")}</p>}
-              {!answerMissing && <div className="stgw-file-label"><Icon name="file" size={12}/><span title={path}>{path}</span><button onClick={() => checkDocument()} title={tr("检查外部修改", "Check for external edits")}>{tr("检查更新", "Check for updates")}</button></div>}
+              {!answerMissing && <div className="stgw-file-label">
+                <Icon name="file" size={12}/><span title={path} dir="auto">{path}</span>
+                <button onClick={() => checkDocument()} title={tr("检查外部修改", "Check for external edits")}>{tr("检查更新", "Check for updates")}</button>
+              </div>}
             </header>
             {readOnlyAnswer ? roundAnswer ? <>
               <div className="stgw-review-intro">{tr("本轮作答记录 · 只读", "Answers for this round · Read only")}</div>
               <Markdown content={roundAnswer} path={path} workspaceId={workspaceId} onOpenDocument={navigate}/>
               {view === 'review' && mentor.onAsk && <div className="stgw-review-actions"><button className="stgw-outline-button" disabled={asking || mentor.busy} onClick={() => ask('review')}>{tr("请导师带我复习", "Review with tutor")}</button></div>}
             </> : <Empty title={tr("本轮暂无作答记录", "No answers yet for this round")}>{answerMissing ? tr('这门课还没有学生回答文档。', "This course has no answer sheet yet.") : tr('学生回答文档中没有识别到这一轮的题目或作答。', "No questions or answers found for this round in the answer sheet.")}</Empty>
-            : view === 'read' ? renderDocumentEditor ? <SectionBoundary resetKey={path} label={tr("编辑器暂时无法显示，已保留下方完整 Markdown 源文。", "Editor unavailable. The full Markdown source is preserved below.")} fallback={<SourceEditor content={entry.content} path={path} onChange={changeContent}/>}>{renderDocumentEditor({ content: entry.content, path, workspaceId, onChange: changeContent, onOpenDocument: navigate, savedModels: models, onBookmarkVisual: api?.saveModel ? bookmarkDocumentVisual : null, onEditorReady: api => { editorApi.current = api; if (mounted.current) setEditorReady(!!api); }, readOnly: false })}</SectionBoundary> : <SectionBoundary resetKey={`${path}:${snapshot.version}`} fallback={<pre>{entry.content}</pre>}><Markdown content={entry.content} path={path} workspaceId={workspaceId} onOpenDocument={navigate}/></SectionBoundary> : view === 'answer' ? <><div className="stgw-review-intro">{questions.length ? `${roundLabel(round) || tr('当前轮', "Current round")}${tr(' · ', ' · Questions: ')}${questions.length}${tr(' 道题。每次保存追加一份新作答，原始尝试与导师栏目完整保留。', '. Each save adds an attempt and preserves your earlier answers and tutor feedback.')}` : tr('这份文档尚未识别到 1–3 道当前轮题目。你可以阅读原文，或直接编辑完整文档。', "No set of 1–3 questions was found for this round. Read the source or edit the full document.")}</div>{questions.length ? questions.map((question, index) => <SectionBoundary key={question.id} resetKey={`${path}:${snapshot.version}`} label={tr("这道题暂时无法排版，请在完整文档中作答。", "Couldn’t format this question. Answer in the full document.")}><Question question={question} index={index} text={Object.hasOwn(entry.answers, question.id) ? asText(entry.answers[question.id]) : question.answer.value} onChange={text => changeAnswer(question.id, text)} path={path} workspaceId={workspaceId} onNavigate={navigate}/></SectionBoundary>) : <Markdown content={roundAnswer || entry.content} path={path} workspaceId={workspaceId} onOpenDocument={navigate}/>}
-              <div className="stgw-answer-footer"><p>{canAssess ? tr('草稿留在本页。保存后写入学生回答；评估请求会放进老师输入框，由你检查后发送。', "Save to add your draft to the answer sheet. Review requests open in the tutor panel for you to check and send.") : tr('先写下至少一道题的回答，再请导师评估。', "Answer at least one question before requesting a review.")}</p><button className="stgw-outline-button" aria-busy={!!entry.saving} disabled={entry.saving || !dirty} onClick={() => saveAll()}>{entry.saving ? <><span className="stgw-spinner" aria-hidden="true"/>{tr("正在保存…", "Saving…")}</> : dirty ? tr('保存作答', "Save answers") : tr('已保存', "Saved")}</button>{mentor.onAsk && <button className="stgw-primary" disabled={entry.saving || asking || mentor.busy || !canAssess} title={canAssess ? (dirty ? tr('先保存作答，再把评估请求放进老师输入框', "Save answers and prepare a review request") : tr('把评估请求放进老师输入框', "Prepare a review request")) : tr('先写下至少一道题的回答', "Answer at least one question first")} onClick={() => ask('assess')}><Icon name="send" size={13}/>{asking ? tr('正在准备…', "Preparing…") : dirty ? tr('保存并请导师评估', "Save and request review") : tr('请导师评估', "Ask tutor to review")}</button>}</div><details className="stgw-record" style={{ marginTop: 28 }}><summary>{tr("完整原文与导师栏目", "Full document and tutor notes")}<small>{tr("包含所有轮次", "All rounds")}</small></summary><div className="stgw-record-body"><Markdown content={entry.content} path={path} workspaceId={workspaceId} onOpenDocument={navigate}/></div></details></> : view === 'review' ? <><div className="stgw-review-intro">{tr("以下按文件原有顺序呈现作答与导师反馈。掌握状态以文档中的评估为准。", "Answers and feedback appear in file order. Mastery comes from the tutor’s recorded assessment.")}</div>{roundAnswer ? <Markdown content={roundAnswer} path={path} workspaceId={workspaceId} onOpenDocument={navigate}/> : Array.isArray(recordBlocks) && recordBlocks.some(block => block.kind !== 'preamble') && entry.content === snapshot.content ? recordBlocks.filter(block => typeof block.content === 'string' && block.content.trim()).map((block, index) => <details className="stgw-record" key={`${block.start}:${index}`} open={block.kind === 'final' || index === recordBlocks.length - 1}><summary>{asText(block.title) || (block.kind === 'preamble' ? tr('文档说明', "Document notes") : tr('作答记录', "Answer history"))}<small>{block.kind === 'final' ? tr('导师复评与解析', "Tutor review and explanation") : block.kind === 'round' ? tr('原始作答 · 导师反馈', "Original answers · Tutor feedback") : tr('原文', "Source")}</small></summary><div className="stgw-record-body"><Markdown content={block.content} path={path} workspaceId={workspaceId} onOpenDocument={navigate}/></div></details>) : <Markdown content={entry.content} path={path} workspaceId={workspaceId} onOpenDocument={navigate}/>}{mentor.onAsk && <div className="stgw-review-actions"><button className="stgw-outline-button" disabled={asking || mentor.busy} onClick={() => ask('review')}>{tr("请导师带我复习", "Review with tutor")}</button><button className="stgw-primary" disabled={asking || mentor.busy} onClick={() => ask('continue')}>{tr("准备下一步学习", "Prepare next step")}</button></div>}</> : <SectionBoundary resetKey={`${path}:${snapshot.version}`} fallback={<pre>{entry.content}</pre>}><Markdown content={entry.content} path={path} workspaceId={workspaceId} onOpenDocument={navigate}/></SectionBoundary>}
+            : view === 'read' ? renderDocumentEditor ? <SectionBoundary resetKey={path} label={tr("编辑器暂时无法显示，已保留下方完整 Markdown 源文。", "Editor unavailable. The full Markdown source is preserved below.")} fallback={<SourceEditor content={entry.content} path={path} onChange={changeContent}/>}>{renderDocumentEditor({ content: entry.content, path, workspaceId, onChange: changeContent, onOpenDocument: navigate, savedModels: models, onBookmarkVisual: api?.saveModel ? bookmarkDocumentVisual : null, onEditorReady: api => { editorApi.current = api; if (mounted.current) setEditorReady(!!api); }, readOnly: false })}</SectionBoundary> : <SectionBoundary resetKey={`${path}:${snapshot.version}`} fallback={<pre>{entry.content}</pre>}><Markdown content={entry.content} path={path} workspaceId={workspaceId} onOpenDocument={navigate}/></SectionBoundary> : view === 'answer' ? <>{questions.length ? <AnswerGuide questions={questions} answers={entry.answers} onJump={jumpToQuestion}/> :
+                <div className="stgw-review-intro">{tr('没有找到本轮题目。可以回到讲义，或请老师准备练习。', 'No questions found for this round. Revisit the lesson or ask your tutor for practice.')}</div>}
+              {questions.length ? questions.map((question, index) => <SectionBoundary key={question.id} resetKey={`${path}:${snapshot.version}`} label={tr("这道题暂时无法排版，请在完整文档中作答。", "Couldn’t format this question. Answer in the full document.")}><Question question={question} index={index} total={questions.length} onJump={jumpToQuestion} text={Object.hasOwn(entry.answers, question.id) ? asText(entry.answers[question.id]) : question.answer.value} onAnswer={changeAnswer} path={path} workspaceId={workspaceId} onNavigate={navigate}/></SectionBoundary>) : <Markdown content={roundAnswer || entry.content} path={path} workspaceId={workspaceId} onOpenDocument={navigate}/>}
+              {!!questions.length && <div className="stgw-answer-footer" tabIndex={-1} role="group" aria-label={tr('保存与评估', 'Save and review')}><p>{canAssess ? tr('评估请求会放进老师输入框。检查后，由你发送。', "Save to add your draft to the answer sheet. Review requests open in the tutor panel for you to check and send.") : tr('先写下至少一道题的回答，再请导师评估。', "Answer at least one question before requesting a review.")}</p><button className="stgw-outline-button" aria-busy={!!entry.saving} disabled={entry.saving || !dirty} onClick={() => saveAll()}>{entry.saving ? <><span className="stgw-spinner" aria-hidden="true"/>{tr("正在保存…", "Saving…")}</> : dirty ? tr('保存作答', "Save answers") : canAssess ? tr('已保存', 'Saved') : tr('保存作答', 'Save answers')}</button>{mentor.onAsk && <button className="stgw-primary" disabled={entry.saving || asking || mentor.busy || !canAssess} title={canAssess ? (dirty ? tr('先保存作答，再把评估请求放进老师输入框', "Save answers and prepare a review request") : tr('把评估请求放进老师输入框', "Prepare a review request")) : tr('先写下至少一道题的回答', "Answer at least one question first")} onClick={() => ask('assess')}><Icon name="send" size={13}/>{asking ? tr('正在准备…', "Preparing…") : dirty ? tr('保存并请导师评估', "Save and request review") : tr('请导师评估', "Ask tutor to review")}</button>}</div>}
+              {!questions.length && mentor.onAsk && <button className="stgw-outline-button" disabled={asking || mentor.busy} onClick={() => ask('start_practice')}>{tr('请老师准备练习', 'Ask for practice')}</button>}
+              <details className="stgw-record" style={{ marginTop: 28 }}><summary>{tr("完整原文与导师栏目", "Full document and tutor notes")}<small>{tr("包含所有轮次", "All rounds")}</small></summary><div className="stgw-record-body"><Markdown content={entry.content} path={path} workspaceId={workspaceId} onOpenDocument={navigate}/></div></details></> : view === 'review' ? <><div className="stgw-review-intro">
+                {dirty ? tr('这里显示已保存的记录。作答页还有未保存的改动。', 'This view shows saved records. You have unsaved answers.') : tr('按轮次回看原答和老师的反馈。', 'Revisit your answers and feedback by round.')}
+                <button onClick={() => changeView('answer')}>{tr('回到作答', 'Back to answers')}</button>
+              </div>{roundAnswer ? <Markdown content={roundAnswer} path={path} workspaceId={workspaceId} onOpenDocument={navigate}/> : Array.isArray(recordBlocks) && recordBlocks.some(block => block.kind !== 'preamble') && entry.content === snapshot.content ? recordBlocks.filter(block => typeof block.content === 'string' && block.content.trim()).map((block, index) => <details className="stgw-record" key={`${block.start}:${index}`} open={block.kind === 'final' || index === recordBlocks.length - 1}><summary>{asText(block.title) || (block.kind === 'preamble' ? tr('文档说明', "Document notes") : tr('作答记录', "Answer history"))}<small>{block.kind === 'final' ? tr('导师复评与解析', "Tutor review and explanation") : block.kind === 'round' ? tr('原始作答 · 导师反馈', "Original answers · Tutor feedback") : tr('原文', "Source")}</small></summary><div className="stgw-record-body"><Markdown content={block.content} path={path} workspaceId={workspaceId} onOpenDocument={navigate}/></div></details>) : <Markdown content={entry.content} path={path} workspaceId={workspaceId} onOpenDocument={navigate}/>}{mentor.onAsk && <div className="stgw-review-actions"><button className="stgw-outline-button" disabled={asking || mentor.busy} onClick={() => ask('review')}>{tr("请导师带我复习", "Review with tutor")}</button><button className="stgw-primary" disabled={asking || mentor.busy} onClick={() => ask('continue')}>{tr("准备下一步学习", "Prepare next step")}</button></div>}</> : <SectionBoundary resetKey={`${path}:${snapshot.version}`} fallback={<pre>{entry.content}</pre>}><Markdown content={entry.content} path={path} workspaceId={workspaceId} onOpenDocument={navigate}/></SectionBoundary>}
+            {course && <div className="stgw-study-actions">
+              {view === 'read' && !onGuidePage && <button className="stgw-outline-button" onClick={openGuide}><Icon name="back" size={14}/>{tr('回到讲义', 'Back to lesson')}</button>}
+              {view === 'read' && onGuidePage && (course.answerPath
+                ? <button className="stgw-primary" onClick={() => changeView('answer')}>{tr('查看本轮题目', 'Open questions')}<Icon name="arrow" size={14}/></button>
+                : mentor.onAsk && <button className="stgw-outline-button" disabled={asking || mentor.busy} onClick={() => ask('start_practice')}>{tr('请老师准备练习', 'Ask for practice')}</button>)}
+              {view !== 'read' && <button onClick={openGuide}><Icon name="back" size={14}/>{tr('回到讲义', 'Back to lesson')}</button>}
+              {view === 'answer' && !readOnlyAnswer && <button onClick={() => changeView('review')}>{tr('查看已保存的反馈', 'View saved feedback')}<Icon name="arrow" size={14}/></button>}
+              {readOnlyAnswer && !!recordedRoundId && selectedRoundId !== recordedRoundId && <button className="stgw-outline-button" onClick={() => selectRound(course.rounds.find(r => r.id === recordedRoundId))}>{tr('回到当前轮', 'Current round')}</button>}
+            </div>}
             <div className="stgw-bottom-hint"><Icon name="check" size={12}/><span>{dirty && !readOnlyAnswer ? tr('仍有草稿未写入文件', "Draft changes pending") : tr('内容来自工作区文件', "From workspace files")} {tr("· 学习状态以导师记录为准", "· Progress comes from tutor records")}</span>{mentor.onAsk && <button disabled={asking || mentor.busy} onClick={() => ask('ask')}><Icon name="chat" size={13}/>{tr("问导师", "Ask tutor")}</button>}</div>
             {Array.isArray(data?.warnings) && !!data.warnings.length && <details className="stgw-previous"><summary>{tr("工作区读取提示（", "Workspace notices (")}{data.warnings.length}{tr("）", ")")}</summary><ul>{data.warnings.map((warning, index) => <li key={index}>{workspaceNotice(asText(warning?.message) || asText(warning))}</li>)}</ul></details>}
           </div>}
@@ -577,47 +635,3 @@ function WorkspaceWorkbench({ embedded = false, api, workspaces, workspaceId, mo
 }
 
 function SourceEditor({ content, path, onChange }) { return <textarea className="stgw-source" aria-label={(isEnglish() ? `Full Markdown document: ${basename(path)}` : `Markdown 完整文档：${basename(path)}`)} value={content} spellCheck={false} onChange={event => onChange(event.target.value)}/>; }
-function Question({ question, index, text, onChange, path, workspaceId, onNavigate }) {
-  const id = `stgw-answer-${question.id.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
-  const fieldRef = useRef(null);
-  // The field starts from the latest saved answer; editing it prepares a new
-  // attempt and the document keeps every earlier one.
-  const saved = question.answer.value || '';
-  const cleared = !!saved && !text.trim();
-  const changed = !!saved && !cleared && text.trim() !== saved.trim();
-  function insertCodeFence() {
-    const el = fieldRef.current;
-    if (!el) { onChange(`${text}${text ? '\n' : ''}\`\`\`\n\n\`\`\``); return; }
-    const start = el.selectionStart ?? text.length, end = el.selectionEnd ?? text.length;
-    const selected = text.slice(start, end);
-    const next = `${text.slice(0, start)}\n\`\`\`\n${selected}\n\`\`\`\n${text.slice(end)}`;
-    onChange(next);
-    requestAnimationFrame(() => {
-      if (!fieldRef.current) return;
-      const caret = start + 5 + selected.length;
-      fieldRef.current.focus();
-      fieldRef.current.setSelectionRange(caret, caret);
-    });
-  }
-  return <section className="stgw-question" aria-label={question.title}>
-    <div className="stgw-question-heading">
-      <span className="stgw-question-number">{String(index + 1).padStart(2, '0')}</span>
-      <h2>{question.title}</h2>
-    </div>
-    <div className="stgw-question-prompt-box">
-      <Markdown content={question.prompt} path={path} workspaceId={workspaceId} onOpenDocument={onNavigate}/>
-    </div>
-    <div className="stgw-answer-label-row">
-      <label className="stgw-answer-label" htmlFor={id}>{tr("你的回答", "Your answer")}</label>
-      {saved && <span className="stgw-answer-saved" data-changed={changed || cleared} id={`${id}-state`}>{cleared ? tr('已清空 · 已保存的回答不会被删除', "Cleared · Saved answers stay intact") : changed ? tr('已修改 · 保存后追加为新的一次作答，原答保留', "Edited · Saving adds an attempt and keeps your original") : question.answer.kind === 'saved' ? tr('已保存 · 可直接修改', "Saved · Edit anytime") : tr('文档中已有回答 · 可直接修改', "Answer on file · Edit anytime")}</span>}
-    </div>
-    <div className="stgw-answer-well">
-      <textarea ref={fieldRef} id={id} value={text} aria-describedby={saved ? `${id}-state` : undefined} placeholder={tr("写下你的理解、理由，或粘贴代码…", "Explain your thinking or paste code…")} onChange={event => onChange(event.target.value)} spellCheck={false}/>
-      <div className="stgw-answer-well-chin">
-        <button type="button" onClick={insertCodeFence}>{tr("插入代码块", "Insert code block")}</button>
-        {(changed || cleared) && <button type="button" onClick={() => onChange(saved)}>{tr("撤回修改", "Undo changes")}</button>}
-        <span>{text.length ? `${text.length} ${tr('字', text.length === 1 ? 'character' : 'characters')}` : tr('支持代码与 Markdown', "Code and Markdown supported")}</span>
-      </div>
-    </div>
-  </section>;
-}

@@ -155,27 +155,41 @@ export async function treeAt(root, { learningOnly = false } = {}) {
     const entries = await fs.readdir(directory, { withFileTypes: true });
     entries.sort((a, b) => Number(b.isDirectory()) - Number(a.isDirectory()) || a.name.localeCompare(b.name, 'zh-CN', { numeric: true }));
     const nodes = [];
-    for (const entry of entries) {
-      if (entry.name.startsWith('.') || IGNORED.has(entry.name.toLowerCase())) continue;
-      if (learningOnly && depth === 0 && !['我的学习', '资料'].includes(entry.name)) continue;
+    const visible = entries.filter(entry => !entry.name.startsWith('.') && !IGNORED.has(entry.name.toLowerCase())
+      && (!learningOnly || depth > 0 || ['我的学习', '资料'].includes(entry.name)));
+    // Parallelize metadata checks only for adjacent regular files. Resolve
+    // every directory and alias immediately before walking it, in tree order.
+    async function inspect(entry) {
       const relative = posix(path.relative(root, path.join(directory, entry.name)));
-      try {
-        const target = await resolvePath(root, relative);
-        const stat = await fs.lstat(target);
-        const canonical = posix(path.relative(root, target));
-        if (stat.isDirectory()) {
-          if (directories.has(key(target))) continue;
-          directories.add(key(target));
-          const children = await walk(target, depth + 1);
-          nodes.push({ type: 'directory', name: entry.name, path: canonical, readable: false, children });
-        } else if (stat.isFile()) {
-          if (files.has(key(target))) continue;
-          files.add(key(target));
-          count++;
-          nodes.push({ type: 'file', name: entry.name, path: canonical, readable: isDocument(canonical) });
+      const target = await resolvePath(root, relative);
+      return { target, stat: await fs.lstat(target), canonical: posix(path.relative(root, target)) };
+    }
+    for (let start = 0; start < visible.length;) {
+      let end = start + 1;
+      if (visible[start].isFile()) {
+        while (end < visible.length && end < start + 8 && visible[end].isFile()) end++;
+      }
+      const results = await Promise.allSettled(visible.slice(start, end).map(inspect));
+      for (const result of results) {
+        const entry = visible[start++];
+        try {
+          if (result.status === 'rejected') throw result.reason;
+          const { target, stat, canonical } = result.value;
+          if (stat.isDirectory()) {
+            if (directories.has(key(target))) continue;
+            directories.add(key(target));
+            const children = await walk(target, depth + 1);
+            nodes.push({ type: 'directory', name: entry.name, path: canonical, readable: false, children });
+          } else if (stat.isFile()) {
+            if (files.has(key(target))) continue;
+            files.add(key(target));
+            count++;
+            nodes.push({ type: 'file', name: entry.name, path: canonical, readable: isDocument(canonical) });
+          }
+        } catch (error) {
+          const relative = posix(path.relative(root, path.join(directory, entry.name)));
+          warnings.push(`${error.code === 'INVALID_PATH' ? '跳过不安全路径' : '无法读取'}：${relative}`);
         }
-      } catch (error) {
-        warnings.push(`${error.code === 'INVALID_PATH' ? '跳过不安全路径' : '无法读取'}：${relative}`);
       }
     }
     return nodes;

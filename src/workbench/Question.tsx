@@ -1,0 +1,73 @@
+import { memo, useId, useRef } from 'react';
+import type { Question as WorksheetQuestion } from '../../vendor/stg/learning-core.cjs';
+import { changedAnswer } from '../../vendor/stg/learning-core.cjs';
+import { tr } from '../i18n.js';
+import { Markdown } from './Markdown.jsx';
+
+interface QuestionProps {
+  question: Pick<WorksheetQuestion, 'id' | 'prompt' | 'title' | 'answer'>;
+  index: number;
+  total: number;
+  onJump: (index: number) => void;
+  text: string;
+  path: string;
+  workspaceId: string;
+  onNavigate: (path: string) => void;
+  onAnswer: (id: string, text: string) => void;
+}
+
+// Preserve the mounted field while editing a sibling. A language change also
+// replaces the localized question list, so translated labels are refreshed.
+export const Question = memo(function Question({ question, index, total, onJump, text, onAnswer, path, workspaceId, onNavigate }: QuestionProps) {
+  const onChange = (next: string) => onAnswer(question.id, next);
+  const id = 'stgw-answer-' + useId();
+  const fieldRef = useRef<HTMLTextAreaElement>(null);
+  // The field starts from the latest saved answer; editing it prepares a new
+  // attempt and the document keeps every earlier one.
+  const saved = question.answer.value || '';
+  const cleared = !!saved && !text.trim();
+  const changed = !!saved && changedAnswer(text, saved);
+  function insertCodeFence() {
+    const el = fieldRef.current;
+    if (!el) { onChange(`${text}${text ? '\n' : ''}\`\`\`\n\n\`\`\``); return; }
+    const start = el.selectionStart ?? text.length, end = el.selectionEnd ?? text.length;
+    const selected = text.slice(start, end);
+    const next = `${text.slice(0, start)}\n\`\`\`\n${selected}\n\`\`\`\n${text.slice(end)}`;
+    onChange(next);
+    requestAnimationFrame(() => {
+      if (!fieldRef.current) return;
+      const caret = start + 5 + selected.length;
+      fieldRef.current.focus();
+      fieldRef.current.setSelectionRange(caret, caret);
+    });
+  }
+  return <section className="stgw-question" aria-label={question.title}>
+    <div className="stgw-question-heading">
+      <span className="stgw-question-number">{String(index + 1).padStart(2, '0')}</span>
+      <h2>{question.title}</h2>
+    </div>
+    <div className="stgw-question-prompt-box">
+      <Markdown content={question.prompt} path={path} workspaceId={workspaceId} onOpenDocument={onNavigate}/>
+    </div>
+    <div className="stgw-answer-label-row">
+      <label className="stgw-answer-label" htmlFor={id}>{tr("你的回答", "Your answer")}</label>
+      {saved && <span className="stgw-answer-saved" data-changed={changed || cleared} id={`${id}-state`}>{cleared ? tr('已清空 · 已保存的回答不会被删除', "Cleared · Saved answers stay intact") : changed ? tr('已修改 · 保存后追加为新的一次作答，原答保留', "Edited · Saving adds an attempt and keeps your original") : question.answer.kind === 'saved' ? tr('已保存 · 可直接修改', "Saved · Edit anytime") : tr('文档中已有回答 · 可直接修改', "Answer on file · Edit anytime")}</span>}
+    </div>
+    <div className="stgw-answer-well">
+      <textarea ref={fieldRef} id={id} value={text} aria-describedby={saved ? `${id}-state` : undefined} placeholder={tr("写下你的理解、理由，或粘贴代码…", "Explain your thinking or paste code…")} onChange={event => onChange(event.target.value)} spellCheck={false}
+        onKeyDown={event => {
+          if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.nativeEvent.isComposing) {
+            event.preventDefault(); event.stopPropagation(); onJump(index + 1);
+          }
+        }}/>
+      <div className="stgw-answer-well-chin">
+        <button type="button" onClick={insertCodeFence}>{tr("插入代码块", "Insert code block")}</button>
+        {(changed || cleared) && <button type="button" onClick={() => onChange(saved)}>{tr("撤回修改", "Undo changes")}</button>}
+        <span>{text.length ? `${text.length} ${tr('字', text.length === 1 ? 'character' : 'characters')}` : tr('支持代码与 Markdown', "Code and Markdown supported")}</span>
+        <button className="stgw-next-question" type="button" title="Ctrl + Enter" onClick={() => onJump(index + 1)}>
+          {index + 1 < total ? tr('下一题', 'Next question') : tr('查看保存选项', 'Save options')}
+        </button>
+      </div>
+    </div>
+  </section>;
+});

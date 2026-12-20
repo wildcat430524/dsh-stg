@@ -16,7 +16,7 @@ export function CoursePicker({ courses, course, currentCourseId, onSelect }) {
     if (!menu?.matches(':popover-open') || !anchor) return;
     menu.style.maxHeight = `${Math.max(80, Math.min(480, Math.max(innerHeight - anchor.bottom - 20, anchor.top - 20)))}px`;
     const bounds = menu.getBoundingClientRect();
-    menu.style.left = `${Math.max(12, Math.min(anchor.right - bounds.width, innerWidth - bounds.width - 12))}px`;
+    menu.style.left = `${Math.max(12, Math.min(anchor.left, innerWidth - bounds.width - 12))}px`;
     menu.style.top = `${Math.max(12, anchor.bottom + bounds.height + 8 > innerHeight - 12 ? anchor.top - bounds.height - 8 : anchor.bottom + 8)}px`;
   };
   useEffect(() => { close(); }, [course?.id]);

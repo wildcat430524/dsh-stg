@@ -70,7 +70,7 @@ export function MentalModelsPage({ items = [], loading = false, error = '', cour
 
     <div className="stgmm-bar">
       <div className="stgmm-filters" role="group" aria-label={tr("筛选思维模型", "Filter mental models")}>
-        <button type="button" aria-pressed={scope === 'all'} onClick={() => setScope('all')}>{tr("全部（", "All (")}{items.length}）</button>
+        <button type="button" aria-pressed={scope === 'all'} onClick={() => setScope('all')}>{tr("全部（", "All (")}{items.length}{tr("）", ")")}</button>
         {course && <button type="button" aria-pressed={scope === 'course'} onClick={() => setScope('course')}>{tr("当前课程", "Current course")}</button>}
       </div>
       <label className="stgmm-search">
@@ -105,7 +105,8 @@ export function MentalModelsPage({ items = [], loading = false, error = '', cour
     </div> : <div className="stgmm-empty">
       <div className="stgmm-empty-icon"><Icon name="bookmark" size={24}/></div>
       <h2>{items.length ? tr('没有匹配的思维模型', "No matching models") : tr('这里还没有收藏的模型', "No saved models yet")}</h2>
-      <p>{items.length ? tr('换个关键词试试，或切换到「全部」。', "Try another keyword or select All.") : tr('在老师画出的概念图、边讲边画或复述修正图右上角点「收进思维模型」，真正想通的模型就会沉淀在这里。', "Choose Save model on a tutor diagram, walkthrough or recall correction to keep it here.")}</p>
+      <p>{items.length ? tr('换个关键词试试，或切换到「全部」。', "Try another keyword or select All.") : tr('在讲义或对话的图解上点「收进思维模型」，以后就能在这里找到它。', "Choose Save model on a diagram in a lesson or conversation to keep it here.")}</p>
+      {!!items.length && <button className="stgw-outline-button" onClick={() => { setQuery(''); setScope('all'); }}>{tr('显示全部模型', 'Show all models')}</button>}
     </div>}
 
     <DiagramLightbox

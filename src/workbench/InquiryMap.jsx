@@ -19,23 +19,20 @@ export function InquiryMap({ open, sessions = [], sessionTree = {}, currentId = 
   const layout = useMemo(() => layoutInquiryMap(sessions, sessionTree), [sessions, sessionTree]);
   const pan = useRef(null);
 
+  function locateCurrent() {
+    const card = scrollerRef.current?.querySelector('.stgm-card[data-current=true]');
+    if (!card) return;
+    card.scrollIntoView({ block: 'center', inline: 'center' });
+    card.querySelector('button')?.focus({ preventScroll: true });
+  }
+
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (open && !dialog.open) {
       dialog.showModal();
-      requestAnimationFrame(() => {
-        const canvas = scrollerRef.current;
-        const active = dialog.querySelector('.stgm-card[data-current=true]');
-        if (canvas && active) {
-          if (canvas.scrollWidth <= canvas.clientWidth + 4) {
-            canvas.scrollLeft = 0;
-            canvas.scrollTop = 0;
-          } else {
-            active.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-          }
-        }
-      });
+      const frame = requestAnimationFrame(locateCurrent);
+      return () => cancelAnimationFrame(frame);
     } else if (!open && dialog.open) {
       dialog.close();
     }
@@ -66,7 +63,8 @@ export function InquiryMap({ open, sessions = [], sessionTree = {}, currentId = 
   }, [onClose]);
 
   function startPan(event) {
-    if (event.button !== 2 && !(event.button === 0 && event.target === scrollerRef.current)) return;
+    if (event.pointerType === 'touch' || event.target.closest('.stgm-card')) return;
+    if (event.button !== 2 && event.button !== 0) return;
     event.preventDefault();
     pan.current = { x: event.clientX, y: event.clientY, left: scrollerRef.current.scrollLeft, top: scrollerRef.current.scrollTop };
     scrollerRef.current.setPointerCapture?.(event.pointerId);
@@ -86,7 +84,7 @@ export function InquiryMap({ open, sessions = [], sessionTree = {}, currentId = 
     <div className="stgm-shell">
       <header className="stgm-head">
         <div>
-          <span className="stgm-eyebrow">{tr("树状理解 · 随时回到主干", "Explore a branch and return anytime")}</span>
+          <span className="stgm-eyebrow">{tr("当前学习空间", "Current learning space")}</span>
           <h1 id={titleId}>{tr("理解地图", "Conversation map")}</h1>
         </div>
         <div className="stgm-meta">
@@ -95,6 +93,9 @@ export function InquiryMap({ open, sessions = [], sessionTree = {}, currentId = 
             {branchCount ? ` · ${branchCount} ${tr('条支线', branchCount === 1 ? 'branch' : 'branches')}` : ''}
             {retellCount ? ` · ${retellCount} ${tr('次复述', retellCount === 1 ? 'recall check' : 'recall checks')}` : ''}
           </span>
+          {layout.cards.some(card => card.id === currentId) && <button type="button" className="stgm-locate" onClick={locateCurrent}>
+            <Icon name="map" size={14}/>{tr('定位当前对话', 'Find current')}
+          </button>}
           <button type="button" className="stgm-close" aria-label={tr("关闭理解地图", "Close map")} onClick={() => dialogRef.current?.close()}>
             <Icon name="close" size={16}/>
           </button>
@@ -161,8 +162,8 @@ export function InquiryMap({ open, sessions = [], sessionTree = {}, currentId = 
         </div> : <p className="stgm-empty">{tr("当前学习空间还没有对话节点。", "No sessions in this learning space yet.")}</p>}
       </div>
       <footer className="stgm-foot">
-        <span>{tr("选中老师回答或正文中的任意概念，点击「分支深挖」，支线就会从当前节点长出来。", "Select a concept in a lesson or tutor reply and choose Explore branch to add a new thread here.")}</span>
-        <span>{tr("点击任意节点直接切换对应原生会话", "Select a node to open its DSH session")}</span>
+        <span>{tr("选中正文或老师回复中的一段话，点「分支深挖」就能开一条支线。", "Select a concept in a lesson or tutor reply and choose Explore branch to add a new thread here.")}</span>
+        <span>{tr("拖动空白处移动地图，点击卡片打开对话", "Drag the background to pan. Select a card to open its session.")}</span>
       </footer>
     </div>
   </dialog>;
@@ -184,6 +185,12 @@ export const inquiryMapCSS = `
 .stgm-eyebrow{display:block;font-size:11.5px;color:var(--stg-ink-faint,#716f68);margin-bottom:2px}
 .stgm-head h1{margin:0;font:600 18px/1.35 var(--stg-font-display,inherit);letter-spacing:-.01em;color:var(--stg-ink-heading,#1a1916)}
 .stgm-meta{display:flex;align-items:center;gap:12px;font-size:12px;color:var(--stgw-muted,#706e65)}
+.stgm-locate{display:flex;align-items:center;gap:5px;height:32px;padding:0 10px;white-space:nowrap;background:var(--stg-s2);border:0;border-radius:8px;color:var(--stg-ink);font:inherit;cursor:pointer}
+.stgm-locate:hover{background:var(--stg-s3)}
+.stgm-canvas{cursor:grab;overscroll-behavior:contain}
+.stgm-canvas:active{cursor:grabbing}
+.stgm-stage .stgm-card-main :is(strong,small){max-width:100%}
+@media(max-width:620px){.stgm-head{gap:6px;padding:12px}.stgm-eyebrow,.stgm-meta>span,.stgm-foot>span:first-child{display:none}.stgm-meta{gap:4px}.stgm-head h1{font-size:15px}.stgm-foot{padding:12px}}
 .stgm-close{display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:var(--stgw-muted,#706e65);cursor:pointer}
 .stgm-close:hover{background:var(--stg-s3,#ebe9e1);color:var(--stg-ink-heading,#1a1916)}
 .stgm-close:focus-visible{outline:2px solid var(--stg-focus,#bd5f42);outline-offset:-2px}

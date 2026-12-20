@@ -11,6 +11,7 @@ import { STG_PRESET } from './native-protocol.js';
 import { ArchiveConfirm, archiveConfirmCSS } from './workbench/ArchiveConfirm.jsx';
 import { Icon } from './workbench/Navigation.jsx';
 import { motionCSS, tokensCSS } from './workbench/design-tokens.js';
+import { useStudioPalette } from './workbench/studio-theme.js';
 import { archiveFailureMessage, archiveTitle } from './session-archive.js';
 import 'katex/dist/katex.css';
 
@@ -73,20 +74,21 @@ function useSource(source) {
 function BookIcon({ size = 18 }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1m0-14c3-2 6-2 9-1v14c-3-1-6-1-9 1V6Z"/></svg>;
 }
-function SessionCard({ row, update, open, showPath, onArchive, archiving = false }) {
+function SessionCard({ row, update, open, onArchive, archiving = false }) {
   const [course, setCourse] = useState(row.course);
   const d = new Date(row.updatedAt);
   const when = Number.isNaN(d.getTime()) || d.getTime() <= 0 ? '' : d.toLocaleDateString(uiLocale(), { month: 'short', day: 'numeric' });
   const title = archiveTitle({ ...row, label: row.title });
   return <article className={'stgl-card' + (row.current ? ' stgl-current' : '')}>
-    <div className="stgl-card-top"><span className="stgl-card-meta">{row.current ? <span className="stgl-badge">{tr("当前对话", "Current session")}</span> : <time>{when || tr('尚未开始', "Not started")}</time>}</span><div className="stgl-card-actions"><button className={'stgl-pin ' + (row.pinned ? 'stgl-pinned' : '')} title={row.pinned?tr('取消置顶', "Unpin"):tr('置顶会话', "Pin session")} aria-label={`${row.pinned?tr('取消置顶', "Unpin"):tr('置顶', "Pin")}：${row.title}`} aria-pressed={row.pinned} onClick={() => update(row.id, { pinned: !row.pinned })}><svg width="15" height="15" viewBox="0 0 24 24" fill={row.pinned?'currentColor':'none'} stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9L12 3Z"/></svg></button><button className="stgl-archive" disabled={archiving} title={(isEnglish() ? `Archive “${title}” (recoverable)` : `移出“${title}”（可恢复）`)} aria-label={(isEnglish() ? `Archive session: ${title}` : `移出对话：${title}`)} onClick={() => onArchive?.(row)}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/></svg></button></div></div>
-    <h2 title={row.title}>{row.title}</h2>{showPath&&<div className="stgl-path" title={row.cwd}>{row.cwd}</div>}
+    <div className="stgl-card-top"><span className="stgl-card-meta">{row.current ? <span className="stgl-badge">{tr("当前对话", "Current session")}</span> : <time>{when || tr('尚未开始', "Not started")}</time>}</span><div className="stgl-card-actions"><button className={'stgl-pin ' + (row.pinned ? 'stgl-pinned' : '')} title={row.pinned?tr('取消置顶', "Unpin"):tr('置顶会话', "Pin session")} aria-label={`${row.pinned?tr('取消置顶', "Unpin"):tr('置顶', "Pin")}：${row.title}`} aria-pressed={row.pinned} onClick={() => update(row.id, { pinned: !row.pinned })}><svg width="15" height="15" viewBox="0 0 24 24" fill={row.pinned?'currentColor':'none'} stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9L12 3Z"/></svg></button><button className="stgl-archive" disabled={archiving} title={(isEnglish() ? `Archive “${title}” (recoverable)` : `移出“${title}”（可恢复）`)} aria-label={(isEnglish() ? `Archive session: ${title}` : `移出对话：${title}`)} onClick={() => onArchive?.(row)}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 4h18v4H3zM5 8v12h14V8m-9 5h4"/></svg></button></div></div>
+    <h2 title={row.title}>{row.title}</h2>
     <div className="stgl-fields"><label><span>{tr("关联课程", "Course")}</span><input aria-label={(isEnglish() ? `Course for ${row.title}` : `${row.title}的课程`)} placeholder={tr("填写课程名称", "Enter a course name")} value={course} maxLength={200} onChange={e => {setCourse(e.target.value);update(row.id,{course:e.target.value});}}/></label><label><span>{tr("学习标记", "Status")}</span><select aria-label={(isEnglish() ? `Status for ${row.title}` : `${row.title}的学习标记`)} value={row.stage} onChange={e => update(row.id, {stage: e.target.value})}><option value="learning">{tr("学习中", "Learning")}</option><option value="review">{tr("待复习", "To review")}</option><option value="done">{tr("已结束", "Completed")}</option></select></label></div>
     <div className="stgl-card-bottom"><span className="stgl-stage"><i aria-hidden="true"/>{({learning:tr('学习中', "Learning"),review:tr('待复习', "To review"),done:tr('已结束', "Completed")})[row.stage]}</span><button onClick={() => open(row.id)}>{tr("继续对话", "Continue")} <span aria-hidden="true">↗</span></button></div>
   </article>;
 }
 export function LearningPanel({ services }) {
   useLanguage();
+  useStudioPalette();
   const sessions = useSource(services.sessions.list), workspaces = useSource(services.workspaces.list);
   const [learningIds, setLearningIds] = useState([]);
   useEffect(() => {
@@ -94,40 +96,32 @@ export function LearningPanel({ services }) {
     services.api.library({}, { signal: abort.signal }).then(result => { if (!abort.signal.aborted) setLearningIds((result.items || []).map(w => w.workspaceId)); }).catch(error => { if (!abort.signal.aborted) { setLearningIds([]); setNotice(error.message); } });
     return () => abort.abort();
   }, [services, workspaces.items]);
-  const [metadata, setMetadata] = useState(readMetadata), [selected, setSelected] = useState(() => { try { return localStorage.getItem(WORKSPACE_KEY) || ''; } catch { return ''; } }), [query, setQuery] = useState('');
+  const [metadata, setMetadata] = useState(readMetadata), [selected] = useState(() => { try { return localStorage.getItem(WORKSPACE_KEY) || ''; } catch { return ''; } }), [query, setQuery] = useState('');
   const [notice, setNotice] = useState(''), [busy, setBusy] = useState(false), [app, setApp] = useState(() => { try { return localStorage.getItem(APP_KEY) ?? localStorage.getItem(LEGACY_APP_KEY) ?? ''; } catch { return ''; } });
   const [stageFilter,setStageFilter]=useState('all'),[pinnedOnly,setPinnedOnly]=useState(false),[showCollab,setShowCollab]=useState(false);
   const metadataRef = useRef(metadata);
   metadataRef.current = metadata;
-  const items = (workspaces.items || []).filter(w => learningIds.includes(w.workspaceId)), enabled = items;
-  const currentWorkspace = items.find(w => w.sessionIds?.includes(currentSessionId(sessions)));
-  const targetId = items.some(w => w.workspaceId === selected) ? selected : '';
-  function selectWorkspace(id) { setSelected(id); try { localStorage.setItem(WORKSPACE_KEY,id); } catch { setNotice(tr('工作区选择未保存。', "Couldn’t save your space selection.")); } }
-  const workspace = items.find(w => w.workspaceId === targetId);
-  const visible = targetId === '*' ? enabled : workspace ? [workspace] : [];
-  const allRows = [...new Map(visible.flatMap(w => learningSessions({sessions,workspaces,workspaceId:w.workspaceId,metadata,query})).map(r=>[r.id,r])).values()].sort((a,b)=>Number(b.pinned)-Number(a.pinned)||(b.updatedAt??-Infinity)-(a.updatedAt??-Infinity));
-  const rows=allRows.filter(r=>(stageFilter==='all'||r.stage===stageFilter)&&(!pinnedOnly||r.pinned));
-  // The manager lists the same teacher conversations as the switcher and uses
-  // the same recoverable archive; it never deletes a transcript permanently.
-  // Each row is archived against the space that actually owns it, so the "all
-  // spaces" filter cannot hand a row to the wrong workspace's coordinator.
-  const ownerOf = useMemo(() => {
-    const map = new Map();
-    for (const space of visible) for (const row of learningSessions({ sessions, workspaces, workspaceId: space.workspaceId, metadata })) if (!map.has(row.id)) map.set(row.id, space.workspaceId);
-    return map;
-  }, [sessions, workspaces, visible, metadata]);
-  const archivedRows = [...new Map(visible.flatMap(w => learningSessions({sessions,workspaces,workspaceId:w.workspaceId,metadata,query,archivedOnly:true})).map(r=>[r.id,r])).values()].sort((a,b)=>(b.updatedAt??-Infinity)-(a.updatedAt??-Infinity));
+  const items = (workspaces.items || []).filter(w => learningIds.includes(w.workspaceId));
+  const workspace = items.find(w => w.workspaceId === selected)
+    || items.find(w => w.sessionIds?.includes(currentSessionId(sessions)));
+  const scope = { sessions, workspaces, workspaceId: workspace?.workspaceId, metadata };
+  // Filtering must not change which sessions are eligible for handoff during archive.
+  const allRows = learningSessions(scope);
+  const matching = query.trim() ? learningSessions({ ...scope, query }) : allRows;
+  const rows = matching.filter(r => (stageFilter === 'all' || r.stage === stageFilter) && (!pinnedOnly || r.pinned));
+  const archivedRows = learningSessions({ ...scope, archivedOnly: true });
+  const filtered = Boolean(query.trim() || stageFilter !== 'all' || pinnedOnly);
+  function resetFilters() { setQuery(''); setStageFilter('all'); setPinnedOnly(false); }
   const [archiveState, setArchiveState] = useState({ request: null, busy: false, error: '', status: '' });
   const [showArchived, setShowArchived] = useState(false);
   const rowsRef = useRef(allRows); rowsRef.current = allRows;
-  // The controller outlives renders, so the row→space lookup must be a ref that
-  // always holds this render's answer instead of the map captured on mount.
-  const ownerRef = useRef(ownerOf); ownerRef.current = ownerOf;
+  const workspaceRef = useRef(workspace);
+  workspaceRef.current = workspace;
   const archive = useRef(null);
   if (!archive.current) archive.current = createTeacherArchiveController({
     archiveSession: request => services.archive({ ...request, knownSessionIds: rowsRef.current.map(row => row.id) }),
     restoreSession: request => services.restore(request),
-    getWorkspaceId: row => ownerRef.current.get(row?.id) || '',
+    getWorkspaceId: () => workspaceRef.current?.workspaceId || '',
     onChange: patch => setArchiveState(current => ({ ...current, ...patch })),
   });
   function commit(next) {
@@ -163,22 +157,22 @@ export function LearningPanel({ services }) {
   }, []);
   if (sessions.phase !== 'ready' || workspaces.phase !== 'ready') return <div className="stgl-page"><div className="stgl-loading">{tr("正在读取 DSH 工作区与会话…", "Loading spaces and sessions…")}</div><button onClick={()=>services.layout.selectPanel(null)}>{tr("返回对话", "Back to chat")}</button></div>;
   return <section className="stgl-page" aria-label={tr("STG 学习管理", "STG learning manager")}><div className="stgl-inner">
-    <header className="stgl-heading"><div><div className="stgl-eyebrow"><BookIcon size={15}/> STG LEARNING</div><h1>{tr("学习会话", "Sessions")}</h1><p className="stgl-subtitle">{tr("整理课程与对话，从上次的进度继续。", "Organize your courses and pick up where you left off.")}</p></div><div className="stgl-heading-actions"><ProjectLink className="stgl-download" href={STG_PROJECT} title={tr("打开 STG Desk 项目主页，查看介绍和下载", "View STG Desk and downloads")}>{tr("STG Desk 项目 ↗", "STG Desk ↗")}</ProjectLink><button aria-expanded={showCollab} aria-controls="stgl-collab" onClick={()=>setShowCollab(!showCollab)}>{tr("STG 协作 ↗", "STG tools ↗")}</button><button onClick={()=>services.layout.selectPanel(null)}>{tr("返回对话", "Back to chat")}</button></div></header>
+    <header className="stgl-heading"><div><h1>{tr("学习会话", "Sessions")}</h1><p className="stgl-subtitle">{tr("在当前学习空间找回对话，按课程和学习阶段整理。", "Organize your courses and pick up where you left off.")}</p></div><div className="stgl-heading-actions"><ProjectLink className="stgl-download" href={STG_PROJECT} title={tr("打开 STG Desk 项目主页，查看介绍和下载", "View STG Desk and downloads")}>{tr("STG Desk 项目 ↗", "STG Desk ↗")}</ProjectLink><button aria-expanded={showCollab} aria-controls="stgl-collab" onClick={()=>setShowCollab(!showCollab)}>{tr("STG 协作 ↗", "STG tools ↗")}</button><button onClick={()=>services.layout.selectPanel(null)}>{tr("返回对话", "Back to chat")}</button></div></header>
     {notice && <div role="status" className="stgl-notice">{notice}</div>}
-    <LearningProjects/>
     {showCollab&&<section id="stgl-collab" className="stgl-config"><h2>{tr("与 STG Desk 一起学习", "Learn with STG Desk")}</h2><p>{tr("在 STG 中导入相同文件夹并选择同一个 DSH 会话，即可继续同步对话。", "Import the same folder and select the same DSH session in STG Desk to continue your conversation.")}</p><label className="stgl-time" htmlFor="stgl-app">{tr("STG Desk 应用路径（可选）", "STG Desk path (optional)")}</label><div className="stgl-toolbar"><input id="stgl-app" placeholder={tr("STG Desk.exe 的完整路径", "Full path to STG Desk.exe")} value={app} onChange={e=>setApp(e.target.value)} onBlur={()=>{try{localStorage.setItem(APP_KEY,app.trim());}catch{setNotice(tr('应用路径未保存。', "Couldn’t save the app path."));}}}/><button disabled={busy||!app.trim()} onClick={launch}>{tr("打开 STG Desk ↗", "Open STG Desk ↗")}</button></div></section>}
-    <section className="stgl-controls" aria-label={tr("会话筛选", "Session filters")}><div className="stgl-toolbar"><span className="stgl-workspace-label">{workspace?.title || tr('请先打开一个学习空间', "Open a learning space first")}</span><button onClick={()=>services.layout.selectPanel('stg-learning')}>{tr("返回学习工作台", "Back to Learn")}</button><input className="stgl-search" aria-label={tr("搜索学习会话", "Search sessions")} placeholder={tr("搜索会话或课程…", "Search sessions or courses…")} value={query} onChange={e=>setQuery(e.target.value)}/><button className="stgl-primary" disabled={busy||!workspace} onClick={create}>{tr("＋ 新会话", "＋ New session")}</button></div>
+    <section className="stgl-controls" aria-label={tr("会话筛选", "Session filters")}><div className="stgl-toolbar"><span className="stgl-workspace-label">{workspace?.title || tr('请先打开一个学习空间', "Open a learning space first")}</span><button onClick={()=>services.layout.selectPanel('stg-learning')}>{tr("返回学习工作台", "Back to Learn")}</button><input type="search" className="stgl-search" aria-label={tr("搜索学习会话", "Search sessions")} placeholder={tr("搜索会话或课程…", "Search sessions or courses…")} value={query} onChange={e=>setQuery(e.target.value)}/><button className="stgl-primary" disabled={busy||!workspace} onClick={create}>{tr("＋ 新会话", "＋ New session")}</button></div>
     {workspace&&<div className="stgl-workspace-meta"><span className="stgl-time" title={workspace.path}>{workspace.path}</span><span>{tr("StepsToGreat 学习空间", "StepsToGreat learning spaces")}</span></div>}</section>
-    <div className="stgl-filterbar"><div className="stgl-tabs" role="group" aria-label={tr("学习标记筛选", "Filter by status")}>{[['all',tr('全部', "All")],['learning',tr('学习中', "Learning")],['review',tr('待复习', "To review")],['done',tr('已结束', "Completed")]].map(([id,label])=><button key={id} aria-pressed={stageFilter===id} className={stageFilter===id?'active':''} onClick={()=>setStageFilter(id)}>{label}<span>{allRows.filter(r=>id==='all'||r.stage===id).length}</span></button>)}</div><button className={'stgl-only-pin'+(pinnedOnly?' active':'')} aria-pressed={pinnedOnly} onClick={()=>setPinnedOnly(!pinnedOnly)}>{tr("只看置顶", "Pinned only")}</button></div>
-    <div className="stgl-count" aria-live="polite">{rows.length} {tr("个会话", rows.length === 1 ? "session" : "sessions")}{query?tr(' · 搜索结果', " · Search results"):''}<span>{tr("置顶优先 · 最近活跃", "Pinned first · Recent activity")}</span></div>
+    <div className="stgl-filterbar"><div className="stgl-tabs" role="group" aria-label={tr("学习标记筛选", "Filter by status")}>{[['all',tr('全部', "All")],['learning',tr('学习中', "Learning")],['review',tr('待复习', "To review")],['done',tr('已结束', "Completed")]].map(([id,label])=><button key={id} aria-pressed={stageFilter===id} className={stageFilter===id?'active':''} onClick={()=>setStageFilter(id)}>{label}<span>{matching.filter(r=>id==='all'||r.stage===id).length}</span></button>)}</div><button className={'stgl-only-pin'+(pinnedOnly?' active':'')} aria-pressed={pinnedOnly} onClick={()=>setPinnedOnly(!pinnedOnly)}>{tr("只看置顶", "Pinned only")}</button></div>
+    <div className="stgl-count" aria-live="polite">{rows.length} {tr("个会话", rows.length === 1 ? "session" : "sessions")}{query?tr(' · 搜索结果', " · Search results"):''}{filtered ? <button type="button" className="stgl-reset" onClick={resetFilters}>{tr("清除筛选", "Clear filters")}</button> : <span>{tr("置顶优先 · 最近活跃", "Pinned first · Recent activity")}</span>}</div>
     {archiveState.error && <div role="alert" className="stgl-notice stgl-notice-error">{archiveState.error}</div>}
     {archiveState.status && !archiveState.error && <div role="status" className="stgl-notice">{archiveState.status}</div>}
-    {rows.length?<div className="stgl-grid">{rows.map(row=><SessionCard key={row.id} row={row} update={update} open={open} showPath={targetId==='*'} onArchive={()=>archive.current.ask({id:row.id,label:row.title,workspaceId:ownerOf.get(row.id)})} archiving={archiveState.busy}/>)}</div>:<div className="stgl-empty"><BookIcon size={28}/><h2>{query||stageFilter!=='all'||pinnedOnly?tr('没有符合条件的会话', "No matching sessions"):items.length?tr('开始一段新的学习', "Start learning"):tr('先添加学习工作区', "Add a learning space")}</h2><p>{query||stageFilter!=='all'||pinnedOnly?tr('试试其他关键词，或调整上方筛选。', "Try another search or change the filters."):items.length?tr('在这个工作区新建会话，记录课程中的问题和想法。', "Start a session here to keep your course questions and ideas together."):tr('在 DSH 左侧添加你的学习文件夹，再回到这里。', "Add your learning folder in the DSH sidebar, then come back here.")}</p>{workspace&&!query&&stageFilter==='all'&&!pinnedOnly&&<button disabled={busy} onClick={create}>{tr("＋ 新学习会话", "＋ New session")}</button>}</div>}
+    {rows.length?<div className="stgl-grid">{rows.map(row=><SessionCard key={row.id} row={row} update={update} open={open} onArchive={()=>archive.current.ask({id:row.id,label:row.title,workspaceId:workspace.workspaceId})} archiving={archiveState.busy}/>)}</div>:<div className="stgl-empty"><BookIcon size={28}/><h2>{filtered?tr('没有符合条件的会话', "No matching sessions"):workspace?tr('开始一段新的学习', "Start learning"):tr('打开一个学习空间', "Open a learning space")}</h2><p>{filtered?tr('试试其他关键词，或调整上方筛选。', "Try another search or change the filters."):workspace?tr('在这个工作区新建会话，记录课程中的问题和想法。', "Start a session here to keep your course questions and ideas together."):tr('返回学习工作台，打开或导入学习文件夹。', "Go back to Learn and open or import a learning folder.")}</p>{workspace&&!filtered&&<button disabled={busy} onClick={create}>{tr("＋ 新学习会话", "＋ New session")}</button>}</div>}
     <section className="stgl-archived" aria-label={tr("已移出的会话", "Archived sessions")}>
-      <button className="stgl-archived-toggle" aria-expanded={showArchived} onClick={()=>setShowArchived(!showArchived)}>{tr("已移出", "Archived")}{archivedRows.length?`（${archivedRows.length}）`:''}<span>{tr("移出的对话仍保留，可在这里恢复；本机 DSH 没有永久删除接口。", "Restore archived sessions here. This DSH version keeps the original conversations.")}</span></button>
-      {showArchived&&(!archivedRows.length?<p className="stgl-archived-empty" role="status">{tr("没有已移出的对话。移出后可在这里恢复。", "No archived sessions. You can restore them here after archiving.")}</p>:<ul className="stgl-archived-list">{archivedRows.map(row=><li key={row.id}><span title={row.title}>{row.title}</span><button disabled={archiveState.busy} onClick={()=>{void archive.current.restore({id:row.id,label:row.title,workspaceId:ownerOf.get(row.id)});}}>{tr("恢复", "Restore")}</button></li>)}</ul>)}
+      <button className="stgl-archived-toggle" aria-expanded={showArchived} onClick={()=>setShowArchived(!showArchived)}>{tr("已移出", "Archived")}{archivedRows.length?`（${archivedRows.length}）`:''}<span>{tr("对话仍保留，可随时恢复。", "Restore an archived conversation here.")}</span></button>
+      {showArchived&&(!archivedRows.length?<p className="stgl-archived-empty" role="status">{tr("没有已移出的对话。移出后可在这里恢复。", "No archived sessions. You can restore them here after archiving.")}</p>:<ul className="stgl-archived-list">{archivedRows.map(row=><li key={row.id}><span title={row.title}>{row.title}</span><button disabled={archiveState.busy} onClick={()=>{void archive.current.restore({id:row.id,label:row.title,workspaceId:workspace.workspaceId});}}>{tr("恢复", "Restore")}</button></li>)}</ul>)}
     </section>
     <p className="stgl-note">{tr("课程和阶段仅用于个人整理，不修改学习档案。", "Course and status labels are for organization only. They leave your learning profile unchanged.")}</p>
+    <LearningProjects/>
   </div>
   {archiveState.request && <ArchiveConfirm request={archiveState.request} busy={archiveState.busy} error={archiveState.error} onCancel={()=>archive.current.cancel()} onConfirm={()=>{void archive.current.confirm();}}/>}
   </section>;
