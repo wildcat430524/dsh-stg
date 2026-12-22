@@ -154,7 +154,7 @@ export const blindRetellCSS = `
 .stgr-dialog[open]{animation:stg-sheet var(--stg-dur-4,320ms) var(--stg-ease-out,ease-out) backwards}
 .stgr-dialog:modal{overscroll-behavior:contain}
 .stgr-dialog::backdrop{
-  background:color-mix(in srgb,var(--stg-s0,#f0eee6) 82%,transparent);
+  background:color-mix(in srgb,var(--stg-s0,#efece8) 86%,transparent);
   backdrop-filter:blur(12px) saturate(.9);overflow:hidden;overscroll-behavior:contain;
   animation:stg-scrim var(--stg-dur-4,320ms) var(--stg-ease-out,ease-out) backwards
 }
@@ -164,9 +164,9 @@ export const blindRetellCSS = `
 .stgr-shell{display:flex;flex-direction:column;max-height:calc(100vh - 48px)}
 .stgr-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:20px 18px 16px 24px;border-bottom:0;box-shadow:inset 0 -1px 0 var(--stg-hair-subtle,rgba(26,25,22,.065))}
 .stgr-title-row{display:flex;align-items:center;gap:12px}
-.stgr-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:var(--stg-accent-soft,rgba(217,119,87,.1));color:var(--stg-accent-text,#984b33);flex-shrink:0}
+.stgr-icon{display:none}
 .stgr-eyebrow{display:block;font-size:11.5px;color:var(--stg-ink-faint,#716f68);margin-bottom:2px}
-.stgr-head h1{margin:0;font:600 17px/1.35 var(--stg-font-display,inherit);letter-spacing:-.01em;color:var(--stg-ink-heading,#1a1916)}
+.stgr-head h1{margin:0;font:600 20px/1.35 var(--stg-font-display,inherit);letter-spacing:-.01em;color:var(--stg-ink-heading,#1a1916)}
 .stgr-close{display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:var(--stg-ink-muted,#66655f);cursor:pointer;transition:background-color 150ms,color 150ms}
 .stgr-close:hover{background:var(--stg-s3,#ebe9e1);color:var(--stg-ink-heading,#1a1916)}
 .stgr-close:focus-visible,.stgr-peek-toggle:focus-visible,.stgr-primary:focus-visible,.stgr-secondary:focus-visible{outline:2px solid var(--stg-focus,#bd5f42);outline-offset:2px}
@@ -176,10 +176,11 @@ export const blindRetellCSS = `
 .stgr-field input,.stgr-field textarea{
   width:100%;box-sizing:border-box;padding:11px 14px;border:0;
   border-radius:10px;background:var(--stg-s-elev,#fff);color:var(--stg-ink,#353531);
-  box-shadow:var(--stg-composer-ring,0 0 0 1px rgba(26,25,22,.1));caret-color:var(--stg-accent,#d97757);
+  box-shadow:var(--stg-composer-ring,0 0 0 1px rgba(26,25,22,.1));caret-color:var(--stg-accent,#ba4d2e);
   font-family:inherit;font-size:14.5px;line-height:1.75;resize:vertical;transition:box-shadow 150ms
 }
-.stgr-field input:focus,.stgr-field textarea:focus{outline:0;box-shadow:var(--stg-composer-ring-focus,0 0 0 3px rgba(217,119,87,.14))}
+.stgr-field input:focus,.stgr-field textarea:focus{outline:0;box-shadow:var(--stg-composer-ring-focus,0 0 0 3px rgba(186,77,46,.14))}
+@supports(field-sizing:content){.stgr-field textarea{field-sizing:content;min-height:150px;max-height:44vh;resize:none}}
 .stgr-peek{display:flex;flex-direction:column;gap:8px}
 .stgr-peek-toggle{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border:0;border-radius:7px;background:transparent;color:var(--stg-ink-muted,#656259);font-family:inherit;font-size:12px;cursor:pointer}
 .stgr-peek-toggle:hover{background:var(--stg-s3,#eae8e0);color:var(--stg-ink-heading,#191816)}
@@ -187,17 +188,17 @@ export const blindRetellCSS = `
 .stgr-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 24px 16px;box-shadow:inset 0 1px 0 var(--stg-hair-subtle,rgba(25,24,22,.06));background:var(--stg-s2,#f5f4ee)}
 .stgr-note{font-size:11.5px;color:var(--stg-ink-muted,#656259);flex:1 1 220px;line-height:1.5;text-wrap:pretty}
 .stgr-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.stgr-secondary,.stgr-primary{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 15px;border:0;border-radius:8px;font-family:inherit;font-weight:500;font-size:12.5px;line-height:1.2;cursor:pointer;transition:background-color 150ms,box-shadow 150ms,scale 90ms}
+.stgr-secondary,.stgr-primary{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 15px;border:0;border-radius:8px;font-family:inherit;font-weight:500;font-size:12.5px;line-height:1.2;cursor:pointer;transition:background-color 150ms,box-shadow 150ms,scale 90ms}
 .stgr-secondary{background:var(--stg-s-elev,#fff);color:var(--stg-ink-heading,#1a1916);box-shadow:inset 0 0 0 1px var(--stg-hair-strong,#d3d1c8)}
 .stgr-secondary:hover:not(:disabled){background:var(--stg-s2,#f5f4ef)}
-.stgr-primary{background:var(--stg-accent,#d97757);color:var(--stg-accent-on,#fff);font-weight:600;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 1px 2px rgba(0,0,0,.14)}
-.stgr-primary:not(:disabled){text-shadow:var(--stg-action-shadow,none)}
-.stgr-primary:hover:not(:disabled){background:var(--stg-accent-hover,#c66547)}
-.stgr-secondary:disabled,.stgr-primary:disabled{background:var(--stg-s3,#eae8e0);color:var(--stg-ink-faint,#8a867c);opacity:1;box-shadow:none;cursor:default}
+.stgr-primary{background:var(--stg-accent,#ba4d2e);color:var(--stg-accent-on,#fff);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.stgr-primary:hover:not(:disabled){background:var(--stg-accent-hover,#a74024)}
+.stgr-primary:active:not(:disabled){background:var(--stg-accent-press,#94381f)}
+.stgr-secondary:disabled,.stgr-primary:disabled{background:var(--stg-s3,#eae8e0);color:var(--stg-ink-muted,#5f5953);opacity:1;box-shadow:none;cursor:default}
 .stgr-field>span{display:flex;gap:8px;justify-content:space-between;align-items:center}
 .stgr-field small{white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums;font-weight:400;color:var(--stg-ink-muted)}
 .stgr-note[role=alert]{color:var(--stgw-warn)}
-@media(max-width:540px){.stgr-head,.stgr-body,.stgr-foot{padding:14px 16px}.stgr-actions{width:100%}.stgr-actions button{flex:1 1 100px;padding:6px;justify-content:center}.stgr-icon{display:none}}
+@media(max-width:540px){.stgr-head,.stgr-body,.stgr-foot{padding:14px 16px}.stgr-actions{width:100%}.stgr-actions button{flex:1 1 100px;padding:6px;justify-content:center}}
 @media(max-height:500px){.stgr-shell{overflow-y:auto}.stgr-body{overflow:visible}}
 @media(prefers-reduced-motion:reduce){.stgr-dialog[open],.stgr-dialog::backdrop,.stgr-peek-box{animation:none}.stgr-secondary,.stgr-primary,.stgr-close,.stgr-field :is(input,textarea){transition:none}}
 @media(forced-colors:active){.stgr-dialog{border:1px solid CanvasText}}

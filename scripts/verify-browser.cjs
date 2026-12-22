@@ -70,7 +70,15 @@ app.whenReady().then(async()=>{
     w.webContents.sendInputEvent({type:'mouseDown',button:'left',clickCount:1,...toggle});w.webContents.sendInputEvent({type:'mouseUp',button:'left',clickCount:1,...toggle});await wait("!document.querySelector('.stgw-round-menu:popover-open')");
     checks.push('top teaching navigation hosts a styled round menu with checked selection, keyboard navigation and Escape focus restoration');
     await click('切换本课教学轮次');await wait("!!document.querySelector('.stgw-round-menu:popover-open')");
-    const outside=await js("(()=>{const m=document.querySelector('.stgw-round-menu').getBoundingClientRect();return {x:Math.round(m.right+40),y:Math.round(m.top+20)}})()");
+    // The tab strip now sits beside the popover. Dismiss it on the reading surface.
+    const outside=await js(`(()=>{
+      const surface=document.querySelector('.stgw-scroll');
+      const r=surface.getBoundingClientRect();
+      const x=Math.floor(r.right-24),y=Math.ceil(r.top+12);
+      const hit=document.elementFromPoint(x,y);
+      return surface.contains(hit)&&!hit.closest('button,a,input,[role=tab]')?{x,y}:null;
+    })()`);
+    assert.ok(outside,'Expected a non-interactive point on the reading surface');
     w.webContents.sendInputEvent({type:'mouseDown',button:'left',clickCount:1,...outside});w.webContents.sendInputEvent({type:'mouseUp',button:'left',clickCount:1,...outside});await wait("!document.querySelector('.stgw-round-menu:popover-open')");
     assert.match(await js("document.querySelector('.stgw-file-label').textContent"), /第二轮_教学引导/);
     await chooseFirstRound();checks.push('round selection opens recorded documents and light dismissal closes without changing the selected document');await shot('workbench-light');
@@ -281,21 +289,22 @@ app.whenReady().then(async()=>{
           hover:token('accent-hover'),paper:token('s1'),canvas:token('s0'),selection:token('accent-text')};
       })()`);
       const dark=mode==='dark';
-      assert.equal(sample.background,'rgb(217, 119, 87)');
+      // White on cinnabar has to pass on its own: 5.0 in light, 4.7 in dark, no text shadow.
+      assert.equal(sample.background,dark?'rgb(191, 81, 51)':'rgb(186, 77, 46)');
       assert.equal(sample.color,'rgb(255, 255, 255)');
       assert.equal(sample.weight,'600');
-      assert.match(sample.shadow,/rgba\(92, 34, 15, 0\.36\) 0px 1px 2px/);
-      assert.equal(sample.hover,'#c66547');
-      assert.equal(sample.paper,dark?'#2b2b29':'#faf9f5');
-      assert.equal(sample.canvas,dark?'#242422':'#f0eee6');
-      assert.equal(sample.selection,dark?'#eea48b':'#984b33');
+      assert.equal(sample.shadow,'none');
+      assert.equal(sample.hover,dark?'#ad472c':'#a74024');
+      assert.equal(sample.paper,dark?'#221f1d':'#fbfaf7');
+      assert.equal(sample.canvas,dark?'#191714':'#efece8');
+      assert.equal(sample.selection,dark?'#efa487':'#993f24');
       paletteProof[mode]=sample;
     };
     await input('#stgw-learning-name','浏览器新学习');
     await shot('new-learning-light');await checkWarmAction('light');
     await js("document.documentElement.dataset.theme='dark'");await shot('new-learning-dark');await checkWarmAction('dark');
     await fs.writeFile(path.join(output,'palette-verification.json'),JSON.stringify(paletteProof,null,2));
-    checks.push('warm paper has white primary text, a subtle shadow and distinct warm surfaces in light and dark themes');
+    checks.push('warm paper has readable white primary text without a shadow and distinct warm surfaces in light and dark themes');
     w.setSize(420,860);await new Promise(r=>setTimeout(r,200));assert.equal(await js("document.documentElement.scrollWidth>document.documentElement.clientWidth"),false);await shot('new-learning-narrow');w.setSize(1320,920);await js("document.documentElement.dataset.theme='light'");checks.push('dedicated new-learning page supports light/dark theme and 420px layout');
     fixture.choices.push(null);await click('选择位置并创建学习空间');await wait("document.body.textContent.includes('已取消')");assert.equal(await js("document.querySelector('#stgw-learning-name').value"),'浏览器新学习');
     await assert.rejects(fs.stat(path.join(fixture.temp,'浏览器新学习')),{code:'ENOENT'});assert.equal(fixture.entries.length,2);checks.push('cancelled new-learning chooser makes no user folder or workspace');

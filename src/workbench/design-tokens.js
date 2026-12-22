@@ -6,13 +6,24 @@
  * static palettes and the host palette share the same names:
  *
  *   dsh (default)         the host's actual surface, label and action colors
- *   warm light            ivory sheets, terracotta controls, apricot selection
- *   warm dark             warm charcoal surfaces, apricot links
- *   classic light         neutral graphite, ink-blue links
+ *   warm light            rice-paper sheets, ink actions, cinnabar tutor marks
+ *   warm dark             warm charcoal surfaces, apricot tutor marks
+ *   classic light         cool graphite, ink-blue tutor marks
  *   classic dark          blue-black slate
  *
- * Body text clears WCAG 4.5:1 on every surface in all four palettes; muted
- * text clears 4.5:1 on s0..s2 and faint text clears 4.5:1 on s1.
+ * Colour says who is speaking, the way a marked-up exercise book does:
+ *
+ *   --stg-act             ink. What the learner does: save, step, choose.
+ *   --stg-accent          cinnabar. The tutor, and the one next step on a page.
+ *   --stg-accent-draw     the same voice for thin lines and diagrams, where the
+ *                         button tone would sink into a dark sheet.
+ *   --stg-ok              pine green. Saved or mastered, never decoration.
+ *
+ * STG Desk uses the same values (src/theme-studio.css); change both together.
+ *
+ * Body and muted text clear WCAG 4.5:1 on every surface in all four palettes.
+ * Faint text clears it on s0, s1 and s2. White labels clear it on every state
+ * of the filled accent, so no label needs a text shadow to stay readable.
  *
  * Motion is a small, named vocabulary. Durations stay short (90-480ms),
  * entrances use an expo-out curve, popovers a gently damped spring, and every
@@ -50,43 +61,46 @@ const aliases = `
 export const tokensCSS = `
 ${scope}{
   /* Surfaces: canvas, sheet, recessed, pressed, raised */
-  --stg-s0:#f0eee6;--stg-s1:#faf9f5;--stg-s2:#f5f4ef;--stg-s3:#ebe9e1;--stg-s-elev:#fffefa;
-  --stg-track:#eceae2;--stg-tab-active:#ffffff;
+  --stg-s0:#efece8;--stg-s1:#fbfaf7;--stg-s2:#f6f4f0;--stg-s3:#eae7e1;--stg-s-elev:#ffffff;
+  --stg-track:#e6e3dd;--stg-tab-active:#ffffff;
   /* Ink */
-  --stg-ink-heading:#1f1e1d;--stg-ink:#353531;--stg-ink-muted:#66655f;--stg-ink-faint:#716f68;
+  --stg-ink-heading:#1f1b18;--stg-ink:#38332f;--stg-ink-muted:#5f5953;--stg-ink-faint:#6f6963;
   /* Hairlines */
-  --stg-hair:#e3e1d8;--stg-hair-strong:#d3d1c8;--stg-hair-subtle:rgba(26,25,22,.065);
-  /* Accent: terracotta controls, deeper text on pale tints */
-  --stg-accent:#d97757;--stg-accent-hover:#c66547;--stg-accent-press:#b6573b;
-  --stg-accent-soft:rgba(217,119,87,.11);--stg-accent-softer:rgba(217,119,87,.05);--stg-accent-border:rgba(217,119,87,.28);
-  --stg-accent-text:#984b33;--stg-accent-on:#ffffff;--stg-focus:#bd5f42;--stg-action-shadow:0 1px 2px rgba(92,34,15,.36);
+  --stg-hair:#e3dfda;--stg-hair-strong:#d0cbc4;--stg-hair-subtle:rgba(46,41,37,.075);
+  /* The learner's own actions: ink on paper */
+  --stg-act:#2e2925;--stg-act-hover:#45403b;--stg-act-press:#1f1b18;--stg-act-on:#fbfaf7;
+  /* The tutor and the next step: cinnabar, with a deeper tone for text */
+  --stg-accent:#ba4d2e;--stg-accent-hover:#a74024;--stg-accent-press:#94381f;
+  --stg-accent-soft:rgba(186,77,46,.1);--stg-accent-softer:rgba(186,77,46,.05);--stg-accent-border:rgba(186,77,46,.3);
+  --stg-accent-text:#993f24;--stg-accent-on:#ffffff;--stg-focus:#ba4d2e;
+  --stg-accent-draw:#ba4d2e;--stg-accent-draw-on:#ffffff;
   /* Status */
-  --stg-ok:#3a7a42;--stg-ok-soft:rgba(58,122,66,.1);
-  --stg-warn:#9a5b13;--stg-warn-bg:#faf3e7;--stg-warn-soft:rgba(154,91,19,.1);
-  --stg-danger:#b53a33;--stg-danger-soft:rgba(181,58,51,.08);
+  --stg-ok:#296e50;--stg-ok-soft:rgba(41,110,80,.1);
+  --stg-warn:#8d5912;--stg-warn-bg:#faf3e6;--stg-warn-soft:rgba(141,89,18,.1);
+  --stg-danger:#b12537;--stg-danger-soft:rgba(177,37,55,.07);
   /* Highlighter: text selection and marks */
-  --stg-marker:#f4dbcf;--stg-marker-ink:#512d21;
+  --stg-marker:#f5dcd0;--stg-marker-ink:#4a2417;
   /* Reading furniture */
-  --stg-quote-bg:#f2f1ea;--stg-quote-border:#d6d2c5;
-  --stg-code-bg:#f3f2ec;--stg-code-bar:#eeece4;--stg-code-line:#e1dfd6;--stg-code-ink:#2f2d29;
-  --stg-inline-code-bg:#efede5;--stg-inline-code-ink:#48463f;
-  --stg-syn-keyword:#8b3f79;--stg-syn-string:#2f6f4e;--stg-syn-number:#9a5a14;--stg-syn-title:#2f5c8f;
-  --stg-syn-name:#a8443a;--stg-syn-comment:#736f66;
+  --stg-quote-bg:#f6f4f0;--stg-quote-border:#d0cbc4;
+  --stg-code-bg:#f5f3ee;--stg-code-bar:#f0ede7;--stg-code-line:#e3dfda;--stg-code-ink:#2e2925;
+  --stg-inline-code-bg:#efece6;--stg-inline-code-ink:#45403b;
+  --stg-syn-keyword:#8b3f79;--stg-syn-string:#296e50;--stg-syn-number:#935413;--stg-syn-title:#2b5b92;
+  --stg-syn-name:#a33d35;--stg-syn-comment:#6f6963;
   /* Inverted chrome (selection toolbar, tooltips) */
-  --stg-invert-bg:#1f1e1b;--stg-invert-ink:#f0eee6;--stg-invert-muted:#b9b6ad;--stg-invert-hover:rgba(255,255,255,.09);
-  --stg-invert-accent:#f2aa91;
+  --stg-invert-bg:#26211e;--stg-invert-ink:#f6f3ef;--stg-invert-muted:#b9b3ab;--stg-invert-hover:rgba(255,255,255,.1);
+  --stg-invert-accent:#f0a98d;
   /* Scrim */
-  --stg-scrim:rgba(26,25,22,.32);
+  --stg-scrim:rgba(31,27,24,.36);
   /* Elevation */
-  --stg-card-shadow:0 0 0 1px rgba(26,25,22,.055),0 1px 2px rgba(26,25,22,.035);
-  --stg-sheet-shadow:0 0 0 1px rgba(26,25,22,.05),0 1px 2px rgba(26,25,22,.04),0 10px 30px -18px rgba(26,25,22,.16);
-  --stg-raise-shadow:0 0 0 1px rgba(26,25,22,.06),0 2px 4px rgba(26,25,22,.04),0 12px 28px -12px rgba(26,25,22,.16);
-  --stg-tab-shadow:0 0 0 .5px rgba(26,25,22,.07),0 1px 2px rgba(26,25,22,.08);
-  --stg-popover-shadow:0 0 0 1px rgba(26,25,22,.07),0 4px 10px -2px rgba(26,25,22,.06),0 18px 40px -8px rgba(26,25,22,.16);
-  --stg-dialog-shadow:0 0 0 1px rgba(26,25,22,.06),0 10px 24px -6px rgba(26,25,22,.12),0 40px 80px -20px rgba(26,25,22,.28);
-  --stg-composer-ring:0 0 0 1px rgba(26,25,22,.1),0 1px 2px rgba(26,25,22,.04);
-  --stg-composer-ring-hover:0 0 0 1px rgba(26,25,22,.17),0 2px 6px rgba(26,25,22,.05);
-  --stg-composer-ring-focus:0 0 0 1px var(--stg-focus),0 0 0 4px rgba(217,119,87,.13),0 2px 10px rgba(26,25,22,.05);
+  --stg-card-shadow:0 0 0 1px rgba(46,41,37,.07),0 1px 2px rgba(46,41,37,.03);
+  --stg-sheet-shadow:0 0 0 1px rgba(46,41,37,.055),0 1px 2px rgba(46,41,37,.03),0 14px 34px -22px rgba(46,41,37,.2);
+  --stg-raise-shadow:0 0 0 1px rgba(46,41,37,.07),0 2px 4px rgba(46,41,37,.04),0 14px 30px -14px rgba(46,41,37,.18);
+  --stg-tab-shadow:0 0 0 .5px rgba(46,41,37,.08),0 1px 2px rgba(46,41,37,.1);
+  --stg-popover-shadow:0 0 0 1px rgba(46,41,37,.08),0 4px 10px -2px rgba(46,41,37,.06),0 20px 44px -10px rgba(46,41,37,.2);
+  --stg-dialog-shadow:0 0 0 1px rgba(46,41,37,.06),0 10px 24px -6px rgba(46,41,37,.12),0 40px 80px -20px rgba(46,41,37,.3);
+  --stg-composer-ring:0 0 0 1px rgba(46,41,37,.13),0 1px 2px rgba(46,41,37,.03);
+  --stg-composer-ring-hover:0 0 0 1px rgba(46,41,37,.22),0 2px 6px rgba(46,41,37,.05);
+  --stg-composer-ring-focus:0 0 0 1px var(--stg-focus),0 0 0 4px rgba(186,77,46,.12),0 2px 10px rgba(46,41,37,.05);
   /* Shape */
   --stg-r-xs:6px;--stg-r-ctl:8px;--stg-r-inner:10px;--stg-r-card:12px;--stg-r-panel:14px;--stg-r-xl:18px;
   /* Type */
@@ -106,34 +120,36 @@ ${aliases}
 
 ${DARK_HOST} ${scope},
 ${scope}${DARK_SELF}{
-  --stg-s0:#242422;--stg-s1:#2b2b29;--stg-s2:#272725;--stg-s3:#393936;--stg-s-elev:#323230;
-  --stg-track:#21211f;--stg-tab-active:#41413e;
-  --stg-ink-heading:#faf9f5;--stg-ink:#e7e6df;--stg-ink-muted:#b6b5ac;--stg-ink-faint:#a3a299;
-  --stg-hair:#41413d;--stg-hair-strong:#585852;--stg-hair-subtle:rgba(255,250,240,.06);
-  --stg-accent:#d97757;--stg-accent-hover:#c66547;--stg-accent-press:#b6573b;
-  --stg-accent-soft:rgba(217,119,87,.16);--stg-accent-softer:rgba(217,119,87,.08);--stg-accent-border:rgba(217,119,87,.36);
-  --stg-accent-text:#eea48b;--stg-accent-on:#ffffff;--stg-focus:#e58c6e;
-  --stg-ok:#86c08b;--stg-ok-soft:rgba(134,192,139,.14);
-  --stg-warn:#ddb06e;--stg-warn-bg:#2a2216;--stg-warn-soft:rgba(221,176,110,.13);
-  --stg-danger:#ee8a80;--stg-danger-soft:rgba(238,138,128,.12);
-  --stg-marker:rgba(217,119,87,.28);--stg-marker-ink:#fff4ee;
-  --stg-quote-bg:#242422;--stg-quote-border:#585852;
-  --stg-code-bg:#242422;--stg-code-bar:#30302d;--stg-code-line:#41413d;--stg-code-ink:#e7e6df;
-  --stg-inline-code-bg:#393936;--stg-inline-code-ink:#f2eee7;
-  --stg-syn-keyword:#d7a6cf;--stg-syn-string:#9ccfa8;--stg-syn-number:#e6be86;--stg-syn-title:#92bfe8;
-  --stg-syn-name:#ee9f95;--stg-syn-comment:#aaa79d;
-  --stg-invert-bg:#3e3d3a;--stg-invert-ink:#f1eee7;--stg-invert-muted:#b4b0a6;--stg-invert-hover:rgba(255,255,255,.08);
-  --stg-invert-accent:#f2aa91;
-  --stg-scrim:rgba(6,6,5,.56);
-  --stg-card-shadow:inset 0 0 0 1px rgba(255,250,240,.05);
-  --stg-sheet-shadow:inset 0 0 0 1px rgba(255,250,240,.045),0 1px 0 rgba(255,250,240,.02),0 12px 32px -16px rgba(0,0,0,.5);
-  --stg-raise-shadow:inset 0 0 0 1px rgba(255,250,240,.07),0 12px 28px -12px rgba(0,0,0,.55);
-  --stg-tab-shadow:inset 0 0 0 1px rgba(255,250,240,.06),inset 0 1px 0 rgba(255,250,240,.05),0 1px 2px rgba(0,0,0,.3);
-  --stg-popover-shadow:inset 0 0 0 1px rgba(255,250,240,.08),0 18px 44px -8px rgba(0,0,0,.62);
-  --stg-dialog-shadow:inset 0 0 0 1px rgba(255,250,240,.08),0 40px 80px -20px rgba(0,0,0,.7);
-  --stg-composer-ring:inset 0 0 0 1px rgba(255,250,240,.09),0 1px 2px rgba(0,0,0,.25);
-  --stg-composer-ring-hover:inset 0 0 0 1px rgba(255,250,240,.15),0 2px 8px rgba(0,0,0,.3);
-  --stg-composer-ring-focus:inset 0 0 0 1px var(--stg-focus),0 0 0 3px rgba(217,119,87,.2),0 4px 14px rgba(0,0,0,.3);
+  --stg-s0:#191714;--stg-s1:#221f1d;--stg-s2:#1d1b19;--stg-s3:#3a3631;--stg-s-elev:#2d2926;
+  --stg-track:#12100e;--stg-tab-active:#3a3631;
+  --stg-ink-heading:#f6f3ef;--stg-ink:#dcd9d3;--stg-ink-muted:#ada8a1;--stg-ink-faint:#96918a;
+  --stg-hair:#3c3834;--stg-hair-strong:#59544f;--stg-hair-subtle:rgba(246,243,239,.075);
+  --stg-act:#e6e2dc;--stg-act-hover:#f7f5f1;--stg-act-press:#cfcac2;--stg-act-on:#191714;
+  --stg-accent:#bf5133;--stg-accent-hover:#ad472c;--stg-accent-press:#9b3e25;
+  --stg-accent-soft:rgba(223,130,97,.15);--stg-accent-softer:rgba(223,130,97,.075);--stg-accent-border:rgba(223,130,97,.36);
+  --stg-accent-text:#efa487;--stg-accent-on:#ffffff;--stg-focus:#df8261;
+  --stg-accent-draw:#df8261;--stg-accent-draw-on:#191714;
+  --stg-ok:#82c4a0;--stg-ok-soft:rgba(130,196,160,.14);
+  --stg-warn:#e0b16f;--stg-warn-bg:#2b2317;--stg-warn-soft:rgba(224,177,111,.13);
+  --stg-danger:#ef8987;--stg-danger-soft:rgba(239,137,135,.12);
+  --stg-marker:rgba(223,130,97,.32);--stg-marker-ink:#fff4ee;
+  --stg-quote-bg:#1d1b19;--stg-quote-border:#59544f;
+  --stg-code-bg:#1a1816;--stg-code-bar:#262320;--stg-code-line:#3c3834;--stg-code-ink:#e6e2dc;
+  --stg-inline-code-bg:#35312d;--stg-inline-code-ink:#f0ece6;
+  --stg-syn-keyword:#d7a6cf;--stg-syn-string:#97cdab;--stg-syn-number:#e6be86;--stg-syn-title:#92bfe8;
+  --stg-syn-name:#ee9f95;--stg-syn-comment:#a09b93;
+  --stg-invert-bg:#3a3631;--stg-invert-ink:#f6f3ef;--stg-invert-muted:#b9b3ab;--stg-invert-hover:rgba(255,255,255,.09);
+  --stg-invert-accent:#f0a98d;
+  --stg-scrim:rgba(8,7,6,.6);
+  --stg-card-shadow:inset 0 0 0 1px rgba(246,243,239,.07);
+  --stg-sheet-shadow:inset 0 0 0 1px rgba(246,243,239,.05),0 16px 36px -20px rgba(0,0,0,.55);
+  --stg-raise-shadow:inset 0 0 0 1px rgba(246,243,239,.09),0 14px 30px -14px rgba(0,0,0,.6);
+  --stg-tab-shadow:inset 0 0 0 1px rgba(246,243,239,.05),0 1px 2px rgba(0,0,0,.35);
+  --stg-popover-shadow:inset 0 0 0 1px rgba(246,243,239,.09),0 20px 46px -10px rgba(0,0,0,.66);
+  --stg-dialog-shadow:inset 0 0 0 1px rgba(246,243,239,.09),0 40px 80px -20px rgba(0,0,0,.72);
+  --stg-composer-ring:inset 0 0 0 1px rgba(246,243,239,.13),0 1px 2px rgba(0,0,0,.25);
+  --stg-composer-ring-hover:inset 0 0 0 1px rgba(246,243,239,.2),0 2px 8px rgba(0,0,0,.3);
+  --stg-composer-ring-focus:inset 0 0 0 1px var(--stg-focus),0 0 0 3px rgba(223,130,97,.2),0 4px 14px rgba(0,0,0,.3);
   /* Legacy dark blocks (experience-style) redeclare --stgw-* at this same
      specificity; restate the aliases so the system palette still wins. */
 ${aliases}
@@ -142,40 +158,54 @@ ${aliases}
 }
 
 ${CLASSIC} ${scope}{
-  --stg-s0:#f1f2f4;--stg-s1:#ffffff;--stg-s2:#f6f7f8;--stg-s3:#eceef1;--stg-s-elev:#ffffff;
-  --stg-track:#e9ebef;--stg-tab-active:#ffffff;
-  --stg-ink-heading:#191c21;--stg-ink:#2e333a;--stg-ink-muted:#545b66;--stg-ink-faint:#666d78;
-  --stg-hair:#e3e6ea;--stg-hair-strong:#ccd1d8;--stg-hair-subtle:rgba(25,28,33,.065);
-  --stg-accent:#2a3039;--stg-accent-hover:#1b2027;--stg-accent-press:#12161b;
-  --stg-accent-soft:rgba(42,48,57,.075);--stg-accent-softer:rgba(42,48,57,.045);--stg-accent-border:rgba(42,48,57,.24);
-  --stg-accent-text:#2c5a97;--stg-accent-on:#ffffff;--stg-focus:#3d6db5;--stg-action-shadow:none;
-  --stg-marker:#d6e3f5;--stg-marker-ink:#15233a;
-  --stg-quote-bg:#f6f7f8;--stg-quote-border:#c9d0d9;
-  --stg-code-bg:#f6f7f8;--stg-code-bar:#eef0f3;--stg-code-line:#e1e5ea;--stg-code-ink:#262b32;
-  --stg-inline-code-bg:#eff1f4;--stg-inline-code-ink:#2f3844;
-  --stg-syn-keyword:#8a3f86;--stg-syn-string:#2c6e4f;--stg-syn-number:#975a16;--stg-syn-title:#2c5a97;
-  --stg-syn-name:#a7433d;--stg-syn-comment:#6c737e;
-  --stg-invert-bg:#1c2026;--stg-invert-ink:#f1f3f5;--stg-invert-muted:#b4bac3;--stg-invert-accent:#9ebbe6;
-  --stg-composer-ring-focus:0 0 0 1px #3d6db5,0 0 0 4px rgba(61,109,181,.14),0 2px 10px rgba(25,28,33,.05);
+  --stg-s0:#eef0f3;--stg-s1:#ffffff;--stg-s2:#f5f6f8;--stg-s3:#e6e9ed;--stg-s-elev:#ffffff;
+  --stg-track:#e2e5ea;--stg-tab-active:#ffffff;
+  --stg-ink-heading:#181c22;--stg-ink:#2f343c;--stg-ink-muted:#545b65;--stg-ink-faint:#656c76;
+  --stg-hair:#e0e3e8;--stg-hair-strong:#c9ced5;--stg-hair-subtle:rgba(39,45,54,.075);
+  --stg-act:#272d36;--stg-act-hover:#3d444f;--stg-act-press:#1a1e25;--stg-act-on:#ffffff;
+  --stg-accent:#335e9f;--stg-accent-hover:#26508e;--stg-accent-press:#20447a;
+  --stg-accent-soft:rgba(51,94,159,.09);--stg-accent-softer:rgba(51,94,159,.045);--stg-accent-border:rgba(51,94,159,.28);
+  --stg-accent-text:#295697;--stg-accent-on:#ffffff;--stg-focus:#3868b0;
+  --stg-accent-draw:#335e9f;--stg-accent-draw-on:#ffffff;
+  --stg-marker:#d8e4f5;--stg-marker-ink:#15233a;
+  --stg-quote-bg:#f5f6f8;--stg-quote-border:#c9ced5;
+  --stg-code-bg:#f5f6f8;--stg-code-bar:#eef0f3;--stg-code-line:#e0e3e8;--stg-code-ink:#262b32;
+  --stg-inline-code-bg:#eef0f3;--stg-inline-code-ink:#2f3844;
+  --stg-syn-keyword:#8a3f86;--stg-syn-string:#296e50;--stg-syn-number:#935413;--stg-syn-title:#295697;
+  --stg-syn-name:#a33d35;--stg-syn-comment:#656c76;
+  --stg-invert-bg:#1f242c;--stg-invert-ink:#f1f4f8;--stg-invert-muted:#b4bac3;--stg-invert-accent:#a4c3f2;
+  --stg-scrim:rgba(24,28,34,.36);
+  --stg-card-shadow:0 0 0 1px rgba(39,45,54,.07),0 1px 2px rgba(39,45,54,.03);
+  --stg-sheet-shadow:0 0 0 1px rgba(39,45,54,.055),0 1px 2px rgba(39,45,54,.03),0 14px 34px -22px rgba(39,45,54,.2);
+  --stg-composer-ring:0 0 0 1px rgba(39,45,54,.13),0 1px 2px rgba(39,45,54,.03);
+  --stg-composer-ring-hover:0 0 0 1px rgba(39,45,54,.22),0 2px 6px rgba(39,45,54,.05);
+  --stg-composer-ring-focus:0 0 0 1px var(--stg-focus),0 0 0 4px rgba(56,104,176,.13),0 2px 10px rgba(39,45,54,.05);
 }
 
 ${CLASSIC_DARK_HOST} ${scope},
 ${CLASSIC} body[data-ds-dark-theme] ${scope}{
-  --stg-s0:#111316;--stg-s1:#16191d;--stg-s2:#1c2025;--stg-s3:#252a30;--stg-s-elev:#1e2227;
-  --stg-track:#14171a;--stg-tab-active:#2a3037;
-  --stg-ink-heading:#eceff3;--stg-ink:#cbd1d9;--stg-ink-muted:#99a1ac;--stg-ink-faint:#858d98;
-  --stg-hair:#282d34;--stg-hair-strong:#394049;--stg-hair-subtle:rgba(230,236,245,.06);
-  --stg-accent:#dce1e8;--stg-accent-hover:#eef1f5;--stg-accent-press:#c7ced8;
-  --stg-accent-soft:rgba(220,225,232,.1);--stg-accent-softer:rgba(220,225,232,.06);--stg-accent-border:rgba(220,225,232,.28);
-  --stg-accent-text:#9ebbe6;--stg-accent-on:#111316;--stg-focus:#7ea3da;
-  --stg-marker:rgba(126,163,218,.3);--stg-marker-ink:#f2f6fc;
-  --stg-quote-bg:#1b1f24;--stg-quote-border:#3e4651;
-  --stg-code-bg:#1b1f24;--stg-code-bar:#21262c;--stg-code-line:#2c323a;--stg-code-ink:#e1e6ed;
-  --stg-inline-code-bg:#232830;--stg-inline-code-ink:#dfe5ed;
-  --stg-syn-keyword:#d3a8d8;--stg-syn-string:#9fd0ae;--stg-syn-number:#e4bf8b;--stg-syn-title:#9ec3ee;
-  --stg-syn-name:#f0a39b;--stg-syn-comment:#8b939e;
-  --stg-invert-bg:#2a3037;--stg-invert-ink:#eef1f5;--stg-invert-muted:#aab2bd;--stg-invert-accent:#9ebbe6;
-  --stg-composer-ring-focus:inset 0 0 0 1px #7ea3da,0 0 0 3px rgba(126,163,218,.2),0 4px 14px rgba(0,0,0,.3);
+  --stg-s0:#111418;--stg-s1:#191c20;--stg-s2:#15181c;--stg-s3:#2f343c;--stg-s-elev:#22262c;
+  --stg-track:#0b0d10;--stg-tab-active:#2f343c;
+  --stg-ink-heading:#eef0f4;--stg-ink:#d2d6dd;--stg-ink-muted:#a2a8b2;--stg-ink-faint:#8a919c;
+  --stg-hair:#31363d;--stg-hair-strong:#4b525b;--stg-hair-subtle:rgba(230,236,245,.075);
+  --stg-act:#dce0e6;--stg-act-hover:#f1f4f8;--stg-act-press:#c2c8d1;--stg-act-on:#111418;
+  --stg-accent:#3f70b8;--stg-accent-hover:#3463a6;--stg-accent-press:#2c5691;
+  --stg-accent-soft:rgba(126,163,218,.15);--stg-accent-softer:rgba(126,163,218,.075);--stg-accent-border:rgba(126,163,218,.36);
+  --stg-accent-text:#97bbf0;--stg-accent-on:#ffffff;--stg-focus:#6b99df;
+  --stg-accent-draw:#6b99df;--stg-accent-draw-on:#111418;
+  --stg-marker:rgba(107,153,223,.34);--stg-marker-ink:#f2f6fc;
+  --stg-quote-bg:#15181c;--stg-quote-border:#4b525b;
+  --stg-code-bg:#13161a;--stg-code-bar:#1f2328;--stg-code-line:#31363d;--stg-code-ink:#dfe3ea;
+  --stg-inline-code-bg:#282d34;--stg-inline-code-ink:#e3e8ef;
+  --stg-syn-keyword:#d3a8d8;--stg-syn-string:#97cdab;--stg-syn-number:#e4bf8b;--stg-syn-title:#9ec3ee;
+  --stg-syn-name:#f0a39b;--stg-syn-comment:#949ba6;
+  --stg-invert-bg:#2f343c;--stg-invert-ink:#eef0f4;--stg-invert-muted:#aab2bd;--stg-invert-accent:#a4c3f2;
+  --stg-scrim:rgba(6,8,10,.6);
+  --stg-card-shadow:inset 0 0 0 1px rgba(230,236,245,.07);
+  --stg-sheet-shadow:inset 0 0 0 1px rgba(230,236,245,.05),0 16px 36px -20px rgba(0,0,0,.55);
+  --stg-composer-ring:inset 0 0 0 1px rgba(230,236,245,.13),0 1px 2px rgba(0,0,0,.25);
+  --stg-composer-ring-hover:inset 0 0 0 1px rgba(230,236,245,.2),0 2px 8px rgba(0,0,0,.3);
+  --stg-composer-ring-focus:inset 0 0 0 1px var(--stg-focus),0 0 0 3px rgba(107,153,223,.2),0 4px 14px rgba(0,0,0,.3);
 }
 
 /* DSH exposes semantic aliases on the app root. Keep neutral fallbacks for
@@ -189,7 +219,9 @@ html:root[data-stg-palette=dsh] ${scope}{
   --stg-track:var(--stg-s2);
   --stg-ink-heading:var(--dsw-alias-label-primary,light-dark(#101216,#f4f5f7));
   --stg-ink:color-mix(in srgb,var(--stg-ink-heading) 92%,var(--stg-s0));
-  --stg-ink-muted:var(--dsw-alias-label-secondary,light-dark(#565e69,#b6beca));
+  /* The host's secondary grey is tuned for its white page; the workbench also
+     sets it on tinted tracks, so it is pulled a little towards the text colour. */
+  --stg-ink-muted:color-mix(in srgb,var(--dsw-alias-label-secondary,light-dark(#565e69,#b6beca)) 80%,var(--stg-ink-heading));
   --stg-ink-faint:color-mix(in srgb,var(--stg-ink-heading) 65%,var(--stg-s0));
   --stg-hair:var(--dsw-alias-border-l2,light-dark(#e5e7eb,#35393f));
   --stg-hair-strong:var(--dsw-alias-border-l3,light-dark(#cdd2db,#4d535c));
@@ -197,7 +229,9 @@ html:root[data-stg-palette=dsh] ${scope}{
   --stg-accent-hover:var(--dsw-alias-button-primary-hover,color-mix(in srgb,var(--stg-accent) 85%,var(--stg-s0)));
   --stg-accent-press:color-mix(in srgb,var(--stg-accent) 76%,var(--stg-s0));
   --stg-accent-on:var(--dsw-alias-label-primary-inverted,var(--stg-s0));
+  --stg-act:var(--stg-accent);--stg-act-hover:var(--stg-accent-hover);--stg-act-press:var(--stg-accent-press);--stg-act-on:var(--stg-accent-on);
   --stg-accent-text:light-dark(#2c58ad,#9bbcff);
+  --stg-accent-draw:var(--stg-accent-text);--stg-accent-draw-on:var(--stg-s0);
   --stg-accent-border:color-mix(in srgb,var(--stg-accent-text) 27%,transparent);
   --stg-accent-soft:color-mix(in srgb,var(--stg-accent-text) 10%,transparent);
   --stg-accent-softer:color-mix(in srgb,var(--stg-accent-text) 5%,transparent);
@@ -223,6 +257,7 @@ export const motionCSS = `
 @keyframes stg-slide-in{from{opacity:0;translate:10px 0}}
 @keyframes stg-sheet{from{opacity:0;translate:0 10px;scale:.985}}
 @keyframes stg-scrim{from{opacity:0}}
+@keyframes stg-climb{from{clip-path:inset(100% 0 0 0)}to{clip-path:inset(-24px 0 0 0)}}
 @keyframes stg-fill{from{clip-path:inset(0 100% 0 0 round 999px)}to{clip-path:inset(0 0 0 0 round 999px)}}
 @keyframes stg-shimmer{from{background-position:150% 0}to{background-position:-50% 0}}
 @keyframes stg-pulse{50%{opacity:.45}}

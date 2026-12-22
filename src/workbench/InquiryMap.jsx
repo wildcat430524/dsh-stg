@@ -195,9 +195,7 @@ export const inquiryMapCSS = `
 .stgm-close:hover{background:var(--stg-s3,#ebe9e1);color:var(--stg-ink-heading,#1a1916)}
 .stgm-close:focus-visible{outline:2px solid var(--stg-focus,#bd5f42);outline-offset:-2px}
 .stgm-canvas{
-  flex:1;min-height:0;overflow:auto;position:relative;
-  background:radial-gradient(circle,var(--stg-hair-strong,#d3d1c8) 1px,transparent 1.2px);
-  background-size:22px 22px;background-color:var(--stg-s0,#f0eee6)
+  flex:1;min-height:0;overflow:auto;position:relative;background:var(--stg-s0,#efece8)
 }
 .stgm-stage{position:relative;min-width:100%;min-height:100%}
 .stgm-edges{position:absolute;inset:0;pointer-events:none}
@@ -208,8 +206,8 @@ export const inquiryMapCSS = `
   border-radius:12px;background:var(--stg-s1,#fcfbf7);box-shadow:0 1px 2px rgba(26,25,22,.05);
   box-sizing:border-box;transition:border-color 150ms,box-shadow 220ms cubic-bezier(.16,1,.3,1),translate 220ms cubic-bezier(.16,1,.3,1)
 }
-.stgm-card:hover{border-color:var(--stg-accent-border,rgba(217,119,87,.28));box-shadow:var(--stg-raise-shadow,0 6px 18px #18283f12);translate:0 -1px}
-.stgm-card[data-current=true]{border-color:var(--stg-accent,#d97757);box-shadow:0 0 0 3px var(--stg-accent-soft,rgba(217,119,87,.12))}
+.stgm-card:hover{border-color:var(--stg-hair-strong,#d0cbc4);box-shadow:var(--stg-raise-shadow,0 6px 18px #18283f12)}
+.stgm-card[data-current=true]{border-color:var(--stg-accent,#ba4d2e);box-shadow:0 0 0 1px var(--stg-accent,#ba4d2e)}
 .stgm-card[data-color=sage]{background:color-mix(in srgb,#4d6655 8%,var(--stgw-reader-paper,#fcfbf7));border-color:color-mix(in srgb,#4d6655 38%,var(--stgw-line,#dedcd4))}
 .stgm-card[data-color=blue]{background:color-mix(in srgb,#3b6cb7 8%,var(--stgw-reader-paper,#fcfbf7));border-color:color-mix(in srgb,#3b6cb7 38%,var(--stgw-line,#dedcd4))}
 .stgm-card[data-color=amber]{background:color-mix(in srgb,#a86b1d 9%,var(--stgw-reader-paper,#fcfbf7));border-color:color-mix(in srgb,#a86b1d 40%,var(--stgw-line,#dedcd4))}
@@ -221,9 +219,9 @@ export const inquiryMapCSS = `
 .stgm-card-main:focus-visible{outline:2px solid var(--stg-focus,#bd5f42);outline-offset:-2px;border-radius:11px}
 .stgm-card-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .stgm-badge{font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:999px;background:var(--stgw-soft,#eeede7);color:var(--stgw-muted,#706e65)}
-.stgm-badge[data-kind=root]{background:var(--stg-accent-soft,rgba(217,119,87,.1));color:var(--stg-accent-text,#984b33)}
+.stgm-badge[data-kind=root]{background:var(--stg-act,#2e2925);color:var(--stg-act-on,#fbfaf7)}
 .stgm-badge[data-kind=retell]{background:color-mix(in srgb,var(--stgw-warn,#a06921) 15%,transparent);color:var(--stgw-warn,#a06921)}
-.stgm-now-dot{font-size:10.5px;font-weight:600;color:var(--stg-accent-text,#984b33)}
+.stgm-now-dot{font-size:10.5px;font-weight:600;color:var(--stg-accent-text,#993f24)}
 .stgm-card-main strong{font-size:13px;font-weight:600;line-height:1.4;color:var(--stgw-heading,#24231f);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stgm-card-main small{font-size:11px;color:var(--stgw-muted,#706e65);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stgm-card-color{position:relative;display:flex;align-items:flex-start;padding:9px 8px 0 0}

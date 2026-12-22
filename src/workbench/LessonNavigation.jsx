@@ -159,6 +159,9 @@ function parseMasteryCount(status) {
   };
 }
 
+/** More steps than this read as noise, so longer courses keep the plain bar. */
+const MAX_STEPS = 24;
+
 export function LearningProgressPage({ kind, data, course, workspaceId, onOpenProfile, onNavigate }) {
   const title = kind === 'chapter' ? tr('当前章节进度', "Chapter progress") : tr('总体进度', "Overall progress");
   const otherCourse = kind === 'chapter' && Boolean(course) && data?.current?.courseId !== course.id;
@@ -174,8 +177,11 @@ export function LearningProgressPage({ kind, data, course, workspaceId, onOpenPr
         <p className="stgw-progress-summary stgw-progress-card-status">{statusText}</p>
       </div>
       {count ? <>
-        <div className="stgw-progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={count.total} aria-valuenow={count.complete} aria-valuetext={statusText}>
-          <span className="stgw-progress-bar" style={{ width: `${count.percent}%` }}/>
+        {/* The records say how many are mastered, not which, so the steps carry no names. */}
+        <div className="stgw-progress-track" data-steps={count.total <= MAX_STEPS ? count.total : undefined} style={{ '--steps': count.total }} role="progressbar" aria-valuemin={0} aria-valuemax={count.total} aria-valuenow={count.complete} aria-valuetext={statusText}>
+          {count.total <= MAX_STEPS
+            ? Array.from({ length: count.total }, (_, n) => <i key={n} data-step={n < count.complete ? 'done' : n === count.complete ? 'next' : 'ahead'} style={{ '--n': n }}/>)
+            : <span className="stgw-progress-bar" style={{ width: `${count.percent}%` }}/>}
         </div>
         <div className="stgw-progress-meta">
           <span className="stgw-progress-chip">{count.percentLabel}</span>

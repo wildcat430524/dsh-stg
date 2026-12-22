@@ -26,6 +26,9 @@ export const Question = memo(function Question({ question, index, total, onJump,
   // attempt and the document keeps every earlier one.
   const saved = question.answer.value || '';
   const cleared = !!saved && !text.trim();
+  // "问题 3：省略边界" already carries its number: show it as a label above the
+  // topic, and keep the full title in the text. Only unnumbered titles get one.
+  const numbered = question.title.match(/^\s*((?:问题|题目?|Question|Q)\s*\d{1,3}(?!\d)|第\s*\d{1,3}\s*题)(\s*[:：.、·-]?\s*)(.*)$/i);
   const changed = !!saved && changedAnswer(text, saved);
   function insertCodeFence() {
     const el = fieldRef.current;
@@ -43,8 +46,8 @@ export const Question = memo(function Question({ question, index, total, onJump,
   }
   return <section className="stgw-question" aria-label={question.title}>
     <div className="stgw-question-heading">
-      <span className="stgw-question-number">{String(index + 1).padStart(2, '0')}</span>
-      <h2>{question.title}</h2>
+      {!numbered && <span className="stgw-question-number">{index + 1}</span>}
+      <h2>{numbered?.[3] ? <><span className="stgw-question-label">{numbered[1]}<span className="stgw-sr">{numbered[2]}</span></span>{numbered[3]}</> : question.title}</h2>
     </div>
     <div className="stgw-question-prompt-box">
       <Markdown content={question.prompt} path={path} workspaceId={workspaceId} onOpenDocument={onNavigate}/>

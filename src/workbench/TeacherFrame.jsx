@@ -227,7 +227,7 @@ export const teacherFrameCSS = `
 .stgt-frame{--teacher-ink:var(--stgw-ink,#27303d);--teacher-muted:var(--stgw-muted,#5f6a79);--teacher-paper:var(--stgw-paper,#fff);--teacher-line:var(--stgw-line,#e6e9ef);--teacher-accent:var(--stgw-accent,#4779dc);--teacher-wash:color-mix(in srgb,var(--teacher-accent) 4%,var(--teacher-paper));position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr);height:100%;width:100%;min-height:0;min-width:0;color:var(--teacher-ink);background:var(--stgw-canvas,#f7f8fa);font-family:"Segoe UI Variable Text","Microsoft YaHei","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif}
 .stgt-reading{grid-column:1;grid-row:1;height:100%;min-height:0;min-width:0;overflow:hidden}
 .stgt-reading[data-float-reserve] :is(.stgw-scroll,.stgj-welcome-scroll){padding-right:var(--stgt-float-reserve);box-sizing:border-box}
-.stgt-reading[data-float-reserve] :is(.stgw-header,.stgw-document-access,.stgw-main-tools,.stgj-header){padding-right:calc(var(--stgt-float-reserve) + 16px)}
+.stgt-reading[data-float-reserve] :is(.stgw-header,.stgw-main-tools,.stgj-header){padding-right:calc(var(--stgt-float-reserve) + 16px)}
 .stgt-reading[data-float-reserve] .stgw-note{margin-right:calc(var(--stgt-float-reserve) + 24px)}
 .stgt-teacher{position:absolute;left:0;top:0;z-index:30;display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--teacher-paper);overflow:hidden;border:1px solid var(--teacher-line);box-sizing:border-box;border-radius:16px;box-shadow:0 12px 40px #18283f14,0 2px 8px #18283f08}
 .stgt-teacher{container-type:size;container-name:teacher;border-radius:14px;box-shadow:0 16px 48px #18283f1a,0 2px 6px #18283f0a}

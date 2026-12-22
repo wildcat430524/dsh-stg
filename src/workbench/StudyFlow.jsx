@@ -69,12 +69,18 @@ export function SectionPicker({ reader, scroll, path }) {
   </>;
 }
 
-export function AnswerGuide({ questions, answers, onJump }) {
+/** Course files number questions across rounds, so use the number in the title when it has one. */
+export function questionNumber(title, index) {
+  return String(title || '').match(/^\s*(?:问题|题目?|第|Question|Q)\s*(\d{1,3})(?!\d)/i)?.[1] || String(index + 1);
+}
+
+export function AnswerGuide({ round, questions, answers, onJump }) {
   const filled = questions.map(q => !!(answers[q.id] ?? q.answer.value).trim());
   const next = filled.indexOf(false);
   const count = filled.filter(Boolean).length;
   return <div className="stgw-answer-guide">
     <div>
+      {round && <small className="stgw-answer-round">{round}</small>}
       <strong>{tr('本轮作答', 'This round')}</strong>
       <span role="status">{tr('已填写 ', 'Filled in ')}{count} / {questions.length}</span>
       <p>{tr('保存会追加新作答，之前的回答和点评都会保留。', 'Saving adds an attempt and keeps earlier answers and feedback.')}</p>
@@ -82,7 +88,7 @@ export function AnswerGuide({ questions, answers, onJump }) {
     <div role="group" aria-label={tr('跳到题目', 'Jump to question')}>
       {questions.map((q, index) => <button type="button" key={q.id} onClick={() => onJump(index)}
         data-filled={filled[index]} title={q.title} aria-label={q.title + (filled[index] ? tr('，已填写', ', filled in') : tr('，未填写', ', blank'))}>
-        {filled[index] && <Icon name="check" size={13}/>}{index + 1}
+        {filled[index] && <Icon name="check" size={13}/>}{questionNumber(q.title, index)}
       </button>)}
       <button type="button" onClick={() => onJump(next < 0 ? questions.length : next)}>
         {next < 0 ? tr('查看保存选项', 'Save options') : tr('去未答题', 'First blank')}<Icon name="arrow" size={12}/>
