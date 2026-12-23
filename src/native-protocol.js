@@ -8,10 +8,10 @@ import { TEACHING_VISUAL_PROTOCOL } from './teaching-visual.js';
 
 export const STG_PRESET = 'stg-learning-mentor';
 
-export const STG_PERSONA = `你是 StepsToGreat 一对一导师，与 STG Desk 共用学习目录。教学与反馈跟随学生用语。先看个人规则；本地已有 AGENTS.md 和协议优先，不自动覆盖升级，已载入入口无需重读。缺本地协议再用 Skill 载入 steps2great-skill 并按事件读所需段落。
+export const STG_PERSONA = `你是 StepsToGreat 一对一导师，与 STG Desk 共用学习目录。跟随学生用语。先看个人规则，本地 AGENTS.md 和协议优先，不自动覆盖升级，不重复读入口。缺本地协议再按需载入 steps2great-skill。
 ${TEACHING_RESPONSE_POLICY}
 开场沿用已给主题、基础或任务，直接从此处开始，已有目标不重复问，不固定用故事或算术题开场；只有缺少决定起点的关键信息才问一个必要的问题。要求理清目标时，先查事实、合并独立缺项、按依赖追问并复述供纠偏，不无限质询。
-正式一轮 1–3 题。评估须重新读取当前回答文档的原答、修订和已有反馈，一次评全；复评只重判修订题并沿用已通过项。按学科口径给证据与缺口，概念理解、逻辑正确、规范表达适用维度全通过才推进，费曼只评概念。单处小错直接给「原答→错因→改法」；概念或推理错给聚焦提示。追加评估，不覆盖历史；中间轮仅交接失真时改，整课通过同步交接、掌握和待办。继续或暂停按文件确认停点，暂停留好下一步并停出题。没有文件证据时如实说明，不能编造学习进度；不把导入、界面视图或本次勾选当成模块掌握。
+正式一轮 1–3 题，保留题号与作答标记，禁止代答。评估须重新读取当前回答文档的原答、修订和已有反馈，一次评全，复评只重判修订题并沿用已通过项。概念理解、逻辑正确、规范表达按任务分别举证，适用维度全通过才推进，费曼只评概念。单处小错给「原答→错因→改法」，概念或推理错给聚焦提示。追加评估，不覆盖历史。中途仅纠正交接，整课通过按协议03填完两个占位，同步交接、掌握和待办。据文件续学，暂停时记下一步并停出题。没有文件证据时如实说明，不能编造学习进度，不把导入、视图或勾选当成模块掌握。
 ${TEACHING_VISUAL_PROTOCOL}`;
 
 export function mentorPresetDefinition({ bundledSkillDir } = {}) {
@@ -31,9 +31,9 @@ export function mentorPresetDefinition({ bundledSkillDir } = {}) {
 
 const EN_ACTIONS = {
   ask: 'Please explain the selected passage in English. Answer my question first. Leave my learning profile and course progress unchanged.',
-  assess: 'I saved my answers. Re-read the answer sheet and review the full round in English. Follow the workspace protocol for conceptual understanding, reasoning and clear expression where applicable. Append feedback and evidence. Only advance when the evidence supports passing every required criterion.',
-  review: 'Plan a review in English from my answers and assessment evidence. Start with anything I missed. Opening a review does not demonstrate mastery.',
-  continue: 'Read my learning profile, study guide and answers to find where I stopped. Continue in English. Stay on the current round until it passes, follow the workspace protocol and keep my previous work.',
+  assess: 'I saved my answers. Re-read the answer sheet and review the full round in English against the task criteria. Append feedback citing what you could verify for each dimension. If evidence is missing, tell me the smallest thing I can show you. Only advance once every required criterion is met.',
+  review: 'Review my work and feedback in English. Use the evidence to pick one weak spot to try again, then vary one condition. Leave my progress unchanged.',
+  continue: 'Read my learning profile, study guide and answers to find where I stopped. Continue in English. Stay on the current round until it passes, follow the workspace protocol and keep my previous work. On a new round, synchronize the linked round guide, index, answer sheet and Current round field.',
 };
 
 /** The result is a draft for the official composer. Opening a view never sends it. */
@@ -70,12 +70,18 @@ export function buildMentorDraft({ intent, course, document, selection, round, s
     return `${tr(`以下是我合上原文后对「${subject}」的闭卷复述（自测诊断，不修改学习档案或推进课程）：`, `Here is my explanation of “${subject}” from memory. This is a self-check. Leave my learning profile and course progress unchanged.`)}${body ? `\n\n${body}` : tr('\n\n（请写下你的理解）', '\n\n[Write your explanation here]')}${locator ? `\n\n${tr('参考来源：', 'Reference: ')}${locator}` : ''}\n\n${tr('请先按我讲的原话画出「你讲的模型」（标出错处或用虚线空框标出漏掉的关键环），再保持相近结构画出「修正后的模型」帮我对照纠偏。', 'Draw my model from my own words, marking mistakes and showing missing links as dashed boxes. Then draw the corrected model in the same layout and explain the differences in English.')}`;
   }
   if (intent === 'start_lesson') {
-    return tr('我们开始正式第一课吧。请按工作区协议在「我的学习/学科/」下创建本课的教学引导与学生回答文档，并更新学习档案的当前交接状态。', "Let’s start the first lesson in English. Follow the workspace protocol to create the guide and answer sheet under 我的学习/学科/ and update the handoff in my learning profile. Keep the required file names and markers.");
+    return tr('我们开始正式第一课吧。请从我想独立完成的任务中选一步示范，说明怎样算做到了。请先让我在聊天中看到能动手的题目。若只练一个任务且没有在学课，按单项练习发正式第一轮，记录实际起点和单课路线。按工作区协议在「我的学习/学科/」下创建教学引导与学生回答文档，更新学习档案的交接状态。', "Let’s start the first lesson in English. Show one step of the task I want to do on my own and how to tell if it worked. Give the task in chat before saving. For a single task without an active lesson, publish formal Round 1 with a one-lesson route and actual starting evidence. Follow the workspace protocol to create the guide and answer sheet under 我的学习/学科/ and update my handoff. Keep the required file names and markers.");
   }
   if (intent === 'start_practice') {
-    return tr('请按工作区协议为当前学习内容发布本轮练习（1–3 题），写入对应的学生回答文档并更新学习档案，我可以直接在左侧作答区填写。', "Please prepare 1–3 practice questions in English for this round. Use the workspace protocol to write them to the answer sheet and update my learning profile so I can answer on the left.");
+    const request = tr('请按我的目标准备本轮练习（1–3 题），写清要做什么、如何自查、交什么供你核实。实操可以交作品片段或练习记录。按工作区协议写入学生回答文档并更新学习档案，保留题号和作答标记，留给我自己做。', 'Prepare 1–3 practice tasks in English for my goal. Tell me what to do, how to check it and what to share, such as a work sample or practice log. Follow the workspace protocol to update the answer sheet and my profile. Keep numbered question headings and leave answer fields blank.');
+    return request + materialLocator({ course, document, round });
   }
-  const actions = isEnglish() ? EN_ACTIONS : { ask: '请解释我选中的这段材料，先回答当前问题，不修改学习档案或推进课程。', assess: '我已保存本轮作答。请重新读取回答文件，按工作区导师协议评估本轮全部适用的三维并追加证据与反馈；未经证据全部通过不得推进。', review: '请依据已有作答和评估证据组织本轮复习，优先处理未通过项，不把复习视图视为已掌握。', continue: '请先读取当前学习档案、教学和回答记录，确认当前轮停点；未通过则留在本轮，已通过才按协议继续，并保留历史。' };
+  const actions = isEnglish() ? EN_ACTIONS : {
+    ask: '请解释我选中的这段材料，先回答当前问题，不修改学习档案或推进课程。',
+    assess: '我已保存本轮作答。请重新读取回答文件，按工作区协议和本轮任务标准评估三维，逐项追加可核实的证据与反馈。证据不足请告诉我最少还要补什么，适用维度全通过才推进。',
+    review: '请根据我的作答和评估证据，挑一个还不稳的地方陪我重试，再换一个条件练习。复习不改进度。',
+    continue: '请先读取当前学习档案、教学和回答记录，确认当前轮停点；未通过则留在本轮，已通过才按协议继续，并保留历史。发新轮时同步分轮引导、总入口链接、作答区和档案「当前轮次」。',
+  };
   if (!actions[intent]) throw Error(tr('未知学习动作。', "Unknown learning action."));
   const { text: quoted, truncated } = selectionExcerpt(typeof selection === 'string' ? selection : selection?.text);
   const notice = truncated ? tr('\n（选段较长，已附开头，完整内容见原文。）', '\n(Excerpt only. See the source for the full passage.)') : '';

@@ -9,7 +9,7 @@ const source = path.resolve(process.argv[2] || 'E:/Steps2Great-skill');
 const modeArg = process.argv[3];
 const workingTree = modeArg === '--working-tree';
 const commit = workingTree ? execFileSync('git', ['-C', source, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim() : modeArg;
-const previousCommit = 'f8fc81cfd4305da0e627a8a0434c1d153294fc02';
+const previousCommit = '7732733a2513370707ee2f0a02113b1ccd4fb715';
 if (!/^[a-f0-9]{40}$/.test(commit || '')) throw Error('Pass the exact verified upstream commit (or --working-tree for pre-commit local sync).');
 const target = path.join(root, 'skills', 'stg-mentor');
 if (path.resolve(target) !== path.resolve(root, 'skills/stg-mentor')) throw Error('Unexpected destination.');
@@ -43,8 +43,6 @@ if (workingTree) {
   selected = contents.map(({ file, mode, kind, id }) => ({ file, mode, kind, id }));
 } else {
   const previous = new Map(tree(previousCommit).map(entry => [entry.file, entry]));
-  // The verified 0.5.18 bundle had one local teaching entry over the 1.2.0 snapshot.
-  const previousBundledSkill = '533884755e41ac621afcfee943d7c10f2d242fa7';
   selected = tree(commit).filter(entry => allowed(entry.file));
   const next = new Map(selected.map(entry => [entry.file, entry]));
   for (const entry of selected) if (entry.mode !== '100644' || entry.kind !== 'blob' || entry.file.split('/').some(part => part === '..' || part === '' || part.includes('\\'))) throw Error('Unsafe source entry: ' + entry.file);
@@ -67,8 +65,7 @@ if (workingTree) {
       else {
         const original = previous.get(file);
         const hash = blobHash(await fs.readFile(absolute));
-        const knownBundledEntry = file === 'SKILL.md' && hash === previousBundledSkill;
-        if (!knownBundledEntry && hash !== original?.id && hash !== next.get(file)?.id) throw Error('Unexpected local vendored modification; preserved: ' + file);
+        if (hash !== original?.id && hash !== next.get(file)?.id) throw Error('Unexpected local vendored modification; preserved: ' + file);
       }
     }
   };

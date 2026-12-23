@@ -58,6 +58,8 @@ Look at the list above. Would `fruits[0:2]` return the same two fruits?
 3. **Choose when to ask for feedback.** **Save answers** writes to Markdown. Revising and saving adds an attempt and preserves earlier answers and feedback. **Save and request review** also prepares a draft. If you’ve already saved, choose **Ask tutor to review**. Check it and press send yourself.
 4. **Explain it from memory.** Compare your answer with recorded feedback in **Review**. Select **Practice recall** to hide the lesson and explain where the slice stops. You can close the dialog and keep writing in the same round. Review the draft before sending.
 
+**Try a practical task.** For example, “I’m presenting in English next week. Help me respond to questions from the audience.” The tutor can play an audience member and wait for each reply. Choose **What can I share?** for ways to record an exchange, a draft or a practical result. The answer field saves text. A filename does not attach audio, so pronunciation and tone remain unverified without a recording.
+
 | [Start a lesson](docs/screenshots/0.5.28/start-en.png) | [Find the first blank](docs/screenshots/0.5.28/answers-en.png) | [Practice recall](docs/screenshots/0.5.28/recall-en.png) |
 | --- | --- | --- |
 | ![Choose a topic and how you want help](docs/screenshots/0.5.28/start-en.png) | ![One question filled in and one left to try](docs/screenshots/0.5.28/answers-en.png) | ![Explain a Python slice with the lesson hidden](docs/screenshots/0.5.28/recall-en.png) |

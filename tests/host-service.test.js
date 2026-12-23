@@ -325,6 +325,40 @@ test('answer appends original attempts safely, preserves tutor and profile, and 
   assert.equal(attempt2.questions.current[0].answer.value, '再解释一次。');
 });
 
+test('a transcript and its practice log round-trip as attempts without claiming the performance was assessed', async t => {
+  const directory = '我的学习/学科/英语演讲/01-现场问答';
+  const sheet = `${directory}/01_学生回答.md`;
+  const handoff = profile.replaceAll('Python', '英语演讲').replaceAll('认识变量', '现场问答');
+  const feedback = '**导师反馈**\n⚠️ 待核实，只有文字稿，无法判断语调。';
+  const { service } = await fixture(t, {
+    [PROFILE]: handoff,
+    [`${directory}/01_教学引导.md`]: '## 第一轮\n只换一个条件，回答听众的追问。',
+    [sheet]: [
+      '## 第一轮',
+      '### 问题 1：角色对话', '写下听众的追问和你的回应。', '**我的回答**', feedback,
+      '### 问题 2：复练记录', '换一个听众，记下调整后的效果。', '**我的回答**',
+    ].join('\n\n'),
+  });
+  const workspaceId = 'registered';
+  const opening = await service.workspace({ workspaceId });
+  assert.equal(opening.current.answerPath, sheet);
+  const original = await service.read({ workspaceId, path: sheet });
+  const transcript = '### Question 7\nWhy the delay?\nWe needed another day to check the results.';
+  const log = '面向新同事\n第一次用了缩写，第二次换成了具体例子。';
+  const saved = await service.answer(mutation(original, {
+    answers: original.questions.current.map((q, i) => ({ id: q.id, text: [transcript, log][i] })),
+  }));
+  const retry = '面向客户\n省去内部流程，先说新的交付时间。';
+  await service.answer(mutation(saved, { answers: [{ id: saved.questions.current[1].id, text: retry }] }));
+  const reopened = await service.read({ workspaceId, path: sheet });
+  assert.deepEqual(reopened.questions.current.map(q => q.answer.value), [transcript, retry]);
+  assert.ok(reopened.content.includes(log));
+  assert.ok(reopened.content.includes(feedback));
+  const after = await service.workspace({ workspaceId });
+  assert.equal(after.profile.content, handoff);
+  assert.equal(after.current.roundId, opening.current.roundId);
+});
+
 test('current question validation rejects duplicates, old rounds, empty answers and malformed four-question rounds', async t => {
   const { service, write } = await fixture(t);
   const oldRound = '## 第一轮\n\n### 问题 1\n旧题\n\n## 第二轮\n\n### 问题 1\n新题\n';

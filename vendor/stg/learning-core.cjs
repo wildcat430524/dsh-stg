@@ -161,6 +161,21 @@ function fieldName(raw) {
     // Unknown English labels include multi-word verdict columns.
     return fieldNames.get(label.toLowerCase()) ?? (/[a-z]/i.test(label) ? label : label.replace(/\s/g, ''));
 }
+// Older profile templates had no dedicated round row. Only accept an entire
+// active-status phrase. A previous or proposed round is not current.
+function activeRoundInStatus(status) {
+    const text = (status ?? '').replace(/[*`]/g, '').trim();
+    // A handoff may summarize passed rounds before naming the open one.
+    const parts = text.split(/[；;]/).map(part => part.trim());
+    while (parts.length > 1 && /^(?:第\s*[一二三四五六七八九十\d]+\s*轮|Round\s+\d+)/i.test(parts[0])
+        && !/未通过|不通过|待|⚠|❌/.test(parts[0]) && /通过$|\bpassed$/i.test(parts[0]))
+        parts.shift();
+    const active = parts.join('；');
+    const match = active.match(/^(?:正式)?(第\s*[一二三四五六七八九十\d]+\s*轮|Round\s+\d+)\s*(?:(?:独立变式)?已发布|published)?[\s,，:：·—-]*(?:待作答|等待(?:学生)?作答|已作答|待修订|待评估|awaiting (?:answer|revision|assessment))(?:[。.]?$|[，,；;])/i);
+    if (match && /第\s*[一二三四五六七八九十\d]+\s*轮|\bRound\s+\d+\b|下一轮|next round|已通过|已结束|completed/i.test(active.slice(match[0].length)))
+        return null;
+    return match ? roundLabel(match[1]) : null;
+}
 function readFields(section) {
     const rows = tableRows(section).filter(row => row.length > 1)
         .map(([name, ...cells]) => ({ name: fieldName(name), text: cells.join('|').trim() }))
@@ -179,13 +194,15 @@ function readFields(section) {
         }
         return null;
     }
+    const status = field('当前进度', '当前状态', '状态', '进展');
+    const round = field('当前轮次', '轮次', '当前轮') ?? activeRoundInStatus(status);
     return {
         subject: field('当前学科', '当前科目', '学科'),
         lesson: field('当前课次', '当前课程', '课次', '课程'),
-        round: field('当前轮次', '轮次', '当前轮'),
+        round,
         guide: field('教学文档', '教学引导', '教学引导文档'),
         answer: field('回答文档', '学生回答', '学生回答文档', '作答文档'),
-        status: field('当前进度', '当前状态', '状态', '进展'),
+        status,
     };
 }
 // A saved answer is never a verdict. Unknown remains different from assessed.

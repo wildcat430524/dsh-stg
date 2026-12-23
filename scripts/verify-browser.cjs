@@ -123,6 +123,14 @@ app.whenReady().then(async()=>{
     await input('.stgw-question textarea','索引 1 是香蕉，2 是橙子；右边界 3 不包含。');
     assert.equal(await js("window.__answerNode===document.querySelector('.stgw-question textarea')&&document.activeElement===window.__answerNode"),true);
     checks.push('typing keeps the original textarea and focus rather than remounting a field for motion');
+    await js("document.querySelector('.stgw-practice-toggle').click()");
+    await wait("document.querySelector('.stgw-practice-help').checkVisibility() && document.querySelector('.stgw-practice-toggle').getAttribute('aria-expanded')==='true'");
+    assert.match(await js("document.querySelector('.stgw-practice-help').innerText"),/不会自动附上图片或录音/);
+    await shot('practice-notes');
+    await js("document.querySelector('.stgw-practice-toggle').click()");
+    await wait("!document.querySelector('.stgw-practice-help').checkVisibility()");
+    assert.ok(await js("window.__answerNode===document.querySelector('.stgw-question textarea') && window.__answerNode.value==='索引 1 是香蕉，2 是橙子；右边界 3 不包含。'"));
+    checks.push('practice guidance opens and closes without replacing the field or its draft');
     const advance = () => js("document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',ctrlKey:true,bubbles:true,cancelable:true}))");
     await advance();
     assert.equal(await js("document.activeElement===document.querySelectorAll('.stgw-question textarea')[1]"),true);

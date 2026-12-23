@@ -33,7 +33,7 @@ function EmptyMotif({ view }) {
 const READ_STEPS = [
   { num: '01', get title() { return tr('说说你的目标', "Set a starting point"); }, get body() { return tr('告诉老师你想做什么，已经会哪些。', "Tell your tutor your goal and what you already know."); } },
   { num: '02', get title() { return tr('读第一课', "Read lesson one"); }, get body() { return tr('讲义写好后会自动打开。选中原文就能提问。', "Your guide opens here when ready. Select text to ask about it."); } },
-  { num: '03', get title() { return tr('试着答题', "Try the questions"); }, get body() { return tr('保存思路，请老师点评，再到「复习」看反馈。', "Save your answers and ask for feedback. Revisit it in Review."); } },
+  { num: '03', get title() { return tr('动手试一试', "Give it a try"); }, get body() { return tr('保存答案或练习记录，请老师点评，再到「复习」看反馈。', "Save your answers or practice notes. Ask for feedback and revisit it in Review."); } },
 ];
 
 const REVIEW_PAIRS = [
@@ -71,7 +71,7 @@ export function EmptyWorkbench({
       ? tr('在这里回看作答和点评', "Your work and feedback will appear here")
       : tr('课程讲义会出现在这里', "Your study guide will appear here");
   const lead = mode === 'answer'
-    ? tr('等老师发布当前轮练习（每轮 1–3 题）后，每道题会在这里展开独立作答框，支持代码与公式，草稿自动保留。', "Each round has 1–3 questions. When your tutor posts them, you can answer here with code and equations. Drafts are kept automatically.")
+    ? tr('每轮练习有 1–3 题，每题单独作答。可以写下推导、贴一段作品或代码，也可以记录操作和结果。草稿会自动保留。', "Each round has 1–3 tasks with separate answer fields. Show your reasoning, paste a work sample or code, or record what you tried and what happened. Drafts are kept automatically.")
     : mode === 'review'
       ? tr('提交作答并由老师评估后，你的初始作答、修订轨迹与导师反馈会按轮次完整保留，方便随时回看。', "After your tutor reviews your answers, you can revisit the originals, revisions and feedback by round.")
       : tr('已经和老师定好方向了？可以请老师写第一课了。', "Agreed on a starting point? Ask your tutor to prepare the first lesson.");

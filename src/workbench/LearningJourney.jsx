@@ -96,11 +96,11 @@ export function LearningJourney({ api, workspace, workspaces, modelsRevision = 0
   const plan = deriveOpeningPlan({ savedSessionId: journey.savedSessionId, savedAvailable, brief: setup.brief, mode: setup.mode });
   const opening = journey.phase === 'clarify';
   const openingFields = <>
-    <label htmlFor="stgj-start-brief">{tr("想学的主题或要解决的问题", "Topic or problem")} <small>{tr("选填", "Optional")}</small></label>
+    <label htmlFor="stgj-start-brief">{tr("想学什么，或想做成什么？", "What would you like to study or do?")} <small>{tr("选填", "Optional")}</small></label>
     <textarea id="stgj-start-brief" value={setup.brief} maxLength={2000} onChange={event => updateSetup({ brief: event.target.value })}
       placeholder={setup.mode === 'clarify'
         ? tr('比如，我想转行做数据分析，每天有半小时，还没想好从哪开始。', 'I have 30 minutes a day and want to switch to data analysis. Where should I start?')
-        : tr('比如，我想用 Python 处理表格，先学怎么读入数据。', 'I want to read spreadsheets in Python. How do I load the data?')}/>
+        : tr('比如，下周要用英语做项目汇报。我能读稿，想练习临场回答追问。', 'I have to present a project in English next week. I can read my notes but want to practice answering follow-up questions.')}/>
     <div className="stgj-mode-options" role="group" aria-label={tr("老师怎么帮你", "How can your tutor help?")}>
       <button aria-pressed={setup.mode === 'direct'} onClick={() => updateSetup({ mode: 'direct' })}>{tr("按主题学", "Teach this topic")}</button>
       <button aria-pressed={setup.mode === 'clarify'} onClick={() => updateSetup({ mode: 'clarify' })}>{tr("帮我理清目标", "Help me set a goal")}</button>

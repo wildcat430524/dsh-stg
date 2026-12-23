@@ -122,7 +122,7 @@ export function NewLearningWizard({ api, onCancel, onReady }) {
                 autoComplete="off"
                 spellCheck={false}
                 disabled={pending}
-                placeholder={tr("例如：把 Python 用到工作里", "For example, Python at work")}
+                placeholder={tr("比如，旅行英语或手机摄影", "For example, travel English or phone photography")}
                 onChange={changeName}
               />
               <p className="stgw-onboarding-help" id="stgw-learning-name-help"><Icon name="folder" size={14}/>

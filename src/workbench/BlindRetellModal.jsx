@@ -108,7 +108,7 @@ export function BlindRetellModal({ open, workspaceId, context, defaultTopic = ''
             type="text"
             value={topic}
             maxLength={160}
-            placeholder={tr("例如：Python 函数与调用、Java Stream 流水线……", "For example, Python function calls or Java streams")}
+            placeholder={tr("比如，函数调用、画面的明暗关系、历史事件的起因…", "For example, function calls, light and shade, or the causes of a historical event")}
             onChange={event => edit({ topic: event.target.value })}
           />
         </label>

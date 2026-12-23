@@ -395,6 +395,11 @@ html[data-stg-palette=dsh] .stgw-root .stgw-scroll{border-top:1px solid var(--st
 .stgw-root .stgw-answer-label{margin:0;font-size:12.5px;font-weight:600;color:var(--stg-ink-heading)}
 .stgw-root .stgw-answer-saved{font-size:12px;color:var(--stg-ink-faint)}
 .stgw-root .stgw-answer-saved[data-changed=true]{color:var(--stg-warn)}
+.stgw-root .stgw-answer-label-row .stgw-practice-toggle{margin-left:auto;color:var(--stg-ink-muted);font-size:12px;padding:2px 4px;min-height:24px}
+.stgw-root .stgw-practice-toggle:is(:hover,[aria-expanded=true]){color:var(--stg-ink-heading);background:var(--stg-s3)}
+.stgw-root .stgw-practice-help{margin-bottom:14px;font-size:13px;line-height:1.65;color:var(--stg-ink-muted)}
+.stgw-root .stgw-practice-help ul{padding-left:1.4em;margin:0 0 6px;color:var(--stg-ink)}
+.stgw-root .stgw-practice-help li+li{margin-top:4px}
 .stgw-root .stgw-answer-well{border-radius:var(--stg-r-card);background:var(--stg-s-elev);box-shadow:var(--stg-composer-ring);overflow:hidden;transition:box-shadow var(--stg-dur-2) var(--stg-ease-standard)}
 .stgw-root .stgw-answer-well:hover{box-shadow:var(--stg-composer-ring-hover)}
 .stgw-root .stgw-answer-well:focus-within{box-shadow:var(--stg-composer-ring-focus)}
