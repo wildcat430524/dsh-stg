@@ -1,9 +1,11 @@
 import { tr } from './i18n.js';
 import { validateSafeSvg } from './svg-sanitize.js';
 import { lessonLayouts } from './lesson-layouts.js';
-import { compileDiagram, compileDiagramSvg, inferDiagramLayout, normalizeDiagramSteps, resolveDiagramLayout } from './diagram-compiler.js';
+import { compileDiagram, compileDiagramSvg, inferDiagramLayout, normalizeDiagramSpec, normalizeDiagramSteps, resolveDiagramLayout } from './diagram-compiler.js';
 import { clipText, pickText, parseLooseJson, findJsonEnd, hasUnsafeSvgContent, repairSvgMarkup, fallbackVisual } from './visual-repair.js';
 import { mermaidToVisualSpec } from './mermaid-lite.js';
+import { unfoldSpec } from './named-spec.js';
+import { diagramEngine, diagramEngineExpected, diagramEngineLanguage, diagramEngineRevision, loadDiagramEngine } from './diagram-engine.js';
 
 /*
  * Teaching visuals arrive as `<!--stg-visual {JSON} -->` markers in tutor
@@ -53,13 +55,13 @@ function resolveType(value) {
   return null;
 }
 
-function baseFields(value, type) {
+function baseFields(value, type, named = '') {
   const title = clipText(pickText(value, TITLE_KEYS), 100);
   const summary = clipText(pickText(value, SUMMARY_KEYS), 600);
   const alt = clipText(pickText(value, ['alt', 'aria', 'ariaLabel']), 300);
   const takeaway = clipText(pickText(value, TAKEAWAY_KEYS), 320);
   return {
-    head: { version: 1, title: title || clipText(summary, 24) || DEFAULT_TITLES[type] || tr('图解', "Diagram"), summary },
+    head: { version: 1, title: title || clipText(summary, 24) || clipText(named, 56) || DEFAULT_TITLES[type] || tr('图解', "Diagram"), summary },
     alt,
     takeaway,
   };
@@ -73,11 +75,31 @@ function withSingleStep(head, takeaway, steps) {
   return { head, takeaway: takeaway || clipText(say, 320) };
 }
 
-function validateDiagram(value, fields) {
+/** What an untitled diagram is called: its kind and, when that is short, what it shows. */
+function nativeName(spec) {
+  const names = list => (list || []).map(item => String(item?.label ?? item ?? '')).filter(Boolean),
+    ends = list => (list.length > 1 ? `${list[0]} → ${list.at(-1)}` : list[0] || '');
+  const [kind, shown] = {
+    slots: [spec.slice ? tr('切片', 'Slice') : tr('序列', 'Cells'), names(spec.items).join(' ')],
+    layers: [spec.variant === 'nested' ? tr('层层包含', 'Nesting') : tr('分层', 'Layers'), ends(names(spec.layers))],
+    concept: [tr('概念图', 'Concept map'), names(spec.groups).join(tr('、', ', ')) || names(spec.nodes)[0]],
+    trace: [tr('变量追踪', 'Trace'), names(spec.columns).join(' ')],
+    plot: [tr('坐标图', 'Plot'), names(spec.axes).join(tr('、', ', '))],
+    flow: [tr('流程', 'Flow'), ends(names(spec.nodes))],
+    sequence: [tr('对话过程', 'Exchange'), ends(names(spec.actors))],
+    timeline: [tr('时间线', 'Timeline'), ''],
+    fractions: [tr('分数', 'Fractions'), ''],
+    numberline: [tr('数轴', 'Number line'), ''],
+    venn: [tr('集合', 'Sets'), names(spec.names).join(tr('、', ', '))],
+  }[spec.layout] || [''];
+  return kind && shown && [...shown].length <= 26 ? `${kind} · ${shown}` : kind;
+}
+
+function validateDiagram(value) {
   const layoutWord = value.layout ?? (resolveDiagramLayout(value.type) ? value.type : undefined);
   const result = compileDiagram(layoutWord && !value.layout ? { ...value, layout: layoutWord } : value);
   if (!result) return null;
-  const { spec, svg: compiled } = result;
+  const { spec, svg: compiled } = result, fields = baseFields(value, 'diagram', nativeName(spec));
   const steps = Array.isArray(spec.steps) ? spec.steps : null;
   const multi = steps && steps.length >= 2 ? steps : null;
   const checked = validateSafeSvg(compiled, multi ? { maxSteps: multi.length } : {});
@@ -128,6 +150,100 @@ function validateSvgVisual(value, fields, wantsSteps) {
     ...(takeaway ? { takeaway } : {}),
     svg: checked.svg,
   };
+}
+
+/* ----------------------------------------------------------------------------
+ * computed kinds
+ * ------------------------------------------------------------------------- */
+// Words and fields the layouts in this file and diagram-compiler.js own. Any
+// other name asks the engine first, so {"tree":…} is never squeezed into a flow.
+const CLASSIC_NAMES = new Set((
+  'diagram compare steps bars draw walkthrough retell flow slots sequence layers concept trace timeline fractions numberline plot venn quadratic '
+  + 'flowchart graph dag process chain workflow procedure path slot cells index indices sequencediagram interaction handshake protocol layer layered levels architecture '
+  + 'nested scope scopes containment conceptmap map hub web groups group zones cluster clusters radial star table comparison comparetable versus vs contrast list step checklist '
+  + 'bar chart barchart svg drawing sketch figure illustration animation stepper walk recap retelling reflection fraction '
+  + 'nodes edges links arrows connections relations transitions vertices stages phases actors participants roles parties lanes messages msgs calls interactions exchanges '
+  + 'tiers rings categories areas regions items array cuts ranges pointers columns headers rows aspects yours corrected values data elements concepts points '
+  + 'version title summary takeaway alt type layout kind name heading caption topic description desc subtitle explanation explain intro conclusion insight keypoint remember tip lang theme '
+  + 'direction variant slice center emphasis unit source highlights verdict').split(' '));
+const plainName = name => String(name ?? '').trim().toLowerCase().replace(/[\s_\-·./]+/g, '');
+
+/** Does this spec name something the classic layouts do not draw? */
+function namesComputedKind(value) {
+  const engine = diagramEngine();
+  if (engine) {
+    const [hit] = engine.readings(value);
+    return Boolean(hit) && !CLASSIC_NAMES.has(plainName(hit.key))
+      && (!hit.weak || !Object.keys(value).some(key => inferDiagramLayout({ [key]: value[key] })));
+  }
+  return [value.type, value.layout, value.kind].some(word => word && !CLASSIC_NAMES.has(plainName(word)))
+    || Object.keys(value).some(key => value[key] && !CLASSIC_NAMES.has(plainName(key)));
+}
+
+/** Card for a picture the engine solved, laid out and drew from the tutor's data. */
+function validateComputed(value, spec = null) {
+  const made = diagramEngine()?.compileKind(spec || value);
+  if (!made) return null;
+  const written = value.steps === undefined ? null : normalizeDiagramSteps(value.steps);
+  // The engine's steps change the picture. The tutor's own words replace its
+  // captions when they line up, and caption a still picture otherwise.
+  const steps = made.steps.length >= 2 ? (written?.length === made.steps.length ? made.steps.map((step, i) => ({ ...step, ...written[i] })) : made.steps)
+    : written?.length >= 2 ? written : null;
+  const checked = validateSafeSvg(made.svg, steps ? { maxSteps: steps.length } : {});
+  if (!checked.ok) return null;
+  const { head, alt, takeaway } = baseFields(value, 'diagram', made.title);
+  return {
+    ...head, type: steps ? 'walkthrough' : 'draw', layout: made.kind,
+    ...(alt ? { alt } : {}),
+    ...(takeaway ? { takeaway } : {}),
+    ...(steps ? { steps } : {}),
+    svg: checked.svg,
+  };
+}
+
+const FULL = { groups: 9, members: 8, nodes: 14, edges: 20, slots: 12 };
+/**
+ * The same diagram for the engine. Flows, conversations and topics with their
+ * companions are drawn there, with a small picture for what a label names; the
+ * other native layouts go there only when they cannot hold everything. It is
+ * built from the native reading, so every accepted spelling works alike.
+ */
+function engineSpec(value) {
+  if (!isObject(value) || resolveType(value) !== 'diagram') return null;
+  const spec = normalizeDiagramSpec(value.layout || !resolveDiagramLayout(value.type) ? value : { ...value, layout: value.type });
+  if (!spec) return null;
+  const { nodes = [], edges = [], groups = [], actors = [], messages = [], items = [], direction, steps } = spec;
+  const shared = { ...(steps ? { steps } : {}), ...(direction ? { direction } : {}) };
+  switch (spec.layout) {
+    case 'flow':
+      return { flowgraph: { nodes, edges: edges.length ? edges : nodes.slice(1).map((node, i) => ({ from: nodes[i].id, to: node.id })) }, ...shared };
+    case 'concept': {
+      if (!groups.length) return edges.length ? { flowgraph: { nodes, edges }, ...shared } : null;
+      const all = groups.flatMap(group => group.nodes.map(node => ({ ...node, group: group.label })));
+      const fits = groups.length <= FULL.groups && groups.every(group => group.nodes.length <= FULL.members) && nodes.length <= FULL.nodes && edges.length <= FULL.edges;
+      return fits ? null : edges.length ? { flowgraph: { nodes: all, edges }, ...shared }
+        : { kanban: Object.fromEntries(groups.map(group => [group.label, group.nodes.map(node => node.label)])), ...shared };
+    }
+    case 'sequence': return { msc: { actors, messages }, ...shared };
+    case 'timeline': return { timeline: spec.rows, ...shared };
+    // Levels with negative numbers are energies, not storeys.
+    case 'layers': return isObject(value.levels) && Object.values(value.levels).length > 1 && Object.values(value.levels).every(v => typeof v === 'number' && v <= 0)
+      ? { levels: value.levels, ...(value.jumps ? { jumps: value.jumps } : {}), ...shared } : null;
+    // The picture with one row per step stays native; a still one is worked out in full.
+    case 'fractions': return steps ? null : { fraction: spec.rows };
+    case 'numberline': return steps || spec.rows.length > 1 ? null : { interval: spec.rows[0] };
+    case 'venn': return steps ? null : { venn3: Object.fromEntries(spec.venn ?? spec.data) };
+    case 'plot': return steps || !spec.quadratic ? null : { parabola: spec.quadratic };
+    case 'slots': return items.length > FULL.slots && !steps && !items.some(item => Object.keys(item).some(key => !['id', 'label'].includes(key)))
+      && !['cuts', 'ranges', 'pointers', 'links', 'altAxis'].some(key => spec[key]?.length) ? { cells: items.map(item => item.label) } : null;
+    default: return null;
+  }
+}
+
+/** Stand-in shown for the moment the engine script needs to arrive. */
+function pendingVisual(value) {
+  const { head } = baseFields(value, 'diagram');
+  return { ...head, type: 'pending' };
 }
 
 /* ----------------------------------------------------------------------------
@@ -221,7 +337,7 @@ function validateCompare(value, fields) {
   const cols = colsRaw.map(normColumn);
   let { aspectHeader, columns, rows } = compareRows(value, cols);
   columns = columns.map(({ _values, ...col }) => ({ ...col, label: col.label || '—' }));
-  rows = rows.filter(row => row.values.some(Boolean) || row.aspect).slice(0, 12);
+  rows = rows.filter(row => row.values.some(Boolean) || row.aspect).slice(0, 60);
   if (!columns.length || !rows.length || (columns.length < 2 && rows.length < 2)) return null;
   // Wide, short tables read better turned on their side.
   if (columns.length > 4 && rows.length < columns.length && rows.length <= 4) {
@@ -230,7 +346,7 @@ function validateCompare(value, fields) {
     rows = turned;
     aspectHeader = '';
   }
-  columns = columns.slice(0, 6);
+  columns = columns.slice(0, 12);
   rows = rows.map(row => ({ aspect: clipText(row.aspect, 80), values: columns.map((_, ci) => row.values[ci] || '') }));
   return {
     ...fields.head, type: 'compare',
@@ -261,10 +377,12 @@ function listItem(item) {
 }
 
 function validateList(value, fields, type) {
-  const raw = firstArray(value, type === 'steps' ? ['items', 'steps', 'list', 'points'] : ['items', 'bars', 'data', 'values']);
+  const named = type === 'bars' && ['items', 'bars', 'data', 'values'].map(key => value[key]).find(isObject);
+  const raw = named ? Object.entries(named) : firstArray(value, type === 'steps' ? ['items', 'steps', 'list', 'points'] : ['items', 'bars', 'data', 'values']);
   if (!raw || raw.length < 2 || raw.length > 12) return null;
   const items = [];
-  for (const entry of raw) {
+  for (let entry of raw) {
+    if (type === 'bars' && Array.isArray(entry)) entry = { label: entry[0], value: entry[1], detail: entry[2] };
     const item = listItem(entry);
     if (!item) return null;
     if (type === 'bars') {
@@ -299,8 +417,9 @@ function resolvePanelSvg(panel) {
     if (hasUnsafeSvgContent(panel.svg)) return null;
     return repairSvgMarkup(panel.svg, { maxSteps: 0 });
   }
-  const spec = isObject(panel.diagram) ? panel.diagram : panel;
-  return compileDiagramSvg(spec, { compactPanel: true });
+  const spec = unfoldSpec(isObject(panel.diagram) ? panel.diagram : panel);
+  const redrawn = engineSpec(spec), computed = from => diagramEngine()?.compileKind(from)?.svg;
+  return (namesComputedKind(spec) && computed(spec)) || (redrawn && computed(redrawn)) || compileDiagramSvg(spec, { compactPanel: true }) || computed(spec);
 }
 
 function validatePanel(panel, fallbackTitle) {
@@ -364,13 +483,21 @@ function validateRetell(value, fields) {
  * null. Deliberately data-only: no scripts, external URLs, foreignObject HTML
  * or generated code ever reach the UI; unknown fields are dropped.
  */
-export function validateTeachingVisual(value) {
-  if (!isObject(value)) return null;
+export function validateTeachingVisual(written) {
+  if (!isObject(written)) return null;
+  const value = unfoldSpec(written);
+  const redrawn = engineSpec(value);
+  return (namesComputedKind(value) && validateComputed(value)) || (redrawn && validateComputed(value, redrawn)) || validateClassic(value)
+    // A bar chart without its unit and source stays refused.
+    || (resolveType(value) === 'bars' ? null : validateComputed(value));
+}
+
+function validateClassic(value) {
   const type = resolveType(value);
   if (!type) return null;
   const fields = baseFields(value, type);
   switch (type) {
-    case 'diagram': return validateDiagram(value, fields);
+    case 'diagram': return validateDiagram(value);
     case 'compare': return validateCompare(value, fields);
     case 'steps':
     case 'bars': return validateList(value, fields, type);
@@ -390,17 +517,71 @@ const openPattern = () => new RegExp(OPEN_SOURCE, 'gi');
 // The start of a marker still being typed at the very end of a streaming answer.
 const PARTIAL_OPEN_TAIL = /<!--[ \t]*(?:s(?:t(?:g(?:[-_ ]?(?:v(?:i(?:s(?:u(?:a(?:l)?)?)?)?)?)?)?)?)?)?$/i;
 
+const ENGINE_MERMAID = /^\s*(?:---\n[\s\S]*?\n---\s*)?(?:%%.*\n\s*)*(?:pie|gantt|stateDiagram|classDiagram|erDiagram|mindmap|timeline|quadrantChart|gitGraph|xychart|sankey|packet|kanban|radar|treemap)/i;
+/** Is this block one that only the drawing engine, still on its way, can draw? */
+function awaitsEngine(value, body, format) {
+  if (!diagramEngineExpected()) return false;
+  if (format === 'mermaid') return value ? namesComputedKind(value) || Boolean(engineSpec(value)) : ENGINE_MERMAID.test(body);
+  if (!isObject(value)) return false;
+  if (namesComputedKind(value)) return format !== 'json' || Boolean(pickText(value, ['title']));
+  if (format === 'json') return false;
+  const type = resolveType(value);
+  const panels = type === 'retell' ? Object.values(value).filter(isObject).map(panel => isObject(panel.diagram) ? panel.diagram : panel) : [];
+  return panels.some(namesComputedKind) || Boolean(engineSpec(value)) || (type !== 'bars' && !validateClassic(value));
+}
+
+/** Start fetching the engine while the tutor is still writing a diagram that needs it. */
+function anticipateEngine(partial) {
+  if (!diagramEngineExpected()) return;
+  if (ENGINE_MERMAID.test(partial)) return void loadDiagramEngine();
+  let depth = 0, string = -1, word = null, wantsValue = false;
+  for (let i = 0; i < partial.length; i++) {
+    const c = partial[i];
+    if (string >= 0) {
+      if (c === '\\') i++;
+      else if (c === '"') {
+        word = depth === 1 ? partial.slice(string + 1, i) : null; string = -1;
+        if (wantsValue && word && !CLASSIC_NAMES.has(plainName(word))) return void loadDiagramEngine();
+        wantsValue = false;
+      }
+    } else if (c === '"') string = i;
+    else if (c === '{' || c === '[') depth++;
+    else if (c === '}' || c === ']') depth--;
+    else if (c === ':' && word !== null) {
+      if (!CLASSIC_NAMES.has(plainName(word))) return void loadDiagramEngine();
+      wantsValue = /^(?:type|layout|kind)$/i.test(word); word = null;
+    }
+  }
+}
+
 // Completed blocks are immutable. Reuse their identity across streaming
 // updates and keep JSON examples, diagram markers and Mermaid in separate keys.
 const resolveCache = new Map();
+let resolvedWith = '', resolvedIn = '';
+function dropOutdated() {
+  const revision = diagramEngineRevision(), language = diagramEngineLanguage();
+  if (revision === resolvedWith) return;
+  // A finished picture stays the same object, so its card keeps its current step.
+  for (const [key, data] of resolveCache) if (language !== resolvedIn || !data || data.type === 'pending' || data.type === 'fallback') resolveCache.delete(key);
+  resolvedWith = revision; resolvedIn = language;
+}
+
 function resolveBody(body, format = 'marker') {
   if (typeof body !== 'string' || !body.trim() || body.length > MAX_BODY) return null;
+  dropOutdated();
   const key = format + ':' + body;
   if (resolveCache.has(key)) return resolveCache.get(key);
   let data = null;
   try {
-    const value = format === 'mermaid' ? mermaidToVisualSpec(body) : parseLooseJson(body);
-    if (value && (format !== 'json' || looksLikeVisualJson(value))) data = validateTeachingVisual(value);
+    const written = format === 'mermaid' ? mermaidToVisualSpec(body) ?? diagramEngine()?.mermaidSpec(body) : parseLooseJson(body);
+    // An ordinary JSON listing is judged as it was written: its "steps" or "links" are data, not a picture.
+    const value = format === 'json' ? written : unfoldSpec(written);
+    if (awaitsEngine(value, body, format)) {
+      void loadDiagramEngine();
+      // A json block may be ordinary code, so it stays in view until the engine knows better.
+      if (format !== 'json') data = pendingVisual(isObject(value) ? value : {});
+    }
+    if (!data && value && (format !== 'json' || looksLikeVisualJson(value))) data = validateTeachingVisual(value);
     if (!data && format === 'marker') data = fallbackVisual(value ?? body);
   } catch { data = null; }
   if (resolveCache.size >= 64) resolveCache.delete(resolveCache.keys().next().value);
@@ -516,7 +697,12 @@ function soleMarkerBody(code) {
 function looksLikeVisualJson(value) {
   if (!isObject(value) || !pickText(value, ['title'])) return false;
   const type = String(value.type ?? '').trim().toLowerCase();
-  if (lessonLayouts.some(key => Array.isArray(value[key]))) return true;
+  if (Array.isArray(value.quadratic) || lessonLayouts.some(key => Array.isArray(value[key]))) return true;
+  // {"title":"Song","chord":"C"} is a record; a picture brings a list, a table or a formula.
+  if (namesComputedKind(value)) {
+    const rich = Object.entries(value).some(([k, v]) => k !== 'title' && k !== 'summary' && (typeof v === 'string' ? v.trim().length > 4 : v !== null && typeof v === 'object'));
+    return rich && Boolean(diagramEngine()) && Object.keys(value).length <= 7;
+  }
   const known = VISUAL_TYPES.includes(type) || TYPE_ALIASES[type] || resolveDiagramLayout(type) || resolveDiagramLayout(value.layout);
   return Boolean(known) && ['nodes', 'edges', 'actors', 'participants', 'messages', 'layers', 'groups', 'items', 'columns', 'rows', 'svg', 'yours', 'steps', 'data'].some(key => value[key] !== undefined);
 }
@@ -546,9 +732,12 @@ export function fenceLooksLikeVisual(lang, code, { tutor = false } = {}) {
   const key = normalizeFenceLang(lang);
   const body = String(code ?? '');
   if (!isVisualFenceLanguage(key, { tutor })) return false;
-  if (VISUAL_FENCE_LANGS.has(key) || key === 'mermaid') return true;
+  if (VISUAL_FENCE_LANGS.has(key) || key === 'mermaid') {
+    anticipateEngine(body);
+    return true;
+  }
   if (WRAPPER_FENCE_LANGS.has(key)) return new RegExp(`^\\s*${OPEN_SOURCE}`, 'i').test(body);
-  if (JSON_FENCE_LANGS.has(key)) return /"title"\s*:/.test(body) && /"(?:layout|nodes|actors|participants|messages|layers|groups|columns|yours|plot|timeline|trace|numberline|fractions|venn)"\s*:/.test(body);
+  if (JSON_FENCE_LANGS.has(key)) return /"title"\s*:/.test(body) && /"(?:layout|nodes|actors|participants|messages|layers|groups|columns|yours|plot|quadratic|timeline|trace|numberline|fractions|venn)"\s*:/.test(body);
   return false;
 }
 
@@ -635,7 +824,10 @@ export function maskTeachingVisualText(text, { final = false } = {}) {
       if (m.index < cursor) continue;
       const marker = readMarker(text, m.index + m[0].length, { final });
       if (!marker.closed && final) break;
-      if (!marker.closed) return output + text.slice(cursor, m.index) + tr(VISUAL_PENDING_TEXT, "Preparing diagram…");
+      if (!marker.closed) {
+        anticipateEngine(text.slice(m.index + m[0].length));
+        return output + text.slice(cursor, m.index) + tr(VISUAL_PENDING_TEXT, "Preparing diagram…");
+      }
       output += text.slice(cursor, m.index);
       if (!resolveBody(marker.body)) output += text.slice(m.index, marker.end);
       cursor = marker.end;
@@ -648,6 +840,6 @@ export function maskTeachingVisualText(text, { final = false } = {}) {
 
 // Compact capability flag also tells the bundled course protocol which
 // layouts this host supports. Use one example instead of a full schema.
-export const TEACHING_VISUAL_PROTOCOL = `STG compact 可用。结构难讲时选一张，独立注释内写严格JSON，不套代码框、不重复正文：
+export const TEACHING_VISUAL_PROTOCOL = `STG compact 可用。按需画图，每个独立关系一图。每图单独注释、严格JSON，不套代码框、不重复正文。
 <!--stg-visual {"title":"累加","trace":[["i","sum"],[0,0],[1,1],[2,3]]} -->
-按需换字段：trace 表头+状态行自动分步；nodes 顺连，分支加 edges:[[0,1,"条件"]]；messages:[[发,收,动作,原因]]；layers 分层；slots 加 slice:[1,4]；timeline:[[时间,事件]]；plot:[[x,y]]；numberline:[0,2,"[)"]；fractions:[[1,2]]；venn:[[集合名,元素数组],…]。可加 steps 讲变化。对比 compare，复述 retell；仅特殊几何用安全 SVG。`;
+写「图名:数据」，计算、排版、分步、配图由本地完成。约300种，中英图名都认，如 fn:"x^2-2x"、bst:[5,3,8]、molecule:"CCO"、circuit:"9V-(2||3)"、picture:"heart"。流程 nodes 顺连，分支加 edges:[[0,1,"条件"]]；messages:[[发,收,动作,原因]]；slots 加 slice:[1,4]；timeline:[[时间,事件]]；layers；venn。可加 steps 讲变化。对比 compare，复述 retell；没有的图才写安全 SVG。`;

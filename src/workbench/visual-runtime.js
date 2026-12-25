@@ -301,11 +301,11 @@ export function applySvgSizing(stage, svg, { compact = false, expanded = false, 
     return;
   }
 
-  const naturalMax = Math.min(compact ? 520 : 820, Math.round(vbW * (compact ? 1.1 : 1.24)));
+  const naturalMax = Math.min(compact ? 760 : 900, Math.round(vbW * (compact ? 1.16 : 1.24)));
   const heightBudget = compact ? 370 : 520;
-  const maxW = naturalMax / aspect > heightBudget
-    ? Math.max(260, Math.round(heightBudget * aspect))
-    : naturalMax;
+  // Keep text near its designed size when a tall diagram has enough room.
+  const textFloor = vbH < 750 && svg.querySelector('text') ? vbW : 0;
+  const maxW = Math.min(naturalMax, Math.max(260, textFloor, Math.round(heightBudget * aspect)));
 
   svg.style.width = '100%';
   svg.style.maxWidth = `${maxW}px`;

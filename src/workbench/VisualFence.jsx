@@ -1,5 +1,6 @@
 import { tr } from '../i18n.js';
 import React, { useMemo } from 'react';
+import { useDiagramEngine } from '../use-diagram-engine.js';
 import { VISUAL_PENDING_TEXT, fenceLooksLikeVisual, isVisualFenceLanguage, resolveFenceVisual } from '../teaching-visual.js';
 
 const PENDING_STYLE = { margin: '6px 0', fontSize: 13, lineHeight: 1.6, color: 'var(--ink-3)' };
@@ -13,9 +14,10 @@ const PENDING_STYLE = { margin: '6px 0', fontSize: 13, lineHeight: 1.6, color: '
 export function VisualFence({ lang, code, streaming, children, isTutorSession = null }) {
   const tutor = Boolean(isTutorSession?.());
   const candidate = isVisualFenceLanguage(lang, { tutor });
+  const engine = useDiagramEngine();
   const resolves = useMemo(
     () => Boolean(candidate && !streaming && resolveFenceVisual(lang, code, { tutor })),
-    [candidate, streaming, lang, code, tutor],
+    [candidate, streaming, lang, code, tutor, engine],
   );
   if (!candidate) return children;
   if (streaming) {

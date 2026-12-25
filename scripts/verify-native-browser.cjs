@@ -80,6 +80,11 @@ app.whenReady().then(async () => {
     // even though the saved workbench state pointed at a historical round file
     // in answer view. The round menu check mark must agree with the open file.
     await wait("document.querySelector('.stgw-file-label')?.textContent.includes('01_教学引导.md')");
+    await wait("[...document.querySelectorAll('.visual-document .stgv-stage svg')].some(svg=>['5','3','8'].every(n=>[...svg.querySelectorAll('text')].some(t=>t.textContent===n)))");
+    await js("document.querySelector('.visual-document .stgv-stage').scrollIntoView({block:'center'})");
+    await shot('computed-tree');
+    await js("document.querySelector('.stgw-scroll').scrollTop=0");
+    checks.push('the packaged diagram script paints a computed search tree in the lesson');
     assert.equal(await js("document.querySelector('.stgw-file-label').textContent.includes('第二轮')"), false);
     assert.equal(await js("!!document.querySelector('.stgw-round-trigger')"), true);
     await click('切换本课教学轮次');await wait("!!document.querySelector('.stgw-round-menu:popover-open')");

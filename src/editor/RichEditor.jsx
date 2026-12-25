@@ -7,8 +7,7 @@ import {createVisualEditor} from './stg/visual-editor.js';
 import {replaceMathOutsideCode,normalizeFormula} from './stg/editor-formula.mjs';
 import {editorSync,shouldAttemptMount} from './editor-sync.js';
 import {localDocumentPath} from '../workbench/model.js';
-import {extractTeachingVisuals} from '../teaching-visual.js';
-import {mountDocumentVisuals} from '../workbench/visual-dom.js';
+import {mountDocumentSource} from '../workbench/visual-dom.js';
 import {LocalImageViewer} from '../workbench/LocalImageViewer.jsx';
 import './editor.css';
 
@@ -70,9 +69,7 @@ export function RichEditor({content='',path='',workspaceId='',onChange,onOpenDoc
         if(current.current)current.current.source=value;
         change.current?.(value);
       },{path,renderMD:md.render,renderPreserved:(source,host)=>{
-        const visuals=extractTeachingVisuals(source);
-        if(!visuals.length)return false;
-        return mountDocumentVisuals(host,visuals,{
+        return mountDocumentSource(host,source,{
           docPath:path,
           findSavedId:payload=>savedModelsRef.current?.find(m=>m.title===payload.title&&m.kind===payload.kind)?.id||'',
           onBookmark:bookmarkRef.current?(payload,existingId)=>bookmarkRef.current?.(payload,existingId):null,

@@ -2,6 +2,8 @@ import { tr, isEnglish } from '../i18n.js';
 import { barSeries, createStepGuide, relativeValue } from './visual-guide.js';
 import DOMPurify from 'dompurify';
 import { sanitizeVisualSvg } from '../svg-sanitize.js';
+import { onDiagramEngine } from '../diagram-engine.js';
+import { VISUAL_PENDING_TEXT, extractTeachingVisuals } from '../teaching-visual.js';
 import { ensureTeachingVisualsStyle, visualBookmarkPayload } from './TeachingVisuals.jsx';
 import {
   ZOOM_LEVELS,
@@ -506,6 +508,13 @@ export function mountDocumentVisuals(host, visuals, { docPath = '', onBookmark =
       table.append(thead, tbody);
       wrapTbl.append(table);
       figure.append(wrapTbl);
+    } else if (data.type === 'pending') {
+      figure.setAttribute('aria-busy', 'true');
+      const note = doc.createElement('p');
+      note.className = 'stgv-pending';
+      note.setAttribute('role', 'status');
+      note.textContent = tr(VISUAL_PENDING_TEXT, "Preparing diagram…");
+      figure.append(note);
     } else if (data.type === 'fallback') {
       if (data.points?.length) {
         const list = doc.createElement('ul');
@@ -610,4 +619,26 @@ export function mountDocumentVisuals(host, visuals, { docPath = '', onBookmark =
     for (const fn of cleanups) { try { fn(); } catch { /* ignore */ } }
     wrap.remove();
   };
+}
+
+/**
+ * The visuals of one preserved document block, or false when it has none.
+ * Cards that wait for the drawing engine are replaced once it arrives.
+ */
+export function mountDocumentSource(host, source, options) {
+  const visuals = extractTeachingVisuals(source);
+  if (!visuals.length) return false;
+  let unmount = mountDocumentVisuals(host, visuals, options);
+  if (!visuals.some(data => data.type === 'pending')) return unmount;
+  const stop = onDiagramEngine(() => {
+    stop();
+    unmount();
+    const drawn = extractTeachingVisuals(source);
+    if (drawn.length) { unmount = mountDocumentVisuals(host, drawn, options); return; }
+    const raw = host.ownerDocument.createElement('pre');
+    raw.textContent = source;
+    host.append(raw);
+    unmount = () => raw.remove();
+  });
+  return () => { stop(); unmount(); };
 }

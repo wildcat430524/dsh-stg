@@ -2,7 +2,10 @@ import { tr } from '../i18n.js';
 import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { barSeries, createStepGuide, relativeValue } from './visual-guide.js';
 import DOMPurify from 'dompurify';
-import { extractTeachingVisuals } from '../teaching-visual.js';
+import { VISUAL_PENDING_TEXT, extractTeachingVisuals } from '../teaching-visual.js';
+import { diagramEngine, loadDiagramEngine } from '../diagram-engine.js';
+import { useDiagramEngine } from '../use-diagram-engine.js';
+import { COMPARE_FITS, columnTones, compareFit, headingPictures, pairColumns } from '../visual-card-look.js';
 import { finalizeTextNode } from './visual-text-mask.js';
 import { motionCSS, tokensCSS } from './design-tokens.js';
 import { sanitizeVisualSvg } from '../svg-sanitize.js';
@@ -83,6 +86,17 @@ function BookmarkIcon({ saved }) {
 function ZoomIcon() {
   return <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>
+  </svg>;
+}
+
+/** A small drawing beside a word, in the colour of the word. */
+function HeadingPicture({ paths }) {
+  if (!paths) return null;
+  const [body, lines, solid] = paths;
+  return <svg className="stgv-cmp-picture" viewBox="0 0 24 24" aria-hidden="true">
+    {body && <path d={body} fill="currentColor" fillOpacity=".14"/>}
+    {lines && <path d={lines}/>}
+    {solid && <path d={solid} fill="currentColor" stroke="none"/>}
   </svg>;
 }
 
@@ -370,7 +384,7 @@ export function TeachingVisualCard({
         {!!data.highlights?.length && <ul className="stgv-highlights" aria-label={tr("复述对照要点", "Recall highlights")}>
           {data.highlights.map((line, i) => <li key={i}>{line}</li>)}
         </ul>}
-        <div className={`stgv-retell-grid${data.corrected ? ' stgv-retell-pair' : ''}`}>
+        <div className={`stgv-retell-grid${data.corrected ? ' stgv-retell-pair' : ''}`} style={data.corrected ? { gridTemplateColumns: pairColumns(data) } : undefined}>
           <section className="stgv-retell-panel stgv-retell-yours" aria-label={data.yours.title || tr('你讲的模型', "Your model")}>
             <header className="stgv-panel-bar">
               <span className="stgv-panel-label"><span className="stgv-dot-mark stgv-dot-danger" aria-hidden="true"/>{data.yours.title || tr('你讲的模型', "Your model")}</span>
@@ -392,6 +406,10 @@ export function TeachingVisualCard({
     return null;
   };
 
+  // The headings of a table show what they name as soon as the drawings are there; the table does not wait for them.
+  useDiagramEngine();
+  useEffect(() => { if (data.type === 'compare' && !diagramEngine()) loadDiagramEngine(); }, [data.type]);
+
   const handleWalkthroughKey = event => {
     if (event.defaultPrevented || !['walkthrough', 'steps'].includes(data.type)) return;
     if (event.key === 'ArrowLeft') { event.preventDefault(); select(selected - 1); }
@@ -399,6 +417,18 @@ export function TeachingVisualCard({
     else if (event.key === 'Home') { event.preventDefault(); select(0); }
     else if (event.key === 'End') { event.preventDefault(); select(totalSteps - 1); }
   };
+
+  if (data.type === 'pending') {
+    return <figure className={`stgt-diagram stgt-diagram-pending${compact ? ' stgt-diagram-compact' : ''}`} aria-label={data.title} aria-busy="true">
+      <figcaption className="stgt-diagram-head">
+        <div className="stgt-diagram-title-block">
+          <strong>{data.title}</strong>
+          {data.summary && <p>{data.summary}</p>}
+        </div>
+      </figcaption>
+      <p className="stgv-pending" role="status">{tr(VISUAL_PENDING_TEXT, "Preparing diagram…")}</p>
+    </figure>;
+  }
 
   if (data.type === 'fallback') {
     return <figure className={`stgt-diagram stgt-diagram-fallback${compact ? ' stgt-diagram-compact' : ''}`} aria-label={data.title}>
@@ -490,6 +520,7 @@ export function TeachingVisualCard({
   }
 
   if (data.type === 'compare') {
+    const tones = columnTones(data.columns), pictures = headingPictures(data.columns);
     return <figure className={`stgt-diagram stgt-diagram-compare${compact ? ' stgt-diagram-compact' : ''}`} aria-label={data.title}>
       <figcaption className="stgt-diagram-head">
         <div className="stgt-diagram-title-block">
@@ -498,12 +529,12 @@ export function TeachingVisualCard({
         </div>
       </figcaption>
       <div className="stgv-compare-wrap">
-        <table className="stgv-compare-table" data-columns={data.columns.length}>
+        <table className="stgv-compare-table" data-fit={compareFit(data)}>
           <thead>
             <tr>
               <th scope="col" className="stgv-cmp-aspect">{data.aspectHeader || tr('维度', "Dimension")}</th>
-              {data.columns.map((col, i) => <th key={i} scope="col" data-tone={col.tone || ''}>
-                <span className="stgv-cmp-col-title">{col.label}</span>
+              {data.columns.map((col, i) => <th key={i} scope="col" data-tone={tones[i]}>
+                <span className="stgv-cmp-col-title">{pictures && <HeadingPicture paths={pictures[i]}/>}{col.label}</span>
                 {col.sub && <span className="stgv-cmp-col-sub">{col.sub}</span>}
               </th>)}
             </tr>
@@ -511,7 +542,7 @@ export function TeachingVisualCard({
           <tbody>
             {data.rows.map((row, ri) => <tr key={ri}>
               <th scope="row" className="stgv-cmp-aspect">{row.aspect}</th>
-              {row.values.map((val, vi) => <td key={vi} data-tone={data.columns[vi].tone || ''}>
+              {row.values.map((val, vi) => <td key={vi} data-tone={tones[vi]}>
                 <span className="stgv-cmp-inline" aria-hidden="true">{data.columns[vi].label}
                   {data.columns[vi].sub && <span className="stgv-cmp-col-sub">{data.columns[vi].sub}</span>}
                 </span>
@@ -569,7 +600,8 @@ export function TeachingVisuals({ turn, seq, sessionId, api = null, resolveWorks
   const text = closing?.blocks?.filter(block => block.kind === 'text').map(block => block.text).join('\n') || '';
   // json / mermaid fences only count as visuals in learning (tutor) sessions.
   const tutor = Boolean(resolveWorkspaceId?.(sessionId));
-  const diagrams = useMemo(() => extractTeachingVisuals(text, { chat: true, final: true, tutor }), [text, tutor]);
+  const engine = useDiagramEngine();
+  const diagrams = useMemo(() => extractTeachingVisuals(text, { chat: true, final: true, tutor }), [text, tutor, engine]);
   const hasMarker = useMemo(() => /<!--[ \t]*stg[-_ ]?visual\b/i.test(text), [text]);
   const [savedMap, setSavedMap] = useState({});
   const [savingKey, setSavingKey] = useState('');
@@ -590,7 +622,7 @@ export function TeachingVisuals({ turn, seq, sessionId, api = null, resolveWorks
       if (revert) undo.push(revert);
     }
     return () => undo.forEach(revert => revert());
-  }, [text, diagrams.length, hasMarker]);
+  }, [text, diagrams.length, hasMarker, engine]);
 
   useEffect(() => { setBookmarkError(''); }, [sessionId, seq]);
 
@@ -692,6 +724,12 @@ export const teachingVisualsCSS = `
   --r-extends-soft:var(--ok-soft);
   --r-example:#726e64;
   --r-example-soft:color-mix(in srgb,var(--r-example) 11%,var(--sheet));
+
+  /* Computed diagrams. Neighbours in this order, and any two of info/d2/d3/d4, stay apart for colour-blind readers (at least 9.4, OKLab x100); every series is also named in text. */
+  --d2:#ba4d2e;--d2-text:#993f24;--d2-soft:color-mix(in srgb,var(--d2) 10%,var(--sheet));
+  --d3:#33969b;--d3-text:#1b6468;--d3-soft:color-mix(in srgb,var(--d3) 10%,var(--sheet));
+  --d4:#b98a24;--d4-text:#755408;--d4-soft:color-mix(in srgb,var(--d4) 10%,var(--sheet));
+  --d5:#6f4f8c;--d5-text:#5b3f75;--d5-soft:color-mix(in srgb,var(--d5) 10%,var(--sheet));
 }
 html[data-stg-palette=classic] .stgt-diagram,
 html[data-stg-palette=classic] .stgv-lightbox{
@@ -703,6 +741,7 @@ html[data-stg-palette=classic] .stgv-lightbox{
   --accent-soft:color-mix(in srgb,var(--accent) 9%,var(--sheet));--accent-ink:var(--stg-accent-draw-on,#ffffff);
   --ok:var(--stg-ok,#2f6e54);--ok-text:#235742;
   --r-contains:#2a5a96;--r-contains-text:#1e487a;--r-isa:#4d5a7e;--r-isa-text:#3b4666;--r-needs:#18737e;--r-needs-text:#115b64;
+  --d2:#b4512c;--d2-text:#933f20;
 }
 :is(html[data-theme=dark],html[data-app-theme=dark],body[data-ds-dark-theme],html[data-ds-dark-theme]) .stgt-diagram,
 :is(html[data-theme=dark],html[data-app-theme=dark],body[data-ds-dark-theme],html[data-ds-dark-theme]) .stgv-lightbox,
@@ -729,6 +768,11 @@ html[data-stg-palette=classic] .stgv-lightbox{
   --r-contrast:var(--danger);--r-contrast-soft:var(--danger-soft);
   --r-extends:var(--ok);--r-extends-soft:var(--ok-soft);
   --r-example:#9a968c;--r-example-soft:color-mix(in srgb,var(--r-example) 15%,var(--sheet));
+
+  --d2:#df8261;--d2-text:#efa487;--d2-soft:color-mix(in srgb,var(--d2) 15%,var(--sheet));
+  --d3:#3f93a6;--d3-text:#7fd0ce;--d3-soft:color-mix(in srgb,var(--d3) 15%,var(--sheet));
+  --d4:#e6bb5e;--d4-text:#f0d08c;--d4-soft:color-mix(in srgb,var(--d4) 15%,var(--sheet));
+  --d5:#b99ae0;--d5-text:#cdb5ec;--d5-soft:color-mix(in srgb,var(--d5) 15%,var(--sheet));
 }
 html[data-stg-palette=classic]:is([data-theme=dark],[data-app-theme=dark],[data-ds-dark-theme]) .stgt-diagram,
 html[data-stg-palette=classic]:is([data-theme=dark],[data-app-theme=dark],[data-ds-dark-theme]) .stgv-lightbox,
@@ -741,6 +785,7 @@ html[data-stg-palette=classic] body[data-ds-dark-theme] .stgv-lightbox{
   --accent:var(--stg-accent-draw,#6b99df);--accent-text:var(--stg-accent-text,#97bbf0);
   --accent-soft:color-mix(in srgb,var(--accent) 16%,var(--sheet));--accent-ink:var(--stg-accent-draw-on,#111418);
   --r-contains:#82b8ec;--r-contains-text:#a2cef5;--r-isa:#9baad4;--r-isa-text:#b7c3e6;--r-needs:#6dc8d2;--r-needs-text:#8edae2;
+  --d2:#e08a68;--d2-text:#f0ab8f;
 }
 
 /* One frame, one surface: the drawing, its caption and its steps share it. */
@@ -905,15 +950,13 @@ html[data-stg-palette=classic] body[data-ds-dark-theme] .stgv-lightbox{
 .stgv-pill-warn{color:var(--warn-text)}
 .stgv-pill-danger{color:var(--danger-text)}
 .stgv-pill-muted{color:var(--ink-3);font-weight:500}
+.stgt-diagram p.stgv-pending{margin:6px 0 10px!important;font-size:13px;line-height:1.6;color:var(--ink-3)}
 .stgt-diagram ul.stgv-fallback-points{margin:4px 0 8px!important;padding:0 0 0 18px!important;display:flex;flex-direction:column;gap:3px}
 .stgt-diagram ul.stgv-fallback-points li{margin:0!important;font-size:13px;line-height:1.6;color:var(--ink)}
 
 .stgt-diagram ul.stgv-highlights,.stgv-lightbox ul.stgv-highlights{margin:8px 0 10px!important;padding:0!important;list-style:none!important;display:flex;flex-direction:column;gap:4px}
 .stgt-diagram ul.stgv-highlights li,.stgv-lightbox ul.stgv-highlights li{margin:0!important;font-size:12.5px;line-height:1.55;padding:5px 10px!important;border-radius:7px;background:var(--paper);color:var(--ink)}
 .stgv-retell-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:8px}
-@container (min-width:560px){
-  .stgv-retell-pair{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
 .stgv-retell-panel{
   border:0;border-radius:9px;padding:10px 12px 8px;background:var(--paper);
   min-width:0;display:flex;flex-direction:column
@@ -936,17 +979,22 @@ html[data-stg-palette=classic] body[data-ds-dark-theme] .stgv-lightbox{
 .stgv-compare-table [data-tone=warn] :is(.stgv-cmp-col-title,.stgv-cmp-inline){color:var(--warn-text)}
 .stgv-compare-table [data-tone=danger] :is(.stgv-cmp-col-title,.stgv-cmp-inline){color:var(--danger-text)}
 .stgv-compare-table [data-tone=teal] :is(.stgv-cmp-col-title,.stgv-cmp-inline){color:var(--r-needs-text)}
-.stgv-cmp-col-title{display:block;font-weight:600}
+.stgv-cmp-col-title{display:flex;align-items:center;gap:7px;font-weight:600}
+.stgv-cmp-picture{width:20px;height:20px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.stgv-compare-table thead th[data-tone=info]{--cmp-tone:var(--r-contains)}
+.stgv-compare-table thead th[data-tone=accent]{--cmp-tone:var(--d2,var(--accent))}
+.stgv-compare-table thead th[data-tone=teal]{--cmp-tone:var(--d3,var(--r-needs))}
+.stgv-compare-table thead th[data-tone=warn]{--cmp-tone:var(--d4,var(--warn))}
+.stgv-compare-table thead th[data-tone=ok]{--cmp-tone:var(--ok)}
+.stgv-compare-table thead th[data-tone=danger]{--cmp-tone:var(--danger)}
+.stgv-compare-table thead th[data-tone]:not([data-tone=""]){box-shadow:inset 0 -2px 0 var(--cmp-tone,var(--rule-strong))}
 .stgv-cmp-col-sub{display:block;font-size:11px;font-weight:400;color:var(--ink-3);margin-top:1px}
 .stgv-cmp-aspect{width:24%;color:var(--ink-2);font-weight:550}
 
 /* Switch to paired key/value lines when each column would hold just a few characters. */
-@container (max-width:480px){
-  .stgv-compare-table{--cmp-block:block;--cmp-line:grid;--cmp-head:absolute;--cmp-clip:inset(50%);--cmp-width:auto;--cmp-bg:var(--accent-soft)}
-}
-@container (max-width:740px){
-  .stgv-compare-table:not([data-columns="2"],[data-columns="1"]){--cmp-block:block;--cmp-line:grid;--cmp-head:absolute;--cmp-clip:inset(50%);--cmp-width:auto;--cmp-bg:var(--accent-soft)}
-}
+${COMPARE_FITS.map(width => `@container (max-width:${width}px){
+  .stgv-compare-table[data-fit="${width}"]{--cmp-block:block;--cmp-line:grid;--cmp-head:absolute;--cmp-clip:inset(50%);--cmp-width:auto;--cmp-bg:var(--paper)}
+}`).join('\n')}
 .stgt-diagram .stgv-compare-table{display:var(--cmp-block,table);position:relative}
 .stgv-compare-table thead{position:var(--cmp-head,static);clip-path:var(--cmp-clip,none);inset:0 0 auto;max-height:100%;overflow:hidden}
 .stgv-compare-table tbody{display:var(--cmp-block,table-row-group)}

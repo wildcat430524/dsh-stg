@@ -22,11 +22,39 @@ export function measureTextWidth(text, fontSize = 13) {
 }
 
 /** Wrap mixed CJK/Latin text cleanly into at most `maxLines` lines within `maxWidth`. */
-// Greedy line breaking: ASCII words/numbers stay together, CJK breaks per char.
+// Chinese has no spaces, so the browser's own dictionary says where a word ends:
+// a label breaks as 浏览器|渲染页面, not as 浏览|器渲染页面.
+let words;
+const seen = new Map();
+function tokensOf(raw) {
+  if (words === undefined) {
+    try { words = typeof Intl === 'object' && Intl.Segmenter ? new Intl.Segmenter('zh', { granularity: 'word' }) : null; } catch { words = null; }
+  }
+  if (!/[\u2e80-\uffef]{3}/.test(raw) || raw.length > 400 || !words) return raw.match(/[（《「『“‘([]*(?:[A-Za-z0-9_./:+-]+|\s+|.)[，。、；：！？）》」』”’…,;!?)\]%]*/gu) || [];
+  let out = seen.get(raw);
+  if (out) return out;
+  out = [];
+  let open = '';
+  for (const { segment } of words.segment(raw)) {
+    const last = out[out.length - 1];
+    // Punctuation stays with its word, and so does a number with what it counts.
+    if (/^[（《「『“‘([]$/.test(segment)) open += segment;
+    else if (last !== undefined && !open && (/^[，。、；：！？）》」』”’…,;!?)\]%℃°·]+$/.test(segment) || /[A-Za-z0-9_./:+-]$/.test(last) && /^[A-Za-z0-9_./:+-]/.test(segment)
+      || /(?:^|[^A-Za-z])\d$/.test(last) && /^[\u2e80-\uffef]$/.test(segment) || last === '第')) out[out.length - 1] += segment;
+    else { out.push(open + segment); open = ''; }
+  }
+  if (open) out.push(open);
+  if (seen.size > 600) seen.clear();
+  seen.set(raw, out);
+  return out;
+}
+
+// Greedy line breaking: words and numbers stay together, and closing punctuation
+// stays with the word before it, so no line starts with a comma.
 function greedyLines(raw, maxWidth, fontSize) {
   const lines = [];
   let line = '';
-  const tokens = raw.match(/[A-Za-z0-9_./:+-]+|\s+|./gu) || [];
+  const tokens = tokensOf(raw);
   for (const tok of tokens) {
     const candidate = line ? line + tok : tok.trimStart();
     if (!candidate) continue;

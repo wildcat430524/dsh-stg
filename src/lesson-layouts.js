@@ -11,6 +11,17 @@ const words = row => row.map(v => String(v).trim());
 
 export function prepareLesson(spec) {
   const { layout } = spec;
+  if (layout === 'plot' && spec.quadratic !== undefined) {
+    if (spec.plot != null || spec.data != null || !series(spec.quadratic, 5, 5) || !spec.quadratic.every(numeric)) return null;
+    const [a, b, c, left, right] = spec.quadratic;
+    if (a === 0 || left >= right) return null;
+    const vertex = -b / (2 * a);
+    const xs = [left, right];
+    if (vertex > left && vertex < right) xs.splice(1, 0, vertex);
+    const points = xs.map(x => [x, (a * x + b) * x + c]);
+    if (!points.every(p => p.every(Number.isFinite))) return null;
+    return { ...spec, rows: points, axes: ['x', 'y'] };
+  }
   const rows = spec[layout] ?? spec.data;
   if (!Array.isArray(rows)) return null;
   switch (layout) {
@@ -25,7 +36,7 @@ export function prepareLesson(spec) {
         const say = row.slice(1).flatMap((v, j) => {
           const k = j + 1;
           if (i && !changes[i][k]) return [];
-          return [columns[k] + ' = ' + (i ? states[i - 1][k] + ' → ' : '') + v];
+          return [columns[k] + '  ' + (i ? states[i - 1][k] + ' → ' : '') + v];
         }).join(' · ') || row[0];
         return { label: row[0], say: say.length <= 400 ? say : row[0] };
       });
@@ -36,8 +47,9 @@ export function prepareLesson(spec) {
       return { ...spec, rows: rows.map(words) };
     case 'fractions': {
       const parts = point(rows) ? [rows] : rows;
-      if (!series(parts, 1, 6) || !parts.every(r => point(r) && r.every(Number.isInteger)
-        && r[1] > 0 && r[1] <= 24 && r[0] >= 0 && r[0] <= r[1])) return null;
+      if (!series(parts, 1, 6) || !parts.every(r => series(r, 2, 3) && Number.isInteger(r[0]) && Number.isInteger(r[1])
+        && r[1] > 0 && r[1] <= 24 && r[0] >= 0 && r[0] <= r[1]
+        && (r.length === 2 || (scalar(r[2]) && measureTextWidth(r[2], 14) <= 114)))) return null;
       return { ...spec, rows: parts };
     }
     case 'numberline': {
@@ -78,7 +90,7 @@ const mark = (step, focus = false) => step ? ` data-step="${step}${focus ? '-' +
 const page = (i, total, count) => count > 1 ? Math.min(count, Math.floor(i * count / total) + 1) : 0;
 
 function trace({ columns, states, changes }, count) {
-  const widths = columns.map((h, j) => Math.max(76, Math.min(j === 0 ? 164 : 122,
+  const widths = columns.map((h, j) => Math.max(j && columns.length > 4 ? 50 : 76, Math.min(j === 0 ? 164 : 122,
     26 + Math.max(...[h, ...states.map(row => row[j])].map(v => measureTextWidth(v, 14))))));
   const w = widths.reduce((a, b) => a + b, 0) + 28;
   let y = 10, body = '';
@@ -136,13 +148,16 @@ function timeline({ rows }, count) {
 }
 
 function fractions({ rows }, count) {
-  const left = 76, width = 288;
+  const names = Math.max(...rows.map(r => measureTextWidth(r[2] ?? '', 14)));
+  const offset = names ? names + 12 : 0;
+  const left = offset + 76, width = 288;
   let body = '';
-  rows.forEach(([a, b], i) => {
-    const y = 18 + i * 54, color = colors[i % colors.length];
+  rows.forEach(([a, b, label], i) => {
+    const y = 18 + i * 54, color = colors[i % (names ? 2 : colors.length)];
     const fill = n(width * a / b);
     body += `<g${mark(page(i, rows.length, count))}>`
-      + text(a, 39, y + 4, ' font-weight="600"') + path(`M23 ${y + 15}h32`, muted, 1.4) + text(b, 39, y + 27)
+      + (label == null ? '' : text(label, 12, y + 15, ' text-anchor="start" font-weight="600"'))
+      + text(a, offset + 39, y + 4, ' font-weight="600"') + path(`M${offset + 23} ${y + 15}h32`, muted, 1.4) + text(b, offset + 39, y + 27)
       + rect(left, y, width, 30, 'var(--paper)', 0);
     if (a) body += rect(left, y, fill, 30, color, 0);
     let divisions = '', bright = '';
@@ -156,7 +171,7 @@ function fractions({ rows }, count) {
     if (bright) body += path(bright, 'var(--sheet)', 1.4);
     body += `</g>`;
   });
-  return svg(384, 54 * rows.length + 12, body);
+  return svg(offset + 384, 54 * rows.length + 12, body);
 }
 
 // Use a bounded integer tick index. Repeated addition can stall for large
@@ -202,7 +217,7 @@ function numberline({ rows }, count) {
   return svg(424, axis + 40, body);
 }
 
-function plot({ rows, axes = ['x', 'y'], scatter }, count) {
+function plot({ rows, axes = ['x', 'y'], scatter, quadratic }, count) {
   const x = scale(rows.map(r => r[0]), 70, 410, 5);
   const y = scale(rows.map(r => r[1]), 231, 44, 4);
   if (!x || !y) return null;
@@ -219,12 +234,37 @@ function plot({ rows, axes = ['x', 'y'], scatter }, count) {
       + text(v, 58, y.at(v), ' text-anchor="end" font-size="13"');
   }
   const points = rows.map(([a, b]) => [x.at(a), y.at(b)]);
+  if (quadratic) {
+    // An affine transform preserves a quadratic Bézier. Its control point
+    // lies at the intersection of the two endpoint tangents, not on the curve.
+    const [a, b, c, left, right] = quadratic;
+    const mid = (left + right) / 2;
+    const control = 2 * ((a * mid + b) * mid + c) - (rows[0][1] + rows.at(-1)[1]) / 2;
+    body += path(`M${points[0].join(' ')}Q${x.at(mid)} ${y.at(control)} ${points.at(-1).join(' ')}`, blue, 2.6);
+    if (points.length === 3) {
+      const [vx, vy] = points[1];
+      body += path(`M${vx} 44V231`, teal, 1.6, ' stroke-dasharray="4 5"');
+    }
+  }
+  // Label small, separated series directly. The original value (including
+  // its sign) matters when convergence is faster than the grid spacing.
+  const separated = !scatter && points.length <= 8 && points.every(([cx], i) =>
+    points.every(([other], j) => i === j || Math.abs(cx - other) >= 58));
   let marks = '';
   points.forEach(([cx, cy], i) => {
     const step = page(i, points.length, count);
-    if (i && !scatter) body += path(`M${points[i - 1].join(' ')}L${cx} ${cy}`, blue, 2.6, mark(step));
-    marks += `<g${mark(step)}>${dot(cx, cy, 3.3, blue, 'var(--sheet)')}</g>`;
-    if (step) marks += `<g${mark(step, true)}>${dot(cx, cy, 6, accent, 'var(--sheet)')}</g>`;
+    if (i && !scatter && !quadratic) body += path(`M${points[i - 1].join(' ')}L${cx} ${cy}`, blue, 2.6, mark(step));
+    const vertex = quadratic && points.length === 3 && i === 1;
+    const label = vertex ? `(${rows[i][0]}, ${rows[i][1]})` : String(rows[i][1]);
+    marks += `<g${mark(step)}>` + dot(cx, cy, vertex ? 4 : 3, vertex ? accent : blue);
+    if (separated && (!quadratic || vertex) && measureTextWidth(label, 13) <= 49) {
+      const below = cy < 59 || (cy < 215 && rows[i][1] < 0);
+      const tx = Math.max(92, Math.min(410, cx));
+      marks += text(label, tx, cy + (below ? 20 : -20),
+        ' font-size="13" font-weight="600" paint-order="stroke" stroke="var(--sheet)" stroke-width="5"');
+    }
+    marks += '</g>';
+    if (step) marks += `<g${mark(step, true)}>${dot(cx, cy, 6, accent, 'none')}</g>`;
   });
   return svg(450, 296, body + marks);
 }

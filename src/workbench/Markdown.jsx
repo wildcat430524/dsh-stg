@@ -14,6 +14,7 @@ import xml from 'highlight.js/lib/languages/xml';
 import { localDocumentPath } from './model.js';
 import { studyMarkers } from './study-markers.js';
 import { splitTeachingVisuals } from '../teaching-visual.js';
+import { useDiagramEngine } from '../use-diagram-engine.js';
 import { TeachingVisualCard, ensureTeachingVisualsStyle } from './TeachingVisuals.jsx';
 import { LocalImageViewer } from './LocalImageViewer.jsx';
 
@@ -81,6 +82,7 @@ md.renderer.rules.heading_open = (tokens, index, options, env, self) => {
 export function Markdown({ content = '', path = '', workspaceId = '', onOpenDocument, className = '' }) {
   const id = useId().replace(/:/g, '');
   const surface = useRef(null);
+  const engine = useDiagramEngine();
   const result = useMemo(() => {
     try {
       const parts = splitTeachingVisuals(typeof content === 'string' ? content : '');
@@ -92,7 +94,7 @@ export function Markdown({ content = '', path = '', workspaceId = '', onOpenDocu
       });
       return { parts: rendered, hasVisuals };
     } catch { return { error: true }; }
-  }, [content, path, workspaceId, id]);
+  }, [content, path, workspaceId, id, engine]);
   useEffect(() => {
     if (result.hasVisuals) ensureTeachingVisualsStyle();
   }, [result.hasVisuals]);

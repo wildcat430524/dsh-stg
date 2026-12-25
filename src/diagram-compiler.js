@@ -268,6 +268,15 @@ const TO_KEYS = ['to', 'target', 'dst', 'dest', 'end', 'tail', 'child', 'receive
 const EDGE_LABEL_KEYS = ['label', 'text', 'name', 'relation', 'rel', 'title', 'verb', 'action', 'desc', 'description'];
 const MESSAGE_LABEL_KEYS = ['label', 'text', 'msg', 'message', 'name', 'content', 'action', 'title', 'call', 'request'];
 const MESSAGE_NOTE_KEYS = ['note', 'say', 'detail', 'desc', 'description', 'explain', 'explanation', 'comment'];
+// What each layout shows in full. A larger diagram is declined as a whole, never
+// cut: a picture that silently leaves out part of the lesson teaches it wrong.
+const ROOM = Object.freeze({
+  nodes: 12, edges: 20, concepts: 14, groups: 9, members: 8, slots: 26, marks: 12, layers: 12, parts: 10, actors: 5, messages: 12,
+});
+/** The most that is read at all. */
+const MANY = 200;
+const tooMany = (...pairs) => pairs.some(([list, room]) => Array.isArray(list) && list.length > room);
+
 const NODE_FLAGS = ['emphasis', 'missing', 'dashed', 'struck', 'faded', 'step', 'group', 'accent', 'weight', 'index'];
 const LONG_LABEL_PX = 300;
 
@@ -548,6 +557,7 @@ const hasAnyField = (spec, keys) => keys.some(key => {
 /** Guess the layout from the fields a spec carries, or null. */
 export function inferDiagramLayout(spec) {
   if (!spec || typeof spec !== 'object') return null;
+  if (Array.isArray(spec.quadratic)) return 'plot';
   for (const key of lessonLayouts) if (Array.isArray(spec[key])) return key;
   if (hasAnyField(spec, LAYOUT_FIELDS.sequence)) return 'sequence';
   if (hasAnyField(spec, LAYOUT_FIELDS.layers)) return 'layers';
@@ -569,10 +579,10 @@ function normDirection(raw) {
 function normFlowSpec(spec) {
   const links = normLinks(firstValue(spec, ['edges', 'links', 'connections', 'arrows', 'relations', 'transitions', 'flows']));
   let nodes = listOf(firstValue(spec, ['nodes', 'flow', 'vertices', 'stages', 'phases', 'boxes', 'elements', 'items', 'concepts'])).map(normNode).filter(Boolean);
-  if (!nodes.length && links.length) nodes = nodesFromLinks(links, 12);
+  if (!nodes.length && links.length) nodes = nodesFromLinks(links, MANY);
   if (!nodes.length && Array.isArray(spec.steps)) nodes = spec.steps.map(step => normNode(step.label || step.say)).filter(Boolean);
-  nodes = uniqueIds(nodes.slice(0, 12).map(splitLongLabel));
-  return { ...spec, nodes, edges: resolveLinks(links, makeResolver(nodes), nodes.length, 20) };
+  nodes = uniqueIds(nodes.slice(0, MANY).map(splitLongLabel));
+  return { ...spec, nodes, edges: resolveLinks(links, makeResolver(nodes), nodes.length, MANY) };
 }
 
 function normGroup(raw, index) {
@@ -583,7 +593,7 @@ function normGroup(raw, index) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const label = pickStr(raw, ['label', 'name', 'title', 'text', 'heading']) || textOf(raw.id) || (isEnglish() ? `Group ${index + 1}` : `分组 ${index + 1}`);
   const nodes = listOf(firstValue(raw, ['nodes', 'items', 'children', 'members', 'elements', 'concepts', 'list', 'values']))
-    .map(normNode).filter(Boolean).slice(0, 6).map(splitLongLabel);
+    .map(normNode).filter(Boolean).slice(0, MANY).map(splitLongLabel);
   const group = { id: textOf(raw.id) || label, label, nodes };
   const tone = toneFrom(raw);
   if (tone) group.tone = tone;
@@ -593,19 +603,19 @@ function normGroup(raw, index) {
 function normConceptSpec(spec) {
   const links = normLinks(firstValue(spec, ['edges', 'links', 'connections', 'arrows', 'relations']));
   let flat = listOf(firstValue(spec, ['nodes', 'concepts', 'items', 'elements', 'ideas'])).map(normNode).filter(Boolean).map(splitLongLabel);
-  const groups = listOf(firstValue(spec, ['groups', 'zones', 'clusters', 'categories', 'areas', 'regions'])).map(normGroup).filter(Boolean).slice(0, 6);
+  const groups = listOf(firstValue(spec, ['groups', 'zones', 'clusters', 'categories', 'areas', 'regions'])).map(normGroup).filter(Boolean).slice(0, MANY);
   groups.forEach((group, gi) => {
     if (group.nodes.length) return;
-    group.nodes = flat.filter(node => node.group !== undefined && [group.id, group.label, String(gi)].includes(textOf(node.group))).slice(0, 6);
+    group.nodes = flat.filter(node => node.group !== undefined && [group.id, group.label, String(gi)].includes(textOf(node.group)));
   });
   // Zones only help when at least one of them holds something.
   if (groups.some(group => group.nodes.length)) {
     const all = uniqueIds(groups.flatMap(group => group.nodes));
-    return { ...spec, groups, nodes: [], edges: resolveLinks(links, makeResolver(all), all.length, 20) };
+    return { ...spec, groups, nodes: [], edges: resolveLinks(links, makeResolver(all), all.length, MANY) };
   }
-  if (!flat.length && links.length) flat = nodesFromLinks(links, 10);
-  flat = uniqueIds(flat.slice(0, 10));
-  return { ...spec, groups: [], nodes: flat, edges: resolveLinks(links, makeResolver(flat), flat.length, 20) };
+  if (!flat.length && links.length) flat = nodesFromLinks(links, MANY);
+  flat = uniqueIds(flat.slice(0, MANY));
+  return { ...spec, groups: [], nodes: flat, edges: resolveLinks(links, makeResolver(flat), flat.length, MANY) };
 }
 
 function normSequenceSpec(spec) {
@@ -616,22 +626,24 @@ function normSequenceSpec(spec) {
   );
   let actors = listOf(firstValue(spec, ['actors', 'participants', 'roles', 'parties', 'lanes', 'entities', 'objects', 'players', 'agents', 'nodes']))
     .map(normNode).filter(Boolean);
-  if (!actors.length) actors = nodesFromLinks(messagesIn, 5);
-  actors = uniqueIds(actors.slice(0, 5));
+  if (!actors.length) actors = nodesFromLinks(messagesIn, MANY);
+  actors = uniqueIds(actors.slice(0, MANY));
   let resolve = makeResolver(actors);
   const base = indexBase(messagesIn.flatMap(m => [m.from, m.to]), actors.length);
   // A participant the tutor forgot to declare is added rather than losing its messages.
   for (const message of messagesIn) {
     for (const ref of [message.from, message.to]) {
-      if (actors.length >= 5 || resolve(ref, base)) continue;
+      if (actors.length >= MANY || resolve(ref, base)) continue;
       const extra = normNode(ref && typeof ref === 'object' ? ref : textOf(ref));
       if (!extra || /^\d+$/.test(extra.label)) continue;
       actors = uniqueIds([...actors, extra]);
       resolve = makeResolver(actors);
     }
   }
-  return { ...spec, actors, messages: resolveLinks(messagesIn, resolve, actors.length, 12, false) };
+  return { ...spec, actors, messages: resolveLinks(messagesIn, resolve, actors.length, MANY, false) };
 }
+
+const PART_KEYS = ['parts', 'items', 'children', 'fields', 'segments', 'blocks', 'components', 'modules'];
 
 function normPart(raw) {
   if (typeof raw === 'string' || typeof raw === 'number') {
@@ -641,7 +653,9 @@ function normPart(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const label = pickStr(raw, LABEL_KEYS);
   if (!label) return null;
-  const part = { label };
+  // Parts of a part have no box of their own, so their names join the label.
+  const inner = listOf(firstValue(raw, PART_KEYS)).map(normPart).filter(Boolean).map(part => part.label);
+  const part = { label: inner.length ? `${label}：${inner.join('、')}` : label };
   if (raw.accent === true || raw.emphasis === true || raw.highlight === true) part.accent = true;
   const tone = toneFrom(raw);
   if (tone) part.tone = tone;
@@ -658,11 +672,11 @@ function normLayersSpec(spec) {
     if (node.tone) layer.tone = node.tone;
     if (node.step !== undefined) layer.step = node.step;
     if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
-      const parts = listOf(firstValue(raw, ['parts', 'items', 'children', 'fields', 'segments', 'blocks', 'components', 'modules'])).map(normPart).filter(Boolean).slice(0, 6);
+      const parts = listOf(firstValue(raw, PART_KEYS)).map(normPart).filter(Boolean).slice(0, MANY);
       if (parts.length) layer.parts = parts;
     }
     return layer;
-  }).filter(Boolean).slice(0, 6);
+  }).filter(Boolean).slice(0, MANY);
   const variantKey = String(spec.variant ?? spec.mode ?? '').trim().toLowerCase();
   const variant = /nest|onion|concentric|scope|contain|ring|circle|嵌套|包含|同心/.test(variantKey) ? 'nested' : 'stack';
   return { ...spec, layers, variant };
@@ -679,18 +693,22 @@ function slotIndex(value, items) {
 
 function normSlotsSpec(spec) {
   let raw = firstValue(spec, ['items', 'cells', 'array', 'values', 'elements', 'slots', 'data', 'nodes']);
-  if (Array.isArray(spec.slice) && typeof raw === 'string') raw = [...raw];
-  // "hello" as the items of a string-indexing lesson means one character per slot.
-  if (typeof raw === 'string' && !/[\s,，、;；]/.test(raw.trim()) && [...raw.trim()].length <= 12) raw = [...raw.trim()];
-  const items = listOf(raw).slice(0, 10).map(item => {
+  // Split before applying layout limits. Long sequences can wrap in the
+  // cells renderer, but must never turn into one abbreviated item.
+  if (typeof raw === 'string') {
+    if (Array.isArray(spec.slice)) raw = [...raw];
+    else if (!/[\s,，、;；]/.test(raw.trim())) raw = [...raw.trim()];
+  }
+  if (Array.isArray(raw) && raw.length > MANY) return null;
+  const items = listOf(raw).slice(0, MANY).map(item => {
     if (item === null || item === undefined) return { label: '' };
     if (typeof item !== 'object') return { label: textOf(item) };
     return normNode(item) || { label: '' };
   });
   if (Array.isArray(spec.slice) && !spec.cuts && !spec.ranges) {
     // Unit-stride, half-open slices. Derive the bounds from the full source,
-    // never the silently truncated first ten elements of a larger array.
-    if (!Array.isArray(raw) || raw.length > 10 || !raw.length || spec.slice.length !== 2 ||
+    // never those of a shortened copy.
+    if (!Array.isArray(raw) || raw.length > ROOM.slots || !raw.length || spec.slice.length !== 2 ||
       !spec.slice.every(v => v === null || Number.isSafeInteger(v))) return null;
     const size = items.length;
     const bound = v => v < 0 ? Math.max(0, size + v) : Math.min(size, v);
@@ -782,9 +800,9 @@ export function normalizeDiagramSpec(raw) {
  * 1. FLOW LAYOUT (Chains, Pipelines, Branches, Fan-in/Bowtie, Cycles)
  * ========================================================================== */
 function compileFlow(spec, { hasSteps = false, compactPanel = false } = {}) {
-  const nodes = (spec.nodes || []).slice(0, 12);
-  const edges = (spec.edges || []).slice(0, 20);
-  if (!nodes.length) return null;
+  const nodes = spec.nodes || [];
+  const edges = spec.edges || [];
+  if (!nodes.length || tooMany([nodes, ROOM.nodes], [edges, ROOM.edges])) return null;
 
   const byId = new Map(nodes.map((n, i) => [String(n.id ?? i), { ...n, _id: String(n.id ?? i), _idx: i }]));
   const ordered = [...byId.values()];
@@ -1209,8 +1227,8 @@ function compileFlow(spec, { hasSteps = false, compactPanel = false } = {}) {
  * 2. SLOTS LAYOUT (Arrays, Slices, Memory Cells, Pointers, Linked Links)
  * ========================================================================== */
 function compileSlots(spec, { hasSteps = false } = {}) {
-  const rawItems = (spec.items || []).slice(0, 10);
-  if (!rawItems.length) return null;
+  const rawItems = spec.items || [];
+  if (!rawItems.length || tooMany([rawItems, ROOM.slots], ...['cuts', 'ranges', 'pointers', 'links'].map(key => [spec[key], ROOM.marks]))) return null;
   const items = rawItems.map((item, i) => (
     typeof item === 'string' || typeof item === 'number'
       ? { label: String(item), index: i }
@@ -1228,13 +1246,13 @@ function compileSlots(spec, { hasSteps = false } = {}) {
   ));
 
   const n = items.length;
-  const cuts = (spec.cuts || []).slice(0, 6);
-  const ranges = (spec.ranges || []).slice(0, 4).map(r => {
+  const cuts = spec.cuts || [];
+  const ranges = (spec.ranges || []).map(r => {
     const from = Math.max(0, Math.min(n, r.from ?? 0));
     return { ...r, from, to: Math.max(from, Math.min(n, r.to ?? n)) };
   });
-  const pointers = (spec.pointers || []).slice(0, 6);
-  const links = (spec.links || []).slice(0, 6);
+  const pointers = spec.pointers || [];
+  const links = spec.links || [];
   const altAxis = Array.isArray(spec.altAxis) ? spec.altAxis.slice(0, n) : [];
   const indexMode = spec.indexMode || (links.length ? 'none' : 'cell'); // 'gap' | 'cell' | 'none'
 
@@ -1245,11 +1263,13 @@ function compileSlots(spec, { hasSteps = false } = {}) {
   const maxAdjLinkW = adjacentLabeledLinks.length
     ? Math.max(...adjacentLabeledLinks.map(lk => measureTextWidth(lk.label, 11.5)))
     : 0;
+  const long = n > 10; // a long row stands closer together, so it still fits a page
+  const letters = n > 18 && !links.length && maxLabelW <= 14 && items.every(it => [...it.label].length === 1 && !it.sub);
   const gap = adjacentLabeledLinks.length
     ? Math.max(54, maxAdjLinkW + 24)
-    : (links.length ? 34 : 12);
+    : (links.length ? 34 : letters ? 4 : long ? 6 : 12);
   const shortRow = !links.length && maxLabelW <= 28 && !items.some(item => item.sub);
-  const slotW = shortRow ? Math.max(40, maxLabelW + 16) : Math.max(70, Math.min(118, maxLabelW + 28));
+  const slotW = letters ? 20 : shortRow ? Math.max(long ? 34 : 40, maxLabelW + (long ? 12 : 16)) : Math.max(long ? 56 : 70, Math.min(118, maxLabelW + (long ? 16 : 28)));
   const slotH = Math.max(52, ...items.map(it => cardHeight(it, slotW, { min: 52, maxTitleLines: 2 })));
   const totalSlotsW = n * slotW + (n - 1) * gap;
   const endLabels = cuts.filter(c => (c.at <= 0 || c.at >= n) && c.label);
@@ -1293,7 +1313,7 @@ function compileSlots(spec, { hasSteps = false } = {}) {
   for (let i = 0; i < n; i++) {
     const it = items[i];
     const x = slotX(i);
-    body += renderCardNode(x, topY, slotW, slotH, it, { rx: 9, hasSteps, maxTitleLines: 2 });
+    body += renderCardNode(x, topY, slotW, slotH, it, { rx: letters ? 5 : 9, hasSteps, maxTitleLines: 2 });
   }
 
   // Outline just the selected cells. A zero-length slice has a boundary, no cell.
@@ -1323,9 +1343,11 @@ function compileSlots(spec, { hasSteps = false } = {}) {
       if (lk.label) body += `<text x="${Math.round((x1 + x2) / 2)}" y="${cy - 12}" font-size="11.5" font-weight="600" fill="${color}" text-anchor="middle" paint-order="stroke" stroke="var(--sheet)" stroke-width="3">${esc(lk.label)}</text>`;
       body += '</g>';
     } else {
-      const x1 = slotCenterX(from);
-      const x2 = slotCenterX(to);
-      const archY = Math.max(14, topY - 40);
+      // Leave the index labels above the cells clear at both ends of the arc.
+      const inset = indexMode === 'cell' ? Math.sign(to - from) * Math.min(14, slotW / 4) : 0;
+      const x1 = slotCenterX(from) + inset;
+      const x2 = slotCenterX(to) - inset;
+      const archY = Math.max(14, topY - (hasTopAxis ? 68 : 40));
       body += `<g${stepAttr(lk.step)}><path d="M ${x1} ${topY} C ${x1} ${archY}, ${x2} ${archY}, ${x2} ${topY - 3}" fill="none" stroke="${color}" stroke-width="${sw}"${dash} marker-end="url(#${marker})"/>`;
       if (lk.label) body += renderPillLabel(lk.label, Math.round((x1 + x2) / 2), Math.round(0.25 * topY + 0.75 * archY), { tone: lk.tone || 'ok', fontSize: 11 });
       body += '</g>';
@@ -1432,9 +1454,9 @@ function inferSequenceTone(m, x1, x2, isLast) {
 }
 
 function compileSequence(spec, { hasSteps = false } = {}) {
-  const actors = (spec.actors || []).slice(0, 5);
-  const messages = (spec.messages || []).slice(0, 12);
-  if (actors.length < 2 || !messages.length) return null;
+  const actors = spec.actors || [];
+  const messages = spec.messages || [];
+  if (actors.length < 2 || !messages.length || tooMany([actors, ROOM.actors], [messages, ROOM.messages])) return null;
 
   const count = actors.length;
   const hasNotes = messages.some(m => m.note);
@@ -1611,7 +1633,7 @@ function compileNestedLayers(layers) {
     Math.min(390, measureTextWidth(last.sub || '', 11.5) + 48)
   )));
   const innerTitle = wrapText(last.label, innerW - 32, 13.5, 2);
-  const innerSub = last.sub ? wrapText(last.sub, innerW - 32, 11.5, 2) : [];
+  const innerSub = last.sub ? wrapText(last.sub, innerW - 32, 11.5, 4) : [];
   const innerH = Math.max(58, 28 + innerTitle.length * 18 + (innerSub.length ? innerSub.length * 16 + 8 : 0));
   const totalW = innerW + (layers.length - 1) * padX * 2;
 
@@ -1621,7 +1643,7 @@ function compileNestedLayers(layers) {
     const label = wrapText(layer.label, w - 32, 12.5, 1)[0] || '';
     if (!layer.sub) return { h: 34, label, sub: [], inline: true };
     if (measureTextWidth(label, 12.5) + measureTextWidth(layer.sub, 11.2) + 48 <= w) return { h: 36, label, sub: [layer.sub], inline: true };
-    const sub = wrapText(layer.sub, w - 32, 11.2, 2);
+    const sub = wrapText(layer.sub, w - 32, 11.2, 4);
     return { h: 36 + sub.length * 15, label, sub, inline: false };
   });
 
@@ -1669,13 +1691,17 @@ function compileNestedLayers(layers) {
 }
 
 function compileLayers(spec, { hasSteps = false } = {}) {
-  const layers = (spec.layers || []).filter(layer => layer && layer.label).slice(0, 6);
-  if (!layers.length) return null;
-  if (spec.variant === 'nested') return compileNestedLayers(layers);
+  const layers = (spec.layers || []).filter(layer => layer && layer.label);
+  if (!layers.length || tooMany([layers, ROOM.layers], ...layers.map(layer => [layer.parts, ROOM.parts]))) return null;
+  const many = layers.length > 7; // a tall stack stands closer together
+  if (spec.variant === 'nested') return compileNestedLayers(layers.map(layer => {
+    const held = (Array.isArray(layer.parts) ? layer.parts : []).map(p => (typeof p === 'string' ? p : String(p?.text ?? p?.label ?? ''))).filter(Boolean);
+    return held.length ? { ...layer, sub: [layer.sub, held.join(' · ')].filter(Boolean).join('：') } : layer;
+  }));
 
   // Stack variant: horizontal bands (e.g. OSI encapsulation, system architecture),
   // widened for many parts and wrapped where a part is still too narrow.
-  const partsOf = layer => (Array.isArray(layer.parts) ? layer.parts : []).slice(0, 6)
+  const partsOf = layer => (Array.isArray(layer.parts) ? layer.parts : [])
     .map(p => (typeof p === 'string' ? { label: p } : { ...p, label: String(p?.text ?? p?.label ?? '') }))
     .filter(p => p.label);
   const partMinW = p => Math.max(54, measureTextWidth(p.label, 12) + 22);
@@ -1688,7 +1714,7 @@ function compileLayers(spec, { hasSteps = false } = {}) {
   const bandX = 30;
   const width = bandW + bandX * 2;
   const cx = Math.round(bandX + bandW / 2);
-  const gapY = spec.arrows === false ? 12 : 24;
+  const gapY = spec.arrows === false ? (many ? 8 : 12) : many ? 16 : 24;
   let curY = 20;
   let body = '';
 
@@ -1750,7 +1776,7 @@ function compileLayers(spec, { hasSteps = false } = {}) {
       const subLines = layer.sub ? wrapText(layer.sub, bandW - 40, 11.5, 2) : [];
       const titleH = titleLines.length * 17;
       const subH = subLines.length ? subLines.length * 15.5 + 6 : 0;
-      h = Math.max(44, Math.ceil(20 + titleH + subH));
+      h = Math.max(many ? 34 : 44, Math.ceil((many ? 14 : 20) + titleH + subH));
       const startY = curY + (h - titleH - subH) / 2;
       inner += renderMultilineText(titleLines, cx, Math.round((startY + titleH / 2) * 10) / 10, { fontSize: 13.5, lineHeight: 17, fill: t.text, weight: '600' });
       if (subLines.length) {
@@ -1865,8 +1891,9 @@ function orderOuterRing(rawOuter, edges, cid, idOf) {
 
 function compileConcept(spec, opts = {}) {
   const { hasSteps = false } = opts;
-  const groups = (Array.isArray(spec.groups) ? spec.groups : []).filter(g => g && typeof g === 'object').slice(0, 6);
-  const edges = (spec.edges || []).slice(0, 20);
+  const groups = (Array.isArray(spec.groups) ? spec.groups : []).filter(g => g && typeof g === 'object');
+  const edges = spec.edges || [];
+  if (tooMany([groups, ROOM.groups], [edges, ROOM.edges], [spec.nodes, ROOM.concepts], ...groups.map(g => [g.nodes, ROOM.members]))) return null;
   const pos = new Map();
   let bgSvg = '';
   let nodeSvg = '';
@@ -1877,7 +1904,7 @@ function compileConcept(spec, opts = {}) {
 
   if (groups.length) {
     // Semantic zones (e.g. Call Stack vs Heap): one row up to three, then a grid.
-    const zones = groups.map(g => ({ g, nodes: (Array.isArray(g.nodes) ? g.nodes : Array.isArray(g.items) ? g.items : []).slice(0, 6) }));
+    const zones = groups.map(g => ({ g, nodes: (Array.isArray(g.nodes) ? g.nodes : Array.isArray(g.items) ? g.items : []) }));
     const nodeZone = new Map();
     zones.forEach((z, zi) => z.nodes.forEach((n, ni) => nodeZone.set(String(n.id ?? `${z.g.id || 'g'}-${ni}`), zi)));
     const crossLabelW = Math.max(0, ...edges
@@ -2011,7 +2038,7 @@ function compileConcept(spec, opts = {}) {
   }
 
   // Hub-and-spoke web around the emphasized or best-connected node.
-  const nodes = (spec.nodes || []).slice(0, 10);
+  const nodes = spec.nodes || [];
   if (!nodes.length) return null;
   const idOf = n => String(n.id ?? nodes.indexOf(n));
   const indices = new Map(nodes.map((n, i) => [idOf(n), i]));
@@ -2425,7 +2452,8 @@ export function compileDiagram(rawSpec, options = {}) {
 const STEP_LABEL_KEYS = ['label', 'title', 'name', 'heading', 'head'];
 const STEP_SAY_KEYS = ['say', 'text', 'caption', 'desc', 'description', 'content', 'explain', 'explanation', 'narration', 'note', 'body', 'message'];
 const STEP_DETAIL_KEYS = ['detail', 'details', 'more', 'extra', 'why'];
-const STEP_NUMBER = /^\s*(?:(?:step|步骤)\s*\d{1,2}\s*[:：.、)）-]?|第\s*[一二三四五六七八九十\d]{1,3}\s*步\s*[:：,，.、]?|[(（]?\d{1,2}[.)、:：）](?!\d)|[①-⑳])\s*(?=\S)/i;
+// Only strip a separated list prefix. “第五步的误差” is part of the explanation.
+const STEP_NUMBER = /^\s*(?:(?:step|步骤)\s*\d{1,2}(?:\s*[:：.、)）-]|\s+)|第\s*[一二三四五六七八九十\d]{1,3}\s*步(?:\s*[:：,，.、]|\s+)|[(（]?\d{1,2}[.)、:：）](?!\d)|[①-⑳])\s*(?=\S)/i;
 
 /**
  * Normalize walkthrough steps from string arrays (`["第一步", "第二步"]`),
@@ -2434,6 +2462,7 @@ const STEP_NUMBER = /^\s*(?:(?:step|步骤)\s*\d{1,2}\s*[:：.、)）-]?|第\s*[
  * dropped (the reader shows its own), entries without text are skipped and at
  * most 12 steps are kept. Returns null when no step has text.
  */
+const MOST_STEPS = 12;
 export function normalizeDiagramSteps(rawSteps) {
   let list = rawSteps;
   if (typeof list === 'string') list = list.split(/\r?\n+/);
@@ -2442,7 +2471,6 @@ export function normalizeDiagramSteps(rawSteps) {
   const clip = (value, max) => (value.length > max ? `${value.slice(0, max - 1).trimEnd()}…` : value);
   const out = [];
   for (const item of list) {
-    if (out.length >= 12) break;
     let label = '';
     let say = '';
     let detail = '';
@@ -2466,6 +2494,11 @@ export function normalizeDiagramSteps(rawSteps) {
       ...(detail ? { detail } : {}),
       ...(!say && !detail && label ? { say: label } : {}),
     });
+  }
+  // Beyond what anybody clicks through, the rest is told together at the end.
+  if (out.length > MOST_STEPS) {
+    const rest = out.splice(MOST_STEPS - 1);
+    out.push({ ...rest[0], detail: clip(rest.slice(1).map(step => step.say || step.label).join(' '), 1200) });
   }
   return out.length ? out : null;
 }

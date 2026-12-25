@@ -16,6 +16,8 @@ const profileDir = path.join(home, 'profiles', 'stg-acceptance');
 const workspaceDir = path.join(run, 'learning');
 await mkdir(path.join(profileDir, 'node_modules'), { recursive: true });
 await cp(path.join(root, 'demo', 'StepsToGreat'), workspaceDir, { recursive: true });
+const lesson = path.join(workspaceDir, '我的学习/学科/Python/01-列表与切片/01_教学引导.md');
+await writeFile(lesson, (await readFile(lesson, 'utf8')) + '\n\n<!--stg-visual {"title":"插入顺序","bst":[5,3,8]} -->\n');
 await mkdir(path.join(workspaceDir, '我的学习/学科/Python/02-旧课程'), { recursive: true });
 await writeFile(path.join(workspaceDir, '我的学习/学科/Python/02-旧课程/01_教学引导.md'), '# 旧课程\n\n## 第一轮\n\n### 问题 1\n\n旧的学习内容。');
 for (const name of ['第二轮', '第三轮']) await writeFile(path.join(workspaceDir, `我的学习/学科/Python/01-列表与切片/${name}_教学引导.md`), `# ${name}教学\n\n## ${name}\n\n### 问题 1\n\n本轮引导。`);

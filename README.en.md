@@ -11,10 +11,10 @@
 </p>
 
 <p>
-  <strong><a href="https://github.com/wildcat430524/dsh-stg/releases/download/v0.5.29/dsh-stg-0.5.29.tgz">Download dsh-stg 0.5.29 (.tgz)</a></strong> ·
+  <strong><a href="https://github.com/wildcat430524/dsh-stg/releases/download/v0.5.30/dsh-stg-0.5.30.tgz">Download dsh-stg 0.5.30 (.tgz)</a></strong> ·
   <a href="#install-or-update">Install</a> ·
   <a href="#try-a-lesson">Walkthrough</a> ·
-  <a href="docs/releases/v0.5.29.md">Release notes</a> ·
+  <a href="docs/releases/v0.5.30.md">Release notes</a> ·
   <a href="README.md" lang="zh-CN">简体中文</a>
 </p>
 
@@ -24,9 +24,11 @@
 
 **Why does `fruits[1:3]` return only two items?** Select the sentence that puzzles you and choose **Ask tutor** in the selection toolbar. The DSH chat beside the lesson opens a draft with the passage, file and round. Add your own guess and send it when you’re ready.
 
+**New in v0.5.30** · Explore 327 locally drawn diagram types, including step-by-step tree insertions and function plots.
+
 ## Install or update
 
-1. Download [dsh-stg-0.5.29.tgz](https://github.com/wildcat430524/dsh-stg/releases/download/v0.5.29/dsh-stg-0.5.29.tgz) and leave it compressed. You can verify it against [SHA256SUMS.txt](https://github.com/wildcat430524/dsh-stg/releases/download/v0.5.29/SHA256SUMS.txt).
+1. Download [dsh-stg-0.5.30.tgz](https://github.com/wildcat430524/dsh-stg/releases/download/v0.5.30/dsh-stg-0.5.30.tgz) and leave it compressed. You can verify it against [SHA256SUMS.txt](https://github.com/wildcat430524/dsh-stg/releases/download/v0.5.30/SHA256SUMS.txt).
 2. In DSH, open **Plugins**, install from a local file and enable the plugin. It includes the Steps2Great tutoring Skill. Set up a model in DSH to chat with the tutor.
 3. Open **Learn** in the sidebar and pick your starting point.
 
@@ -36,7 +38,7 @@
 | Continue a course | Choose **Import existing** and open the project folder **containing** `我的学习/00-学习档案.md`. Next time, choose **Resume**. With several spaces, you can search by name or path. |
 | Update an older version | Save open documents and answers before installing the new package. If DSH requests a restart, save your other work first. You can keep using the same learning folder. |
 
-**In-app updates**　Install v0.5.29 once as described above if you use an older version. Use the download icon beside the language menu in Learning spaces or a course. The workbench checks GitHub for stable releases and shows the release notes. Choose **Download update** to download in the background. After SHA-256 verification, save your work and choose **Install plugin**. The current DSH host installs the package and tells you if a restart is needed. If direct installation is unavailable, download the `.tgz` from the release page and follow the steps above. No study content goes to GitHub.
+**In-app updates**　Install v0.5.30 once as described above if you use v0.5.28 or earlier. Use the download icon beside the language menu in Learning spaces or a course. The workbench checks GitHub for stable releases and shows the release notes. Choose **Download update** to download in the background. After SHA-256 verification, save your work and choose **Install plugin**. The current DSH host installs the package and tells you if a restart is needed. If direct installation is unavailable, download the `.tgz` from the release page and follow the steps above. No study content goes to GitHub.
 
 **Host compatibility** · This version adds DSH `0.3.0-rc.5` and `0.4.0-alpha.1`. It also supports `rc.1` through `rc.5` of both `0.2.1` and `0.2.2`, and `0.3.0-rc.1` through `rc.4`. If Learning is missing from the sidebar, check that the plugin is enabled and [verify the full version number](src/compat.js).
 
@@ -46,7 +48,7 @@
 Replace the example path with the absolute path to your download.
 
 ```sh
-dsh plugin --profile desktop add /absolute/path/dsh-stg-0.5.29.tgz
+dsh plugin --profile desktop add /absolute/path/dsh-stg-0.5.30.tgz
 ```
 
 </details>
