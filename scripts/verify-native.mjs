@@ -94,6 +94,15 @@ try {
   await mkdir(genericDir);
   await writeFile(path.join(genericDir, 'README.md'), '# Generic code repository — never show in learning');
   const generic = await ctx.workspaceRegistry.create(genericDir, '不应出现在学习页的代码仓库');
+  if (generic.defaultEnvironmentId) {
+    const secondary = path.join(run, 'secondary-learning');
+    await cp(workspaceDir, secondary, { recursive: true });
+    const environment = await ctx.workspaceRegistry.environments.setResources(generic.defaultEnvironmentId, [
+      { kind: 'dir', path: await realpath(genericDir) },
+      { kind: 'dir', path: await realpath(secondary) },
+    ]);
+    assert.equal(environment.resources.length, 2);
+  }
   // webServer.getOrigin() arrived after 0.2.0; the isolated profile always
   // listens on plain loopback HTTP, so compose the same origin from the
   // public host/port getters when the convenience method is absent.
@@ -118,6 +127,7 @@ try {
   assert.deepEqual(library.data.items.map(item => item.workspaceId).sort(), [workspace.id, initialWorkspace.id, legacyWorkspace.id].sort());
   assert.equal((await fetch(`${origin}/api/stg-learning/workspace?workspaceId=${generic.id}`, { headers: { Cookie: cookie } })).status, 409);
   checks.push('learning library excludes unrelated real DSH workspaces and refuses their identities');
+  if (generic.defaultEnvironmentId) checks.push('a valid secondary course cannot turn a code workspace into a learning space');
   const legacy = await fetch(`${origin}/api/stg-learning/workspace?workspaceId=${legacyWorkspace.id}`, { headers: { Cookie: cookie } }).then(r => r.json());
   assert.equal(legacy.ok, true); assert.equal(legacy.data.profile.path, '00_学习档案.md');
   assert.equal(legacy.data.courses.length, 3); assert.equal(legacy.data.current.courseId, '01-列表与切片');

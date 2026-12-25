@@ -10,11 +10,20 @@ test('workspace resolution uses only registered identity and never a supplied ro
   for (const input of ['E:/lessons', '../private', null, '', { path: 'E:/private' }]) await assert.rejects(resolve(input), { code: 'WORKSPACE_NOT_FOUND', status: 404 });
 });
 
-test('native bridge registers only authenticated Connection routes', () => {
+test('native bridge registers only authenticated Connection routes', async () => {
   const routes = [];
   const ctx = { connection: { fetch: { register: route => routes.push(route) } }, workspaceRegistry: { get() {} } };
   installWorkbenchBridge(ctx);
-  assert.equal(routes.length, 14);
+  assert.equal(routes.length, 15);
+  const update = routes.find(route => route.path.endsWith('/update'));
+  assert.deepEqual(update.methods, ['POST']);
+  const call = body => update.fetch(new Request('http://dsh/api/stg-learning/update', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+  }));
+  const info = await (await call({action:'status'})).json();
+  assert.equal(info.data.phase, 'idle');
+  assert.equal(info.data.mode, 'plugin');
+  assert.deepEqual(await (await call({action:'install', file:'untrusted.tgz', version:'99.0.0'})).json(), info);
   assert.ok(routes.every(route => route.path.startsWith('/api/stg-learning/') && route.requestBody === 'buffered'));
   assert.deepEqual(routes.find(route => route.path.endsWith('/document')).methods, ['GET', 'HEAD', 'POST', 'PUT']);
   assert.deepEqual(routes.find(route => route.path.endsWith('/state')).methods, ['GET', 'HEAD', 'POST', 'PATCH']);
@@ -34,7 +43,7 @@ test('a host without a directory picker still serves every non-picker route', as
     workspaceRegistry: { get: id => id === 'w' ? { path: 'E:/lessons', title: '学习' } : undefined },
   };
   const service = installWorkbenchBridge(ctx);
-  assert.equal(routes.length, 14);
+  assert.equal(routes.length, 15);
   assert.equal(ctx.directoryPickerController, undefined);
   const handler = routes.find(route => route.path.endsWith('/workspace')).fetch;
   const response = await handler(new Request('http://dsh/api/stg-learning/workspace?workspaceId=w'));

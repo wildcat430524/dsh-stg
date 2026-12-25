@@ -29,7 +29,8 @@ export async function startPreviewFixture(){
   const entries=[{id:'demo',path:root,title:'Python 学习'},{id:'code',path:empty,title:'不应显示的普通工作区'}],choices=[];
   const registry={get:id=>entries.find(w=>w.id===id),list:()=>entries,create:async(directory,title)=>{const entry={id:`new-${entries.length}`,path:directory,title};entries.push(entry);return entry;}};
   const learning=createLearningSpacesService({registry,pickDirectory:async()=>{if(!choices.length)throw Error('No fixture picker choice queued');return choices.shift();}});
-  const service={...createWorkbenchService({resolveWorkspace:learning.resolveWorkspace,learningOnly:true}),...learning};
+  const service={...createWorkbenchService({resolveWorkspace:learning.resolveWorkspace,learningOnly:true}),...learning,
+    appUpdate:()=>({phase:'idle',mode:'preview'})};
   const handler=createWorkbenchHandler(service);
   const server=http.createServer(async(req,res)=>{try{
     const url=new URL(req.url,'http://127.0.0.1');

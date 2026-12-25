@@ -1,6 +1,7 @@
 import { createWorkbenchService } from './host/service.js';
-import { createLearningSpacesService } from './host/learning-spaces.js';
+import { createLearningSpacesService, workspaceDirectory } from './host/learning-spaces.js';
 import { VERIFIED_DSH_VERSIONS } from './compat.js';
+import { createPluginUpdater } from './host/plugin-update.js';
 
 export const API_BASE = '/api/stg-learning';
 
@@ -12,8 +13,9 @@ export function createWorkspaceResolver(registry) {
   return async workspaceId => {
     if (typeof workspaceId !== 'string' || !workspaceId.trim() || workspaceId.length > 256) throw problem('WORKSPACE_NOT_FOUND', 404, '请选择已登记的 DSH 工作区。');
     const workspace = registry.get(workspaceId);
-    if (!workspace || typeof workspace.path !== 'string') throw problem('WORKSPACE_NOT_FOUND', 404, '该工作区已移除，请重新选择。');
-    return { workspaceId, path: workspace.path, title: workspace.title || workspace.path };
+    const path = workspaceDirectory(registry, workspace);
+    if (!path || typeof path !== 'string') throw problem('WORKSPACE_NOT_FOUND', 404, '该工作区已移除，请重新选择。');
+    return { workspaceId, path, title: workspace.title || path };
   };
 }
 
@@ -24,6 +26,7 @@ const READS = {
   '/history/document': 'historyRead', '/state': 'state', '/asset': 'asset', '/models': 'models',
 };
 const WRITES = { '/learning/create': 'createLearning', '/learning/import': 'importLearning', '/answers': 'answer', '/history/restore': 'restore', '/document': 'save', '/state': 'updateState', '/models/save': 'saveModel', '/models/delete': 'deleteModel' };
+WRITES['/update'] = 'appUpdate';
 
 /** Fetch-shaped handler runs only behind Connection's trust/authentication/owner guard. */
 export function createWorkbenchHandler(service) {
@@ -72,7 +75,7 @@ export function installWorkbenchBridge(ctx) {
     return picker.pick(signal);
   };
   const learning = createLearningSpacesService({ registry: ctx.workspaceRegistry, pickDirectory });
-  const service = { ...createWorkbenchService({ resolveWorkspace: learning.resolveWorkspace, learningOnly: true }), ...learning };
+  const service = { ...createWorkbenchService({ resolveWorkspace: learning.resolveWorkspace, learningOnly: true }), ...learning, appUpdate: createPluginUpdater(ctx) };
   const fetch = createWorkbenchHandler(service);
   // Native exact routes retain Connection's Host/Origin/authentication fence,
   // installation lock waterfall, request cancellation, and owner-only policy.

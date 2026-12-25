@@ -36,7 +36,7 @@ export function Workbench(props) {
   return <WorkspaceWorkbench key={target} {...props} workspaceId={target} workspaces={items} onWorkspaceChange={choose}/>;
 }
 
-function WorkspaceWorkbench({ embedded = false, api, workspaces, workspaceId, modelsRevision = 0, onWorkspaceChange, onOpenLibrary, onBack, mentor = {}, onOpenSession, onManageSessions, renderDocumentEditor }) {
+function WorkspaceWorkbench({ embedded = false, api, workspaces, workspaceId, modelsRevision = 0, onWorkspaceChange, onOpenLibrary, onBack, mentor = {}, onOpenSession, onManageSessions, renderDocumentEditor, unsaved }) {
   useStudioPalette();
   const root = useRef(null), reader = useRef(null), scroll = useRef(null), editorApi = useRef(null);
   const [data, setData] = useState(null), [loading, setLoading] = useState(!!workspaceId), [workspaceError, setWorkspaceError] = useState('');
@@ -56,6 +56,11 @@ function WorkspaceWorkbench({ embedded = false, api, workspaces, workspaceId, mo
   if (!documentRunner.current) documentRunner.current = createCheckRunner(options => checkDocumentNow.current?.(options));
   if (!workspaceRunner.current) workspaceRunner.current = createCheckRunner(options => refreshWorkspaceNow.current?.(options));
   const askPending = useRef(false);
+  useEffect(() => {
+    if (!unsaved) return;
+    unsaved.current = () => Array.from(entries.current.values()).some(item => item.saving || hasChanges(item));
+    return () => { unsaved.current = null; };
+  }, [unsaved]);
   const compact = width < 1120, narrow = width < 800, mobile = width < 570;
   const courses = useMemo(() => normalizeCourses(data?.courses), [data]);
   const extraDocs = useMemo(() => courses.length ? [] : extraWorkspaceDocuments(data?.tree), [courses.length, data?.tree]);

@@ -6,6 +6,7 @@ import { englishApiError } from './api-errors.js';
 const BASE = 'api/stg-learning';
 const METHODS = { workspace: ['GET', '/workspace'], read: ['GET', '/document'], save: ['POST', '/document'], answer: ['POST', '/answers'], history: ['GET', '/history'], historyRead: ['GET', '/history/document'], restore: ['POST', '/history/restore'], state: ['GET', '/state'], updateState: ['POST', '/state'], models: ['GET', '/models'], saveModel: ['POST', '/models/save'], deleteModel: ['POST', '/models/delete'] };
 Object.assign(METHODS, { library: ['GET', '/learning'], createLearning: ['POST', '/learning/create'], importLearning: ['POST', '/learning/import'] });
+METHODS.appUpdate = ['POST', '/update'];
 
 export class WorkbenchApiError extends Error {
   constructor(error, status) { super(isEnglish() ? englishApiError(error) : error?.message || '学习工作台暂时不可用。'); this.name = 'WorkbenchApiError'; this.code = error?.code || 'TRANSPORT_ERROR'; this.status = status; this.details = error?.details; }

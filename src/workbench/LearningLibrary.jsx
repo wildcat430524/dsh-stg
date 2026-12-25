@@ -6,6 +6,7 @@ import { Icon } from './Navigation.jsx';
 import { workbenchCSS } from './style.js';
 import { operationId } from './model.js';
 import { NewLearningWizard } from './NewLearningWizard.jsx';
+import { UpdateButton } from './UpdateButton.jsx';
 
 // Keep this distinct from the host panel selection. Back to spaces clears that
 // selection, but should still let the learner resume the same folder.
@@ -130,7 +131,7 @@ export function LearningLibrary({ api, items = [], loading, error, onReload, onO
   return <section className="stgw-root stgw-library" lang={language()} aria-label={tr("StepsToGreat 学习空间", "StepsToGreat learning spaces")} aria-busy={!!busy}>
     <style>{workbenchCSS}{learningLibraryCSS}{experienceCSS}{studioThemeCSS}{transferCSS}</style>
     <div className="stgw-library-inner" data-returning={!!recent}>
-      <div className="stgw-library-top"><div className="stgw-library-brand"><span className="stgj-brand-mark" aria-hidden="true"><Icon name="book" size={16}/></span> StepsToGreat</div><div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><PaletteSwitch compact/>{onBack && <button onClick={onBack}>{tr("返回 DSH 对话", "Back to DSH")} <Icon name="back" size={14}/></button>}</div></div>
+      <div className="stgw-library-top"><div className="stgw-library-brand"><span className="stgj-brand-mark" aria-hidden="true"><Icon name="book" size={16}/></span> StepsToGreat</div><div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><UpdateButton api={api}/><PaletteSwitch compact/>{onBack && <button onClick={onBack}>{tr("返回 DSH 对话", "Back to DSH")} <Icon name="back" size={14}/></button>}</div></div>
       <h1>{recent ? tr('接着上次学', 'Pick up where you left off') : tr("今天想学什么？", "What would you like to learn?")}</h1>
       {recent ? row(recent) : <p className="stgw-library-intro">{tr('每个学习空间都是一个本地文件夹，讲义、作答和反馈都放在一起。', 'A learning space keeps your lessons, answers and feedback in one local folder.')}</p>}
       <div className="stgw-library-options" aria-label={tr("开始学习的两种方式", "Ways to start")}>

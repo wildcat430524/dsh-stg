@@ -3,6 +3,7 @@ import { experienceCSS } from './experience-style.js';
 import { PaletteSwitch, studioThemeCSS, useStudioPalette } from './studio-theme.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { Workbench } from './Workbench.jsx';
+import { UpdateButton } from './UpdateButton.jsx';
 import { RECENT_SPACE } from './LearningLibrary.jsx';
 import { Icon } from './Navigation.jsx';
 import { deriveJourney, deriveOpeningPlan, normalizeSetup, readSetup, saveSetup, shouldEnterWorkbench } from './journey-model.js';
@@ -21,6 +22,7 @@ export function LearningJourney({ api, workspace, workspaces, modelsRevision = 0
   const [loadError, setLoadError] = useState(''), [reload, setReload] = useState(0);
   const [setup, setSetup] = useState(() => readSetup(storage(), workspace.workspaceId));
   const mounted = useRef(true);
+  const unsaved = useRef(null);
   const journey = deriveJourney(overview);
   useEffect(() => {
     if (overview && workspace.workspaceId) {
@@ -128,7 +130,7 @@ export function LearningJourney({ api, workspace, workspaces, modelsRevision = 0
     <style>{journeyCSS}{experienceCSS}{studioThemeCSS}</style>
     <header className="stgj-header"><button aria-label={tr("返回学习空间", "Back to spaces")} onClick={onOpenLibrary}><Icon name="back" size={15}/><span className="stgj-library-text">{tr("学习空间", "Learning spaces")}</span></button><span className="stgj-divider"/><div className="stgj-brand"><strong title={workspace.path}>{workspace.title}</strong></div>
       {!directWorkbench && !loading && !checkingStarted && journey.phase !== 'clarify' && <nav className="stgj-tabs" role="tablist" aria-label={tr("学习主视图", "Learning view")}><button role="tab" aria-selected={!showDocuments} aria-controls="stgj-conversation" id="stgj-tab-conversation" onClick={() => choosePane('conversation')}><Icon name="chat" size={14}/>{tr("和老师聊聊", "Talk to tutor")}</button><button role="tab" aria-selected={showDocuments} aria-controls="stgj-documents" id="stgj-tab-documents" onClick={() => choosePane('documents')}><Icon name="file" size={14}/>{tr("学习内容", "Study materials")}</button></nav>}
-      <div className="stgj-header-actions"><PaletteSwitch compact/>{onManageSessions && <button aria-label={tr("管理学习会话", "Manage sessions")} title={tr("管理学习会话", "Manage sessions")} onClick={onManageSessions}><Icon name="history" size={15}/></button>}{onBack && <button aria-label={tr("返回 DSH 对话", "Back to DSH")} title={tr("返回 DSH 对话", "Back to DSH")} onClick={onBack}><Icon name="arrow" size={15}/></button>}</div>
+      <div className="stgj-header-actions"><UpdateButton api={api} unsaved={unsaved}/><PaletteSwitch compact/>{onManageSessions && <button aria-label={tr("管理学习会话", "Manage sessions")} title={tr("管理学习会话", "Manage sessions")} onClick={onManageSessions}><Icon name="history" size={15}/></button>}{onBack && <button aria-label={tr("返回 DSH 对话", "Back to DSH")} title={tr("返回 DSH 对话", "Back to DSH")} onClick={onBack}><Icon name="arrow" size={15}/></button>}</div>
     </header>
     {!directWorkbench && !opening && <div className="stgj-statusline"><i className="stgj-status-dot"/><span>{journey.phaseLabel}</span></div>}
     {loadError && <div className="stgj-error" role="alert">{loadError} <button type="button" onClick={() => { setLoadError(''); if (!overview) setLoading(true); setReload(value => value + 1); }}>{tr("重试", "Retry")}</button></div>}
@@ -162,7 +164,7 @@ export function LearningJourney({ api, workspace, workspaces, modelsRevision = 0
           </>}
         </div></div>}
       </div>}
-      {(directWorkbench || (journey.phase !== 'clarify' && openedDocuments)) && <div className="stgj-documents" id="stgj-documents" role={directWorkbench ? undefined : 'tabpanel'} aria-label={directWorkbench ? (hasCourse ? tr('当前课程', "Current course") : tr('学习工作台', "Learning workbench")) : undefined} aria-labelledby={directWorkbench ? undefined : 'stgj-tab-documents'} hidden={!showDocuments}><Workbench api={api} workspaceId={workspace.workspaceId} workspaces={workspaces} modelsRevision={modelsRevision} embedded mentor={documentsMentor} onOpenSession={onOpenSession} renderDocumentEditor={renderDocumentEditor}/></div>}
+      {(directWorkbench || (journey.phase !== 'clarify' && openedDocuments)) && <div className="stgj-documents" id="stgj-documents" role={directWorkbench ? undefined : 'tabpanel'} aria-label={directWorkbench ? (hasCourse ? tr('当前课程', "Current course") : tr('学习工作台', "Learning workbench")) : undefined} aria-labelledby={directWorkbench ? undefined : 'stgj-tab-documents'} hidden={!showDocuments}><Workbench api={api} unsaved={unsaved} workspaceId={workspace.workspaceId} workspaces={workspaces} modelsRevision={modelsRevision} embedded mentor={documentsMentor} onOpenSession={onOpenSession} renderDocumentEditor={renderDocumentEditor}/></div>}
     </div>
   </section>;
 }

@@ -118,6 +118,27 @@ test('new learning never adopts or overwrites an existing folder', async t => {
   assert.equal(f.entries.length, 0);
 });
 
+test('DSH 0.4 resolves only the default main directory and reuses its registration', async t => {
+  const f = await fixture(t);
+  await seed(f.root);
+  const extra = path.join(f.root, 'extra');
+  await seed(extra);
+  f.entries.push({ id: 'course', defaultEnvironmentId: 'main', path: extra });
+  f.registry.environments = { mainDirectory(id) {
+    assert.equal(id, 'main');
+    return f.root;
+  } };
+  const { items } = await f.service.library();
+  const main = await fs.realpath(f.root);
+  assert.deepEqual(items.map(item => item.path), [main]);
+  assert.equal((await f.service.resolveWorkspace('course')).path, main);
+  const result = await f.service.importLearning({ operationId: 'existing' });
+  assert.equal(result.workspace.workspaceId, 'course');
+  assert.equal(f.entries.length, 1);
+  delete f.registry.environments;
+  await assert.rejects(f.service.resolveWorkspace('course'), { code: 'WORKSPACE_NOT_FOUND' });
+});
+
 test('import validates an existing root, preserves every byte and reuses registration', async t => {
   const f = await fixture(t); await seed(f.root, { standalone: true });
   const before = await fs.readFile(path.join(f.root, profile));

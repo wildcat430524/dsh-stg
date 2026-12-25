@@ -35,6 +35,8 @@ export const VERIFIED_DSH_VERSIONS = Object.freeze([
   '0.3.0-rc.2',
   '0.3.0-rc.3',
   '0.3.0-rc.4',
+  '0.3.0-rc.5',
+  '0.4.0-alpha.1',
 ]);
 
 /** Exact disjunction kept in sync with `engines.dsh` in package.json. */

@@ -90,6 +90,15 @@ async function resourcesAt(skill, language) {
   return { resources: selected, profile, projectFiles, version };
 }
 
+// DSH 0.4 workspaces may include extra directories. Only the default
+// environment's main directory belongs to the learning session.
+export function workspaceDirectory(registry, item) {
+  if (item?.defaultEnvironmentId != null) {
+    return registry.environments?.mainDirectory?.(item.defaultEnvironmentId);
+  }
+  return item?.path;
+}
+
 export function createLearningSpacesService({ registry, pickDirectory, skill = SKILL } = {}) {
   if (typeof registry?.get !== 'function') throw Error('Learning spaces require the official workspace registry.');
   const operations = new Map();
@@ -99,8 +108,9 @@ export function createLearningSpacesService({ registry, pickDirectory, skill = S
   async function library() {
     const items = [], seen = new Set();
     for (const item of registered()) {
-      if (!item?.id || typeof item.path !== 'string') continue;
-      const inspected = await inspectLearningSpace(item.path);
+      const directory = workspaceDirectory(registry, item);
+      if (!item?.id || !directory) continue;
+      const inspected = await inspectLearningSpace(directory);
       if (!inspected || seen.has(canonicalKey(inspected.path))) continue;
       seen.add(canonicalKey(inspected.path)); items.push(view(item, inspected));
     }
@@ -108,8 +118,9 @@ export function createLearningSpacesService({ registry, pickDirectory, skill = S
   }
   async function resolveWorkspace(workspaceId) {
     const item = typeof workspaceId === 'string' && workspaceId.length <= 256 ? registry.get(workspaceId) : null;
-    if (!item?.path) fail('WORKSPACE_NOT_FOUND', 404, '该学习空间已移除，请重新导入。');
-    const inspected = await inspectLearningSpace(item.path);
+    const directory = workspaceDirectory(registry, item);
+    if (!directory) fail('WORKSPACE_NOT_FOUND', 404, '该学习空间已移除，请重新导入。');
+    const inspected = await inspectLearningSpace(directory);
     if (!inspected) fail('NOT_STG_WORKSPACE', 409, '这不是有效的 StepsToGreat 学习文件夹，请返回学习空间创建或导入。');
     return view({ ...item, id: workspaceId }, inspected);
   }
@@ -117,7 +128,9 @@ export function createLearningSpacesService({ registry, pickDirectory, skill = S
     const { space: inspected, reason } = await inspectFolder(directory);
     if (!inspected) fail('NOT_STG_WORKSPACE', 400, importHints[reason] + ' 未修改或登记该文件夹。', { reason });
     for (const item of registered()) {
-      const existing = await fs.realpath(item.path).catch(() => null);
+      const root = workspaceDirectory(registry, item);
+      if (!root) continue;
+      const existing = await fs.realpath(root).catch(() => null);
       if (existing && canonicalKey(existing) === canonicalKey(inspected.path)) return view(item, inspected);
     }
     const item = await registry.create(inspected.path, path.basename(inspected.path));
