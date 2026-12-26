@@ -6,11 +6,13 @@ import postcss from 'postcss';
 // needs it. DSH serves `client.<name>.js` beside lib/client.js and hands it
 // out through `require.async`.
 const CHUNK='client.diagrams.js';
-const engine=await build({entryPoints:['src/diagram/index.js'],bundle:true,write:false,format:'cjs',platform:'browser',target:'chrome130',minify:true,legalComments:'none'});
+// The host serves UTF-8 scripts. Keep bilingual labels as text instead of
+// expanding every Han character to a six-byte JavaScript escape.
+const engine=await build({entryPoints:['src/diagram/index.js'],bundle:true,write:false,format:'cjs',platform:'browser',target:'chrome130',charset:'utf8',minify:true,legalComments:'none'});
 const engineCode=engine.outputFiles[0].text;
 const engineApart={name:'diagram-engine-apart',setup(bundle){bundle.onResolve({filter:/\/diagram\/index\.js$/},({kind})=>kind==='dynamic-import'?{path:`./${CHUNK}`,external:true}:undefined);}};
 const result = await build({ entryPoints: ['src/client.jsx'], bundle: true, write: false, outfile:'client.js',
-  metafile:true,
+  metafile:true, charset:'utf8',
   format: 'cjs', platform: 'browser', target: 'chrome130', jsx: 'automatic',
   loader:{'.woff2':'dataurl','.woff':'dataurl','.ttf':'dataurl'},
   external: ['react', 'react/jsx-runtime'], plugins: [engineApart], legalComments: 'inline' });
@@ -27,7 +29,7 @@ sheet.walkRules(rule=>{
 css=sheet.toString().replace(/KaTeX_/g,'STGKaTeX_');
 await writeFile('lib/client.js', `window.__ModuleLoader__.load({id:"dsh-stg",factory:(require)=>{const module={exports:{}};const exports=module.exports;\n${code}\nconst __apply=module.exports.apply;const __styledApply=ctx=>{ctx.effect(()=>{const s=document.createElement('style');s.dataset.plugin='stg-editor';s.textContent=${JSON.stringify(css)};document.head.append(s);return()=>s.remove();},'stg-editor: scoped CSS');return __apply(ctx);};\nreturn {...module.exports,apply:__styledApply};}});\n`);
 await writeFile(`lib/${CHUNK}`, `window.__ModuleLoader__.load({id:"dsh-stg",chunk:${JSON.stringify(CHUNK)},factory:(require)=>{const module={exports:{}};const exports=module.exports;\n${engineCode}\nreturn module.exports;}});\n`);
-console.log(`Built native STG workbench (${Math.round(js.contents.length/1024)} KiB JS, ${Math.round(css.length/1024)} KiB scoped editor CSS) and ${CHUNK} (${Math.round(engineCode.length/1024)} KiB, loaded on demand).`);
+console.log(`Built native STG workbench (${Math.round(js.contents.length/1024)} KiB JS, ${Math.round(Buffer.byteLength(css)/1024)} KiB scoped editor CSS) and ${CHUNK} (${Math.round(Buffer.byteLength(engineCode)/1024)} KiB, loaded on demand).`);
 await mkdir('artifacts',{recursive:true});
 await writeFile('artifacts/build-meta.json',JSON.stringify(result.metafile,null,2));
 await import('./collect-notices.mjs');

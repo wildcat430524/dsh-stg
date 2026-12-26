@@ -1,0 +1,2 @@
+# The bundled workspace manifest verifies exact bytes on every OS.
+skills/stg-mentor/** -text

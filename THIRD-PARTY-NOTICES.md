@@ -4,7 +4,7 @@ STG workbench additions are MIT. No SiYuan implementation was copied. StudyMate/
 
 The editor comes from STG Desk commit 6b047b17a99d8e467a238b20500698df12d1a5a6. The learning parser and shared rules come from STG Desk and StepsToGreat (MIT). See src/editor/stg/PROVENANCE.md, vendor/stg/PROVENANCE.md and the retained license files.
 
-The teaching Skill is a local snapshot of [Steps2Great-skill](https://github.com/wildcat430524/Steps2Great-skill) v1.3.3. Its code and documentation retain their original LICENSE and LICENSE-DOCS in skills/stg-mentor/. See docs/ECOSYSTEM.md for attribution and integration boundaries.
+The teaching Skill is a local snapshot of [Steps2Great-skill](https://github.com/wildcat430524/Steps2Great-skill) v1.3.4. Its code and documentation retain their original LICENSE and LICENSE-DOCS in skills/stg-mentor/. See docs/ECOSYSTEM.md for attribution and integration boundaries.
 
 The following packages contribute code, styles or fonts to the browser artifact. Their original notices are preserved in licenses/. DSH runtime packages installed through npm retain their own notices and are not bundled into the client.
 

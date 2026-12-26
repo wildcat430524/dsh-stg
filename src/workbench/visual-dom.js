@@ -4,6 +4,7 @@ import DOMPurify from 'dompurify';
 import { sanitizeVisualSvg } from '../svg-sanitize.js';
 import { onDiagramEngine } from '../diagram-engine.js';
 import { VISUAL_PENDING_TEXT, extractTeachingVisuals } from '../teaching-visual.js';
+import { mountViewGrid } from '../visual-card-look.js';
 import { ensureTeachingVisualsStyle, visualBookmarkPayload } from './TeachingVisuals.jsx';
 import {
   ZOOM_LEVELS,
@@ -44,6 +45,7 @@ function buildStage(doc, svgRaw, prefix, alt, {
   getZoom = () => 1,
   onStepMetrics = null,
   cleanups = [],
+  probeGroup = null,
 } = {}) {
   const stage = doc.createElement('div');
   stage.className = `stgv-stage${compact ? ' stgv-stage-compact' : ''}${expanded ? ' stgv-stage-expanded' : ''}${onZoom ? ' stgv-stage-zoomable' : ''}`;
@@ -68,6 +70,7 @@ function buildStage(doc, svgRaw, prefix, alt, {
     getStepIndex,
     getSizingOptions: () => ({ compact, expanded, zoom: getZoom() }),
     onStepMetrics,
+    probeGroup,
   }));
   if (expanded) cleanups.push(attachStagePan(stage));
   return stage;
@@ -94,7 +97,7 @@ function mountWalkthrough(container, stage, steps, initial, onStep, keyTarget = 
   return sync;
 }
 
-function openVisualLightbox(doc, data, { initialStep = 0, onStepSync = null } = {}) {
+function openVisualLightbox(doc, data, { initialStep = 0, onStepSync = null, probeGroup } = {}) {
   ensureTeachingVisualsStyle(doc);
   const dialog = doc.createElement('dialog');
   dialog.className = 'stgv-lightbox';
@@ -176,7 +179,7 @@ function openVisualLightbox(doc, data, { initialStep = 0, onStepSync = null } = 
   let takeawayEl = null;
   const prefix = `stgdvz${++uid}`;
   if (data.type === 'draw') {
-    const stage = buildStage(doc, data.svg, prefix, data.alt || data.summary || data.title, { expanded: true, getZoom: () => zoom, cleanups });
+    const stage = buildStage(doc, data.svg, prefix, data.alt || data.summary || data.title, { expanded: true, getZoom: () => zoom, cleanups, probeGroup });
     stages.push(stage);
     body.append(stage);
   } else if (data.type === 'walkthrough') {
@@ -285,7 +288,7 @@ export function mountDocumentVisuals(host, visuals, { docPath = '', onBookmark =
     const figure = doc.createElement('figure');
     figure.className = `stgt-diagram stgt-diagram-${data.type}`;
     figure.dataset.type = data.type;
-    figure.setAttribute('aria-label', data.title);
+    figure.setAttribute('aria-label', data.title || data.panels?.map(p => p.title).join(' / ') || '');
     figure.tabIndex = 0;
 
     const head = doc.createElement('figcaption');
@@ -343,8 +346,9 @@ export function mountDocumentVisuals(host, visuals, { docPath = '', onBookmark =
     let currentStep = 0;
     let syncCardStep = null;
     const isSvg = ['draw', 'walkthrough', 'retell'].includes(data.type);
+    const probeGroup = {};
     const openZoom = isSvg
-      ? () => openVisualLightbox(doc, data, { initialStep: currentStep, onStepSync: next => syncCardStep?.(next) })
+      ? () => openVisualLightbox(doc, data, { initialStep: currentStep, onStepSync: next => syncCardStep?.(next), probeGroup })
       : null;
 
     const actions = doc.createElement('div');
@@ -391,13 +395,17 @@ export function mountDocumentVisuals(host, visuals, { docPath = '', onBookmark =
       actions.append(btn);
     }
     if (actions.childNodes.length) head.append(actions);
-    figure.append(head);
+    if (data.title || data.summary || data.type !== 'views') figure.append(head);
 
     let takeawayEl = null;
     const prefix = `stgdv${++uid}`;
 
-    if (data.type === 'draw') {
-      figure.append(buildStage(doc, data.svg, prefix, data.alt || data.summary || data.title, { onZoom: openZoom, cleanups }));
+    if (data.type === 'views') {
+      mountViewGrid(figure, data, (cell, panel) => {
+        cleanups.push(mountDocumentVisuals(cell, [panel], { docPath, onBookmark, findSavedId }));
+      });
+    } else if (data.type === 'draw') {
+      figure.append(buildStage(doc, data.svg, prefix, data.alt || data.summary || data.title, { onZoom: openZoom, cleanups, probeGroup }));
     } else if (data.type === 'walkthrough') {
       const total = data.steps.length;
       const stage = buildStage(doc, data.svg, prefix, data.alt || data.summary || data.title, {

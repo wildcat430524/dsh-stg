@@ -5,7 +5,7 @@ import DOMPurify from 'dompurify';
 import { VISUAL_PENDING_TEXT, extractTeachingVisuals } from '../teaching-visual.js';
 import { diagramEngine, loadDiagramEngine } from '../diagram-engine.js';
 import { useDiagramEngine } from '../use-diagram-engine.js';
-import { COMPARE_FITS, columnTones, compareFit, headingPictures, pairColumns } from '../visual-card-look.js';
+import { COMPARE_FITS, columnTones, compareFit, headingPictures, pairColumns, viewBasis } from '../visual-card-look.js';
 import { finalizeTextNode } from './visual-text-mask.js';
 import { motionCSS, tokensCSS } from './design-tokens.js';
 import { sanitizeVisualSvg } from '../svg-sanitize.js';
@@ -131,6 +131,7 @@ function CloseIcon() {
 export function SafeSvgStage({
   svg,
   stepIndex = null,
+  probeGroup = null,
   prefix,
   label,
   compact = false,
@@ -162,6 +163,7 @@ export function SafeSvgStage({
     }
     container.innerHTML = cleanSvg;
     const stopEnhance = enhanceSvgStage(container, {
+      probeGroup,
       getStepIndex: () => stepRef.current,
       getSizingOptions: () => sizingRef.current,
       onStepMetrics: metrics => {
@@ -174,7 +176,7 @@ export function SafeSvgStage({
       stopPan();
       stopEnhance();
     };
-  }, [cleanSvg, expanded]);
+  }, [cleanSvg, expanded, probeGroup]);
 
   useLayoutEffect(() => {
     const container = host.current;
@@ -306,7 +308,27 @@ export function DiagramLightbox({ open, onClose, title, zoom = 1, onZoomChange =
   </dialog>;
 }
 
-export function TeachingVisualCard({
+export function TeachingVisualCard(props) {
+  const { data, identity = '', bookmarkProps } = props;
+  if (data.type !== 'views') return <SingleVisualCard {...props}/>;
+  return <figure className="stgt-diagram stgt-diagram-views" aria-label={data.title || data.panels.map(p => p.title).join(' / ')}>
+    {(data.title || data.summary) && <figcaption className="stgt-diagram-title-block">
+      {data.title && <strong>{data.title}</strong>}
+      {data.summary && <p>{data.summary}</p>}
+    </figcaption>}
+    <div className="stg-view-grid" data-shared={String(data.shared)}>
+      {data.panels.map((panel, i) => {
+        const key = `${identity}view:${i}:`;
+        return <div key={key} style={{ flexBasis: viewBasis(panel) }}>
+          <SingleVisualCard {...props} {...bookmarkProps?.(key)} data={panel} identity={key} compact/>
+        </div>;
+      })}
+    </div>
+    {data.takeaway && <p className="stgv-takeaway stgv-takeaway-lit">{data.takeaway}</p>}
+  </figure>;
+}
+
+function SingleVisualCard({
   data,
   identity = '',
   saved = false,
@@ -329,6 +351,7 @@ export function TeachingVisualCard({
   const [zoomOpen, setZoomOpen] = useState(false);
   const [zoomLevel, setZoomLevel] = useState(1);
   const [stepMetrics, setStepMetrics] = useState({});
+  const probeGroup = useRef(null);
 
   const select = index => {
     const next = Math.max(0, Math.min(Math.max(0, totalSteps - 1), index));
@@ -356,7 +379,7 @@ export function TeachingVisualCard({
     const activeZoom = isExpanded ? (typeof zoomOverride === 'number' ? zoomOverride : zoomLevel) : 1;
     if (data.type === 'draw') {
       return <>
-        <SafeSvgStage svg={data.svg} label={data.alt || data.title} compact={compact && !isExpanded} expanded={isExpanded} zoom={activeZoom} onZoom={stageZoom}/>
+        <SafeSvgStage svg={data.svg} probeGroup={probeGroup} label={data.alt || data.title} compact={compact && !isExpanded} expanded={isExpanded} zoom={activeZoom} onZoom={stageZoom}/>
         {data.takeaway && <p className="stgv-takeaway"><span className="stgv-takeaway-tag">{tr("要点", "Key points")}</span><span>{data.takeaway}</span></p>}
       </>;
     }
@@ -652,6 +675,11 @@ export function TeachingVisuals({ turn, seq, sessionId, api = null, resolveWorks
 
   if (!diagrams.length) return hasMarker ? <div ref={surface} hidden/> : null;
   const canPersist = Boolean(api?.saveModel && resolveWorkspaceId?.(sessionId));
+  const bookmarkProps = key => ({
+    saved: Boolean(savedMap[key]),
+    saving: savingKey === key,
+    onBookmark: canPersist ? item => void toggleBookmark(item, key) : null,
+  });
   return <div className="stgt-diagrams" ref={surface}>
     {bookmarkError && <p className="stgv-error" role="alert">{bookmarkError}</p>}
     {diagrams.map((data, i) => {
@@ -660,9 +688,8 @@ export function TeachingVisuals({ turn, seq, sessionId, api = null, resolveWorks
         key={key + signatureOf(data)}
         data={data}
         identity={key}
-        saved={Boolean(savedMap[key])}
-        saving={savingKey === key}
-        onBookmark={canPersist ? item => void toggleBookmark(item, key) : null}
+        {...bookmarkProps(key)}
+        bookmarkProps={bookmarkProps}
       />;
     })}
   </div>;
@@ -795,6 +822,11 @@ html[data-stg-palette=classic] body[data-ds-dark-theme] .stgv-lightbox{
   color:var(--ink);background:var(--sheet);font:inherit;font-family:var(--stg-font-ui,inherit);overflow-wrap:anywhere
 }
 .stgt-diagram,.stgt-diagram *,.stgv-lightbox *{box-sizing:border-box}
+.stgt-diagram-views .stg-view-grid{display:flex;flex-wrap:wrap;gap:18px 24px;margin-top:10px}
+.stgt-diagram-views .stg-view-grid>div{flex-grow:1;min-width:0;max-width:100%}
+.stgt-diagram-views .stg-view-grid .stgt-diagram{margin:0;padding:0;border:0;border-radius:0}
+.stgt-diagram-views .stg-view-grid .stgt-diagram-title-block strong{font-size:14px;color:var(--ink-2)}
+.stgt-diagram-views .stg-view-grid .stgt-diagram-head{margin:0 0 4px}
 .stgt-diagram:focus-visible,.stgv-lightbox button:focus-visible{outline:2px solid var(--stg-focus,var(--accent));outline-offset:2px}
 .stgt-diagram-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px 14px;margin-bottom:12px}
 .stgt-diagram-title-block{min-width:0;flex:1}
@@ -841,7 +873,7 @@ html[data-stg-palette=classic] body[data-ds-dark-theme] .stgv-lightbox{
 }
 .stgv-fit::before{content:"↔";font-size:15px;line-height:1}
 .stgv-stage[data-wide=true] .stgv-fit{display:flex}
-.stgv-stage[data-scrollable=true] .stgv-fit::before{content:"左右滑动  ·  ";color:var(--ink-2);font-size:12px}
+.stgv-stage[data-scrollable=true] .stgv-fit::before{content:attr(data-hint) "  ·  ";color:var(--ink-2);font-size:12px}
 @container (max-width:460px){.stgv-stage:not(.stgv-stage-expanded){padding:10px 0}}
 /* Default ink lives on <svg> (never on svg text) so SVG presentation attributes
    such as fill="var(--accent)" or <g fill="var(--ok)"> always render in color. */
@@ -852,6 +884,22 @@ html[data-stg-palette=classic] body[data-ds-dark-theme] .stgv-lightbox{
   font-family:"Segoe UI Variable Text","Noto Sans SC","Microsoft YaHei UI","PingFang SC",system-ui,sans-serif
 }
 .stgv-stage svg path,.stgv-stage svg line,.stgv-stage svg polyline{stroke-linecap:round;stroke-linejoin:round}
+.stgv-stage .stg-probe{
+  display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:2px 12px;
+  width:min(100%,420px);position:sticky;left:0;margin:10px auto 0;cursor:default;
+  font-weight:500;font-size:13px;line-height:1.5;font-variant-numeric:tabular-nums;color:var(--ink-2)
+}
+.stgv-stage .stg-probe output{color:var(--ink-heading);text-align:right;font-weight:600;overflow-wrap:anywhere}
+.stgv-stage .stg-probe input[type=range]{grid-column:1/-1;cursor:ew-resize;accent-color:var(--r-contains);width:100%;height:20px;margin:0;padding:0}
+.stgv-stage .stg-probe input[type=range]{appearance:none;background:none;border:0;box-shadow:none}
+.stgv-stage .stg-probe input[type=range]::-webkit-slider-runnable-track{
+  height:4px;border-radius:4px;background:linear-gradient(to right,var(--r-contains) var(--read),var(--rule-strong) var(--read))
+}
+.stgv-stage .stg-probe input[type=range]::-webkit-slider-thumb{
+  appearance:none;width:14px;height:14px;border-radius:50%;margin-top:-5px;
+  background:var(--ink-heading);border:2px solid var(--sheet);box-shadow:0 0 0 1px var(--ink-heading)
+}
+.stgv-stage .stg-probe input:focus-visible{outline:2px solid var(--r-contains);outline-offset:2px}
 .stgv-stage svg[data-stgv-measure="1"] :is(.stgv-off,.stgv-said-hide,.stgv-said-dim){opacity:1!important;visibility:visible!important;transition:none!important}
 .stgv-stage [data-step],.stgv-stage [data-say]{transition:opacity 240ms cubic-bezier(.22,1,.36,1)}
 .stgv-stage .stgv-off,.stgv-stage .stgv-said-hide{opacity:0;visibility:hidden;pointer-events:none;transition:none}
@@ -929,9 +977,9 @@ html[data-stg-palette=classic] body[data-ds-dark-theme] .stgv-lightbox{
 }
 @container (max-width:360px){
   .stgv-step-btn{padding:0 6px;gap:4px}
-  .stgv-stepper{gap:2px}
+  .stgv-stepper{gap:4px;flex-wrap:wrap}
   .stgv-guide .stgv-walk-caption{font-size:13.5px;padding:9px 10px}
-  .stgv-dots{flex-wrap:wrap}
+  .stgv-dots{order:-1;flex:0 0 100%;flex-wrap:wrap}
   .stgv-dot{min-width:28px}
 }
 .stgv-takeaway{

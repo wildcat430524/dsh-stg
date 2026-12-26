@@ -11,10 +11,10 @@
 </p>
 
 <p>
-  <strong><a href="https://github.com/wildcat430524/dsh-stg/releases/download/v0.5.30/dsh-stg-0.5.30.tgz">下载 dsh-stg 0.5.30 (.tgz)</a></strong> ·
+  <strong><a href="https://github.com/wildcat430524/dsh-stg/releases/download/v0.5.31/dsh-stg-0.5.31.tgz">下载 dsh-stg 0.5.31 (.tgz)</a></strong> ·
   <a href="#安装与升级">安装与升级</a> ·
   <a href="#跟着一节课试试">使用示例</a> ·
-  <a href="docs/releases/v0.5.30.md">更新说明</a> ·
+  <a href="docs/releases/v0.5.31.md">更新说明</a> ·
   <a href="README.en.md" lang="en">English</a>
 </p>
 
@@ -24,11 +24,11 @@
 
 **为什么 `fruits[1:3]` 只取出两个元素？** 选中讲义里看不懂的那句话，点「在旁边问老师」。右侧 DSH 对话会带上原文、文件位置和轮次。你可以补上自己的猜测，再按发送。
 
-**v0.5.30 新增 327 种本地图解。** 可以逐步看一个数如何插入二叉树，也能对照函数曲线和关键点。
+**v0.5.31** 新增 53 种图解，共 380 种。拖动角度，看单位圆上的点如何画出正弦曲线，也可以用同一组数据对照两张图。
 
 ## 安装与升级
 
-1. 下载 [dsh-stg-0.5.30.tgz](https://github.com/wildcat430524/dsh-stg/releases/download/v0.5.30/dsh-stg-0.5.30.tgz)，保留压缩包原样。需要校验时可对照 [SHA256SUMS.txt](https://github.com/wildcat430524/dsh-stg/releases/download/v0.5.30/SHA256SUMS.txt)。
+1. 下载 [dsh-stg-0.5.31.tgz](https://github.com/wildcat430524/dsh-stg/releases/download/v0.5.31/dsh-stg-0.5.31.tgz)，保留压缩包原样。需要校验时可对照 [SHA256SUMS.txt](https://github.com/wildcat430524/dsh-stg/releases/download/v0.5.31/SHA256SUMS.txt)。
 2. 打开 DSH 的「插件」页，从本地文件安装并启用。插件已内置 Steps2Great 导师 Skill。要和导师对话，请先在 DSH 中配置可用的模型。
 3. 从左侧进入「学习」，按你的情况选择入口。
 
@@ -38,7 +38,7 @@
 | 接着学已有课程 | 点「导入已有」，选**包含** `我的学习/00-学习档案.md` 的项目根目录。再次打开时可点「继续学习」，空间多时支持按名称和路径搜索。 |
 | 升级旧版插件 | 先保存作答和文档，再安装新版。若 DSH 提示重启，请保存其他工作后重启。原学习文件夹可以继续用，无需迁移。 |
 
-**在工作台里更新**　使用 v0.5.28 或更早版本时，先按上面的方法安装一次 v0.5.30。打开「学习空间」或课程，点击顶部语言菜单旁的下载图标。工作台会向 GitHub 检查正式版，找到新版后显示更新说明。点「下载更新」后可继续学习，文件通过 SHA-256 校验后，再保存作答并点「安装插件」。由当前 DSH 宿主安装，需要重启时会提示你。若宿主不支持直接安装，可从发布页下载 `.tgz`，按上面的步骤安装。检查和下载不会向 GitHub 发送学习内容。
+**在工作台里更新**　使用 v0.5.28 或更早版本时，先按上面的方法安装一次 v0.5.31。打开「学习空间」或课程，点击顶部语言菜单旁的下载图标。工作台会向 GitHub 检查正式版，找到新版后显示更新说明。点「下载更新」后可继续学习，文件通过 SHA-256 校验后，再保存作答并点「安装插件」。由当前 DSH 宿主安装，需要重启时会提示你。若宿主不支持直接安装，可从发布页下载 `.tgz`，按上面的步骤安装。检查和下载不会向 GitHub 发送学习内容。
 
 **宿主兼容性**　新增支持 DSH `0.3.0-rc.5` 和 `0.4.0-alpha.1`。继续支持 `0.2.1` 与 `0.2.2` 各自的 `rc.1` 至 `rc.5`，以及 `0.3.0-rc.1` 至 `rc.4`。若侧栏没有「学习」，请检查插件是否启用，并[核对完整版本号](src/compat.js)。
 
@@ -48,7 +48,7 @@
 将下面的路径换成下载文件的绝对路径。
 
 ```sh
-dsh plugin --profile desktop add /absolute/path/dsh-stg-0.5.30.tgz
+dsh plugin --profile desktop add /absolute/path/dsh-stg-0.5.31.tgz
 ```
 
 </details>

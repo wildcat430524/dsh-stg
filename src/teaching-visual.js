@@ -4,7 +4,7 @@ import { lessonLayouts } from './lesson-layouts.js';
 import { compileDiagram, compileDiagramSvg, inferDiagramLayout, normalizeDiagramSpec, normalizeDiagramSteps, resolveDiagramLayout } from './diagram-compiler.js';
 import { clipText, pickText, parseLooseJson, findJsonEnd, hasUnsafeSvgContent, repairSvgMarkup, fallbackVisual } from './visual-repair.js';
 import { mermaidToVisualSpec } from './mermaid-lite.js';
-import { unfoldSpec } from './named-spec.js';
+import { unfoldSpec, viewSpecs } from './named-spec.js';
 import { diagramEngine, diagramEngineExpected, diagramEngineLanguage, diagramEngineRevision, loadDiagramEngine } from './diagram-engine.js';
 
 /*
@@ -418,7 +418,7 @@ function resolvePanelSvg(panel) {
     return repairSvgMarkup(panel.svg, { maxSteps: 0 });
   }
   const spec = unfoldSpec(isObject(panel.diagram) ? panel.diagram : panel);
-  const redrawn = engineSpec(spec), computed = from => diagramEngine()?.compileKind(from)?.svg;
+  const redrawn = engineSpec(spec), computed = from => diagramEngine()?.compileKind(from, { still: true })?.svg;
   return (namesComputedKind(spec) && computed(spec)) || (redrawn && computed(redrawn)) || compileDiagramSvg(spec, { compactPanel: true }) || computed(spec);
 }
 
@@ -485,11 +485,30 @@ function validateRetell(value, fields) {
  */
 export function validateTeachingVisual(written) {
   if (!isObject(written)) return null;
+  if (Array.isArray(written.views) || Array.isArray(written.联图)) {
+    const pair = viewSpecs(written);
+    if (!pair) return null;
+    const panels = pair.map(validateSingle);
+    if (panels.some(v => !v?.svg || !['draw', 'walkthrough'].includes(v.type))
+      || panels[0].svg === panels[1].svg) return null;
+    const { head, takeaway } = baseFields(written, 'diagram');
+    return { ...head, type: 'views', title: clipText(pickText(written, TITLE_KEYS), 100),
+      panels, shared: Object.hasOwn(written, 'data'), ...(takeaway ? { takeaway } : {}) };
+  }
+  return validateSingle(written);
+}
+
+function validateSingle(written) {
   const value = unfoldSpec(written);
+  const named = namesComputedKind(value);
+  if (named) {
+    const picture = validateComputed(value);
+    if (picture) return picture;
+  }
   const redrawn = engineSpec(value);
-  return (namesComputedKind(value) && validateComputed(value)) || (redrawn && validateComputed(value, redrawn)) || validateClassic(value)
+  return (redrawn && validateComputed(value, redrawn)) || validateClassic(value)
     // A bar chart without its unit and source stays refused.
-    || (resolveType(value) === 'bars' ? null : validateComputed(value));
+    || (named || resolveType(value) === 'bars' ? null : validateComputed(value));
 }
 
 function validateClassic(value) {
@@ -517,7 +536,7 @@ const openPattern = () => new RegExp(OPEN_SOURCE, 'gi');
 // The start of a marker still being typed at the very end of a streaming answer.
 const PARTIAL_OPEN_TAIL = /<!--[ \t]*(?:s(?:t(?:g(?:[-_ ]?(?:v(?:i(?:s(?:u(?:a(?:l)?)?)?)?)?)?)?)?)?)?$/i;
 
-const ENGINE_MERMAID = /^\s*(?:---\n[\s\S]*?\n---\s*)?(?:%%.*\n\s*)*(?:pie|gantt|stateDiagram|classDiagram|erDiagram|mindmap|timeline|quadrantChart|gitGraph|xychart|sankey|packet|kanban|radar|treemap)/i;
+const ENGINE_MERMAID = /^\s*(?:---\n[\s\S]*?\n---\s*)?(?:%%.*\n\s*)*(?:pie|gantt|journey|stateDiagram|classDiagram|erDiagram|mindmap|timeline|quadrantChart|gitGraph|xychart|sankey|packet|kanban|radar|treemap)/i;
 /** Is this block one that only the drawing engine, still on its way, can draw? */
 function awaitsEngine(value, body, format) {
   if (!diagramEngineExpected()) return false;
@@ -696,6 +715,10 @@ function soleMarkerBody(code) {
 
 function looksLikeVisualJson(value) {
   if (!isObject(value) || !pickText(value, ['title'])) return false;
+  // These common application fields do not identify a teaching figure.
+  // Keep JSON records verbatim unless the author explicitly marks a diagram.
+  if (!value.type && !value.layout && !value.kind &&
+      ['views', 'revision', 'scene', 'phase', 'gradient', 'merge', 'shares', 'alignment', 'composition', 'easing'].some(k => Object.hasOwn(value, k))) return false;
   const type = String(value.type ?? '').trim().toLowerCase();
   if (Array.isArray(value.quadratic) || lessonLayouts.some(key => Array.isArray(value[key]))) return true;
   // {"title":"Song","chord":"C"} is a record; a picture brings a list, a table or a formula.
@@ -840,6 +863,6 @@ export function maskTeachingVisualText(text, { final = false } = {}) {
 
 // Compact capability flag also tells the bundled course protocol which
 // layouts this host supports. Use one example instead of a full schema.
-export const TEACHING_VISUAL_PROTOCOL = `STG compact 可用。按需画图，每个独立关系一图。每图单独注释、严格JSON，不套代码框、不重复正文。
-<!--stg-visual {"title":"累加","trace":[["i","sum"],[0,0],[1,1],[2,3]]} -->
-写「图名:数据」，计算、排版、分步、配图由本地完成。约300种，中英图名都认，如 fn:"x^2-2x"、bst:[5,3,8]、molecule:"CCO"、circuit:"9V-(2||3)"、picture:"heart"。流程 nodes 顺连，分支加 edges:[[0,1,"条件"]]；messages:[[发,收,动作,原因]]；slots 加 slice:[1,4]；timeline:[[时间,事件]]；layers；venn。可加 steps 讲变化。对比 compare，复述 retell；没有的图才写安全 SVG。`;
+export const TEACHING_VISUAL_PROTOCOL = `STG compact+。图只讲清一个关系，标题点出要看的变化。用题中值或注明示例。每图独占严格JSON注释，不加围栏、不复述。
+<!--stg-visual {"title":"切线有多陡","derivative":["x^2",1]} -->
+写中英图名和数据，本地计算并排版、分步。流程 nodes 顺连，分支加 edges:[[0,1,"条件"]]。时序 messages，切片 slots 加 slice，推演 trace，对比 compare，复述 retell。专图如 fn、bst、knapsack、bayes、molecule、picture。两种视角确有用才写 "views":["hist","box"],"data":[1,2,2,3,9]。自定义用 scene。详见00§10。`;
