@@ -863,6 +863,6 @@ export function maskTeachingVisualText(text, { final = false } = {}) {
 
 // Compact capability flag also tells the bundled course protocol which
 // layouts this host supports. Use one example instead of a full schema.
-export const TEACHING_VISUAL_PROTOCOL = `STG compact+。图只讲清一个关系，标题点出要看的变化。用题中值或注明示例。每图独占严格JSON注释，不加围栏、不复述。
+export const TEACHING_VISUAL_PROTOCOL = `STG compact+。一图一问，短标签。用题中值或注明示例。每图独占严格JSON注释，无围栏、不复述。
 <!--stg-visual {"title":"切线有多陡","derivative":["x^2",1]} -->
-写中英图名和数据，本地计算并排版、分步。流程 nodes 顺连，分支加 edges:[[0,1,"条件"]]。时序 messages，切片 slots 加 slice，推演 trace，对比 compare，复述 retell。专图如 fn、bst、knapsack、bayes、molecule、picture。两种视角确有用才写 "views":["hist","box"],"data":[1,2,2,3,9]。自定义用 scene。详见00§10。`;
+用中英图名加数据，本地绘制。优先专图 picture、fn、bst、knapsack、bayes、molecule。流程 nodes 顺连，分支加 edges:[[0,1,"条件"]]。时序 messages，切片 slots 加 slice，推演 trace，对比 compare，复述 retell。必要才用双图 "views":["hist","box"],"data":[1,2,2,3,9]。自定义 scene。见00§10。`;

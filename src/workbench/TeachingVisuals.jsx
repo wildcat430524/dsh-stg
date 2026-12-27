@@ -818,7 +818,7 @@ html[data-stg-palette=classic] body[data-ds-dark-theme] .stgv-lightbox{
 /* One frame, one surface: the drawing, its caption and its steps share it. */
 .stgt-diagram{
   container-type:inline-size;contain:style layout;width:100%;min-width:0;
-  margin:20px 0;padding:clamp(10px,2.1%,18px);border:1px solid var(--rule);border-radius:14px;
+  margin:18px 0;padding:clamp(12px,2.7%,20px);border:1px solid var(--rule);border-radius:12px;
   color:var(--ink);background:var(--sheet);font:inherit;font-family:var(--stg-font-ui,inherit);overflow-wrap:anywhere
 }
 .stgt-diagram,.stgt-diagram *,.stgv-lightbox *{box-sizing:border-box}
@@ -828,10 +828,10 @@ html[data-stg-palette=classic] body[data-ds-dark-theme] .stgv-lightbox{
 .stgt-diagram-views .stg-view-grid .stgt-diagram-title-block strong{font-size:14px;color:var(--ink-2)}
 .stgt-diagram-views .stg-view-grid .stgt-diagram-head{margin:0 0 4px}
 .stgt-diagram:focus-visible,.stgv-lightbox button:focus-visible{outline:2px solid var(--stg-focus,var(--accent));outline-offset:2px}
-.stgt-diagram-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px 14px;margin-bottom:12px}
+.stgt-diagram-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px 14px;margin-bottom:6px}
 .stgt-diagram-title-block{min-width:0;flex:1}
 .stgt-diagram-title-row{display:flex;align-items:baseline;gap:6px 10px;flex-wrap:wrap}
-.stgt-diagram-title-block strong{display:block;font-size:16px;font-weight:650;line-height:1.48;color:var(--ink-heading);text-wrap:pretty}
+.stgt-diagram-title-block strong{display:block;font-size:clamp(16px,3.3cqi,19px);font-weight:700;line-height:1.45;color:var(--ink-heading);text-wrap:balance}
 .stgt-diagram .stgt-diagram-title-block p{line-height:1.65;font-size:13.5px;margin:5px 0 0;color:var(--ink-2);text-wrap:pretty}
 .stgv-step-counter,.stgv-meta-unit{font-size:12px;font-weight:600;color:var(--ink-2);font-variant-numeric:tabular-nums}
 .stgv-step-counter{white-space:nowrap}
@@ -858,10 +858,10 @@ html[data-stg-palette=classic] body[data-ds-dark-theme] .stgv-lightbox{
 /* The drawing stands on the page itself. No second box, no graph-paper dots:
    the only marks in here are the ones that teach something. */
 .stgv-stage{
-  position:relative;margin:4px 0 0;padding:14px 2px;border-radius:9px;
+  position:relative;margin:4px 0 0;padding:5px 0 6px;border-radius:9px;
   overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:var(--rule-strong) transparent
 }
-.stgv-stage-compact{padding:10px 2px}
+.stgv-stage-compact{padding:4px 0}
 .stgv-stage-expanded{padding:20px 18px;overflow:auto;max-height:min(66vh,640px)}
 .stgv-stage-zoomable{cursor:zoom-in}
 .stgv-stage[data-zoomed=true]{cursor:grab;user-select:none}
@@ -885,19 +885,25 @@ html[data-stg-palette=classic] body[data-ds-dark-theme] .stgv-lightbox{
 }
 .stgv-stage svg path,.stgv-stage svg line,.stgv-stage svg polyline{stroke-linecap:round;stroke-linejoin:round}
 .stgv-stage .stg-probe{
-  display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:2px 12px;
-  width:min(100%,420px);position:sticky;left:0;margin:10px auto 0;cursor:default;
-  font-weight:500;font-size:13px;line-height:1.5;font-variant-numeric:tabular-nums;color:var(--ink-2)
+  display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:3px 12px;
+  width:min(100%,460px);position:sticky;left:0;margin:8px auto 0;padding:10px 3px 0;border-top:1px solid var(--rule);
+  cursor:default;font-weight:500;font-size:13px;line-height:1.5;font-variant-numeric:tabular-nums;color:var(--ink-2)
 }
-.stgv-stage .stg-probe output{color:var(--ink-heading);text-align:right;font-weight:600;overflow-wrap:anywhere}
-.stgv-stage .stg-probe input[type=range]{grid-column:1/-1;cursor:ew-resize;accent-color:var(--r-contains);width:100%;height:20px;margin:0;padding:0}
-.stgv-stage .stg-probe input[type=range]{appearance:none;background:none;border:0;box-shadow:none}
+.stgv-stage .stg-probe output{color:var(--r-contains-text);text-align:right;font-size:14px;font-weight:650;overflow-wrap:anywhere}
+.stgv-stage .stg-probe input[type=range]{
+  grid-column:1/-1;cursor:ew-resize;accent-color:var(--r-contains);width:100%;height:24px;margin:0;padding:0;
+  appearance:none;background:none;border:0;box-shadow:none
+}
 .stgv-stage .stg-probe input[type=range]::-webkit-slider-runnable-track{
-  height:4px;border-radius:4px;background:linear-gradient(to right,var(--r-contains) var(--read),var(--rule-strong) var(--read))
+  height:5px;border-radius:5px;background:linear-gradient(to right,var(--r-contains) var(--read),var(--rule-strong) var(--read))
 }
 .stgv-stage .stg-probe input[type=range]::-webkit-slider-thumb{
-  appearance:none;width:14px;height:14px;border-radius:50%;margin-top:-5px;
-  background:var(--ink-heading);border:2px solid var(--sheet);box-shadow:0 0 0 1px var(--ink-heading)
+  appearance:none;width:16px;height:16px;border-radius:50%;margin-top:-5.5px;
+  background:var(--sheet);border:4px solid var(--r-contains);box-shadow:0 0 0 2px var(--sheet)
+}
+@container (max-width:360px){
+  .stgv-stage .stg-probe{grid-template-columns:1fr;gap:1px}
+  .stgv-stage .stg-probe output{text-align:left}
 }
 .stgv-stage .stg-probe input:focus-visible{outline:2px solid var(--r-contains);outline-offset:2px}
 .stgv-stage svg[data-stgv-measure="1"] :is(.stgv-off,.stgv-said-hide,.stgv-said-dim){opacity:1!important;visibility:visible!important;transition:none!important}
@@ -927,8 +933,8 @@ html[data-stg-palette=classic] body[data-ds-dark-theme] .stgv-lightbox{
 
 .stgv-guide{margin-top:10px;line-height:1.55;overflow-wrap:anywhere}
 .stgv-guide .stgv-walk-caption{
-  padding:11px 14px;margin:0 0 10px;
-  background:var(--paper);border-radius:9px;
+  padding:8px 12px;margin:0 0 12px;
+  background:var(--r-contains-soft);border-left:3px solid var(--r-contains);border-radius:2px 7px 7px 2px;
   color:var(--ink);font-size:14px;line-height:1.7;text-wrap:pretty
 }
 .stgv-walk-label{font-weight:650;color:var(--ink-heading);margin-right:9px}
